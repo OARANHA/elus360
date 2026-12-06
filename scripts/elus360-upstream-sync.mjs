@@ -74,8 +74,17 @@ function normalizeGitHubRepository(url) {
   return match ? `${match[1]}/${match[2]}`.toLowerCase() : null;
 }
 
+function effectiveRemoteUrls(raw) {
+  const urls = [];
+  for (const value of raw.split("\n")) {
+    if (value === "") urls.length = 0;
+    else urls.push(value);
+  }
+  return urls;
+}
+
 function requireRemote(name, expected) {
-  const configured = gitText(["config", "--get-all", `remote.${name}.url`]).split("\n")[0];
+  const configured = effectiveRemoteUrls(gitText(["config", "--get-all", `remote.${name}.url`]))[0] ?? "";
   const actual = normalizeGitHubRepository(configured);
   if (actual !== expected.toLowerCase()) throw new Error(`${name}_divergente`);
 }

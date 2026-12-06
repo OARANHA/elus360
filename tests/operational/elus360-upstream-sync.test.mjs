@@ -297,3 +297,16 @@ test("url oficial primeira segue válida quando há espelho secundário", () => 
     assert.equal(result.status, 0, result.stderr);
   });
 });
+
+test("url vazia reinicia lista de URLs antes da oficial efetiva", () => {
+  withFixture(() => fixture({
+    forkFiles: { "elus.txt": "x\n" },
+    targetFiles: { "upstream.txt": "y\n" },
+  }), (dir) => {
+    cmd(dir, "config", "--add", "remote.upstream.url", "https://github.com/outro/DeskcommCRM.git");
+    cmd(dir, "config", "--add", "remote.upstream.url", "");
+    cmd(dir, "config", "--add", "remote.upstream.url", "https://github.com/melgarafael/DeskcommCRM.git");
+    const result = run(dir);
+    assert.equal(result.status, 0, result.stderr);
+  });
+});
