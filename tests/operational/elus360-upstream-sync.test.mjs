@@ -142,6 +142,67 @@ test("sobreposição textualmente compatível é auto-mesclada, não tratada com
   });
 });
 
+test("delta upstream sensível exige revisão mesmo com merge limpo e sem sobreposição", () => {
+  withFixture(() => fixture({
+    forkFiles: { "lib/elus360/guard.ts": "export const protegido = true;\n" },
+    targetFiles: {
+      "lib/ai/agents/edicao.ts": "export const novoServico = true;\n",
+      "lib/mcp/tools/agentes.ts": "export const novaTool = true;\n",
+      "supabase/migrations/20261205160310_9300_nova.sql": "select 1;\n",
+      "docs/guia.md": "guia\n",
+    },
+  }), (dir) => {
+    const result = run(dir);
+    assert.equal(result.status, 2, result.stderr);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.predicted_merge.clean, true);
+    assert.equal(report.counts.overlapping_paths, 0);
+    assert.equal(report.counts.predicted_conflict_paths, 0);
+    assert.equal(report.counts.contract_review_paths, 3);
+    assert.equal(report.contract_review.required, true);
+    assert.deepEqual(report.contract_review.paths.map((x) => x.path), [
+      "lib/ai/agents/edicao.ts",
+      "lib/mcp/tools/agentes.ts",
+      "supabase/migrations/20261205160310_9300_nova.sql",
+    ]);
+    assert.ok(report.contract_review.paths.every((x) =>
+      !x.overlaps_overlay && !x.textual_conflict && x.policies.length > 0));
+    assert.equal(cmd(dir, "status", "--porcelain"), "");
+  });
+});
+
+test("sobreposição sensível auto-mesclada ainda exige revisão de contrato", () => {
+  withFixture(() => fixture({
+    baseFiles: { "lib/ai/agents/edicao.ts": "a\nb\nc\nd\ne\n" },
+    forkFiles: { "lib/ai/agents/edicao.ts": "ELUS\nb\nc\nd\ne\n" },
+    targetFiles: { "lib/ai/agents/edicao.ts": "a\nb\nc\nd\nUPSTREAM\n" },
+  }), (dir) => {
+    const result = run(dir);
+    assert.equal(result.status, 2, result.stderr);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.predicted_merge.clean, true);
+    assert.equal(report.counts.automatically_merged_overlay_paths, 1);
+    assert.equal(report.contract_review.paths.length, 1);
+    assert.equal(report.contract_review.paths[0].overlaps_overlay, true);
+    assert.equal(report.contract_review.paths[0].textual_conflict, false);
+  });
+});
+
+test("configuração sem políticas é recusada, não vira falso GREEN", () => {
+  withFixture(() => fixture({
+    forkFiles: { "elus.txt": "x\n" },
+    targetFiles: { "lib/ai/agents/edicao.ts": "nova escrita\n" },
+  }), (dir) => {
+    const path = join(dir, "config/elus360-upstream-sync.json");
+    const config = JSON.parse(readFileSync(path, "utf8"));
+    config.conflict_policy = [];
+    writeFileSync(path, JSON.stringify(config));
+    const result = run(dir);
+    assert.equal(result.status, 3);
+    assert.equal(JSON.parse(result.stderr).reason, "config_invalida");
+  });
+});
+
 test("conflito previsto sai 2 com política de resolução da baseline", () => {
   withFixture(() => fixture({
     baseFiles: { "supabase/baseline.sql": "create function base();\n" },

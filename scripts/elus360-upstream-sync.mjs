@@ -8,8 +8,8 @@
  * busca a tag oficial para o namespace isolado; nunca faz checkout, merge,
  * push, migration, build ou deploy.
  *
- * Saída: 0 = merge previsto limpo; 2 = proveniência pendente ou revisão de
- * conflito obrigatória; 3 = pré-condição recusada.
+ * Saída: 0 = merge previsto limpo sem caminhos sujeitos às políticas; 2 =
+ * proveniência pendente, conflito ou revisão de contrato; 3 = pré-condição recusada.
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -39,7 +39,11 @@ const KNOWN_REFUSALS = new Set([
 function loadConfig() {
   try {
     const parsed = JSON.parse(readFileSync(CONFIG_PATH, "utf8"));
-    if (parsed?.schema_version !== 1 || !parsed.integrated_upstream?.commit || !parsed.upstream?.ref_namespace) {
+    if (parsed?.schema_version !== 1 || !parsed.integrated_upstream?.commit || !parsed.upstream?.ref_namespace ||
+        !Array.isArray(parsed.conflict_policy) || parsed.conflict_policy.length === 0 ||
+        !parsed.conflict_policy.every((entry) => entry &&
+          ["pattern", "decision", "rule"].every((key) =>
+            typeof entry[key] === "string" && entry[key].trim().length > 0))) {
       throw new Error("shape");
     }
     return parsed;
@@ -300,7 +304,19 @@ function inspect(config, targetRelease) {
   }));
   const conflictPathSet = new Set(prediction.conflicted);
   const automaticallyMergedOverlaps = overlappingPaths.filter((path) => !conflictPathSet.has(path)).length;
-  const reviewRequired = base.repair_required || !prediction.clean;
+  // Revisar também o delta upstream sem conflito ou sobreposição: uma rota ou
+  // serviço novo pode introduzir outra escrita sem passar pelos guards ELUS.
+  const overlaySet = new Set(overlayPaths);
+  const contractReview = upstreamPaths.flatMap((path) => {
+    const policies = policiesFor(path, config).map(({ decision, rule }) => ({ decision, rule }));
+    return policies.length ? [{
+      path,
+      overlaps_overlay: overlaySet.has(path),
+      textual_conflict: conflictPathSet.has(path),
+      policies,
+    }] : [];
+  });
+  const reviewRequired = base.repair_required || !prediction.clean || contractReview.length > 0;
 
   return {
     report: {
@@ -329,8 +345,14 @@ function inspect(config, targetRelease) {
         overlapping_paths: overlappingPaths.length,
         predicted_conflict_paths: conflicts.length,
         automatically_merged_overlay_paths: automaticallyMergedOverlaps,
+        contract_review_paths: contractReview.length,
       },
       overlapping_paths: overlappingPaths,
+      contract_review: {
+        required: contractReview.length > 0,
+        paths: contractReview,
+        note: "Triagem por política de caminho, não prova semântica; caminhos não classificados não estão automaticamente aprovados.",
+      },
       predicted_merge: {
         clean: prediction.clean,
         result_tree: prediction.tree,
@@ -349,7 +371,8 @@ function inspect(config, targetRelease) {
           ]
         : [
             "Criar branch upgrade/deskcommcrm-<release>.",
-            "Executar git merge --no-ff da ref upstream namespaced e resolver somente os conflitos listados.",
+            "Executar git merge --no-ff da ref upstream namespaced e resolver conflitos textuais.",
+            "Revisar os contratos listados em contract_review, inclusive sem conflito textual.",
             "Reconciliar supabase/baseline.sql e hostgator-setup-kit conforme config/elus360-upstream-sync.json.",
             "Rodar gates dirigidos do overlay ELUS e abrir PR sem auto-merge/deploy.",
           ],

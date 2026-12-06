@@ -85,8 +85,8 @@ Códigos:
 
 | Código | Significado | Ação |
 | --- | --- | --- |
-| 0 | proveniência presente e merge textual limpo | seguir para branch de upgrade e gates |
-| 2 | proveniência pendente ou conflito previsto | revisar exatamente os caminhos listados |
+| 0 | proveniência presente, merge textual limpo e nenhum caminho upstream coberto pelas políticas | seguir para branch de upgrade e gates; não é aprovação semântica |
+| 2 | proveniência pendente, conflito previsto ou revisão de contrato requerida | revisar conflitos e contratos listados antes de homologar |
 | 3 | pré-condição recusada | corrigir remoto, ref, versão ou configuração |
 
 O JSON informa:
@@ -97,6 +97,7 @@ O JSON informa:
 - `counts.overlapping_paths`: arquivos tocados pelos dois lados;
 - `counts.automatically_merged_overlay_paths`: sobreposições que o Git resolve sozinho;
 - `predicted_merge.conflicts`: conflitos textuais reais previstos, com política de resolução quando houver.
+- `contract_review.paths`: caminhos de TODO o delta upstream cobertos pelas políticas, inclusive adições e alterações sem sobreposição ou conflito. Cada entrada informa a política e se houve sobreposição/conflito. `counts.contract_review_paths` mede a fila, não a quantidade de defeitos. Caminhos não classificados não estão aprovados automaticamente.
 
 A previsão usa object directory descartável. Ela não inicia merge e não deixa marcadores no checkout.
 
@@ -111,7 +112,7 @@ git switch -c upgrade/deskcommcrm-v1.137.0
 git merge --no-ff refs/elus-upstream/tags/v1.137.0
 ```
 
-Resolver **somente** os conflitos reais. A lista inicial esperada não deve ser adivinhada: rode `inspect` no HEAD atual. Em seguida:
+Resolver os conflitos textuais reais e revisar também os contratos indicados em `contract_review`. Uma rota ou serviço novo pode contornar a governança sem tocar arquivos do overlay. A lista inicial esperada não deve ser adivinhada: rode `inspect` no HEAD atual. Em seguida:
 
 1. conferir cada política em `config/elus360-upstream-sync.json`;
 2. recompor `supabase/baseline.sql` conforme a política SQL — nunca escolher `ours` ou `theirs` inteiro;
@@ -120,7 +121,7 @@ Resolver **somente** os conflitos reais. A lista inicial esperada não deve ser 
 5. rodar gates dirigidos do overlay ELUS; não revalidar rotineiramente o produto upstream inteiro;
 6. abrir PR de integração, sem auto-merge e sem deploy.
 
-## 5. Políticas permanentes de conflito
+## 5. Políticas permanentes de conflito e revisão de contratos
 
 A versão executável está em `config/elus360-upstream-sync.json`. Resumo:
 
