@@ -75,7 +75,8 @@ function normalizeGitHubRepository(url) {
 }
 
 function requireRemote(name, expected) {
-  const actual = normalizeGitHubRepository(gitText(["config", "--get", `remote.${name}.url`]));
+  const configured = gitText(["config", "--get-all", `remote.${name}.url`]).split("\n")[0];
+  const actual = normalizeGitHubRepository(configured);
   if (actual !== expected.toLowerCase()) throw new Error(`${name}_divergente`);
 }
 
