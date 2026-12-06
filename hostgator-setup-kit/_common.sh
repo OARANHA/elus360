@@ -2862,12 +2862,13 @@ gravar_imagens() {
   # do ambiente à do .env. Escolha customizada/Plus do operador segue intacta.
   local waha_atual
   waha_atual="$(sed -n 's/^WAHA_IMAGE=//p' "$envfile" 2>/dev/null | tail -1 | tr -d "\"'")"
-  if waha_amd64_conhecido_em_arm "$(uname -m 2>/dev/null || true)" "$waha_atual"; then
+  local waha_efetivo="${WAHA_IMAGE:-$waha_atual}"
+  if waha_amd64_conhecido_em_arm "$(uname -m 2>/dev/null || true)" "$waha_efetivo"; then
     WAHA_IMAGE="$(imagem_waha_padrao_para_host)"
     export WAHA_IMAGE
     set_env_var "$envfile" WAHA_IMAGE "$WAHA_IMAGE"
     c_ylw "$(t "  (WAHA trocado para a variante oficial ARM64: {1})" "$WAHA_IMAGE")"
-  elif waha_pin_antigo_do_kit "$waha_atual"; then
+  elif waha_pin_antigo_do_kit "$waha_efetivo"; then
     WAHA_IMAGE="$(imagem_waha_padrao_para_host)"
     export WAHA_IMAGE
     set_env_var "$envfile" WAHA_IMAGE "$WAHA_IMAGE"

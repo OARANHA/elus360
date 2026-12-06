@@ -66,6 +66,10 @@ printf 'WAHA_IMAGE=registry.exemplo/waha-plus:custom\n' > "$TMP/env-waha-custom"
 gravar_imagens "$TMP/env-waha-custom" 1.102.0 >/dev/null 2>&1
 grep -qx 'WAHA_IMAGE=registry.exemplo/waha-plus:custom' "$TMP/env-waha-custom" || { echo '✗ WAHA customizada foi trocada'; exit 1; }
 echo '✓ gravar_imagens migra só o pin antigo do kit e preserva WAHA customizada'
+printf '\n' > "$TMP/env-waha-ausente"
+WAHA_IMAGE=devlikeapro/waha:latest-2026.7.2 gravar_imagens "$TMP/env-waha-ausente" 1.102.0 >/dev/null 2>&1
+grep -qx 'WAHA_IMAGE=devlikeapro/waha:latest-2026.10.1' "$TMP/env-waha-ausente" || { echo '✗ pin antigo exportado sem linha no .env não migrou'; exit 1; }
+echo '✓ pin antigo exportado pelo updater antigo migra mesmo sem linha no .env'
 
 # Confere a sequência no updater real, não só funções isoladas.
 updater="$ROOT/hostgator-setup-kit/update.sh"
