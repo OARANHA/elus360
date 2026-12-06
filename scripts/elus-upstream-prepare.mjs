@@ -50,13 +50,17 @@ function parseArgs(args) {
 }
 
 function canonicalRemote(actual, owner, repo) {
+  const normalized = String(actual ?? "").replace(
+    /^https:\/\/git-manager\.devin\.ai\/proxy\/github\.com\//i,
+    "https://github.com/",
+  );
   const suffix = owner + "/" + repo;
   return new RegExp(
     "^(?:https://github\\.com/|git@github\\.com:|ssh://git@github\\.com/)" +
       suffix +
       "(?:\\.git)?/?$",
     "i",
-  ).test(actual);
+  ).test(normalized);
 }
 
 function riskFor(path) {

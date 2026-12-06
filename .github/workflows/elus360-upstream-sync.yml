@@ -5,9 +5,14 @@ on:
     paths:
       - "docs/elus360/extension-contract.md"
       - "docs/elus360/upstream-sync.md"
+      - "config/elus360-upstream-sync.json"
       - "scripts/elus-upstream-prepare.mjs"
+      - "scripts/elus360-upstream-sync.mjs"
       - "tests/operational/elus-upstream-prepare.test.mjs"
+      - "tests/operational/elus360-upstream-sync.test.mjs"
       - ".github/workflows/elus360-upstream-sync.yml"
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -18,10 +23,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Sintaxe do analisador
-        run: node --check scripts/elus-upstream-prepare.mjs
+      - name: Comprovar proveniência na história efetiva
+        shell: bash
+        run: |
+          set -euo pipefail
+          config=config/elus360-upstream-sync.json
+          upstream="$(node -p "require('./$config').integrated_upstream.commit")"
+          fork="$(node -p "require('./$config').integrated_upstream.fork_commit")"
+          tree="$(node -p "require('./$config').integrated_upstream.fork_tree")"
+          for sha in "$upstream" "$fork" "$tree"; do
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo '::error::ELUS_PROVENANCE_INVALID_SHA'; exit 3; }
+          done
+          git merge-base --is-ancestor "$upstream" HEAD || { echo '::error::ELUS_PROVENANCE_LOST: upstream integrado não é ancestral'; exit 3; }
+          git merge-base --is-ancestor "$fork" HEAD || { echo '::error::ELUS_PROVENANCE_LOST: fork de referência não é ancestral'; exit 3; }
+          test "$(git rev-parse "$fork^{tree}")" = "$tree" || { echo '::error::ELUS_PROVENANCE_TREE_MISMATCH'; exit 3; }
+          echo "ELUS_PROVENANCE_OK HEAD=$(git rev-parse HEAD) upstream=$upstream"
+      - name: Sintaxe dos analisadores
+        run: |
+          node --check scripts/elus-upstream-prepare.mjs
+          node --check scripts/elus360-upstream-sync.mjs
       - name: Gates sem rede externa, banco ou Docker
-        run: node --test tests/operational/elus-upstream-prepare.test.mjs
+        run: |
+          node --test tests/operational/elus-upstream-prepare.test.mjs
+          node --test tests/operational/elus360-upstream-sync.test.mjs
