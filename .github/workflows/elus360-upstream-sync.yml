@@ -5,8 +5,11 @@ on:
     paths:
       - "docs/elus360/extension-contract.md"
       - "docs/elus360/upstream-sync.md"
+      - "config/elus360-upstream-sync.json"
       - "scripts/elus-upstream-prepare.mjs"
+      - "scripts/elus360-upstream-sync.mjs"
       - "tests/operational/elus-upstream-prepare.test.mjs"
+      - "tests/operational/elus360-upstream-sync.test.mjs"
       - ".github/workflows/elus360-upstream-sync.yml"
   workflow_dispatch:
 
@@ -21,7 +24,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Sintaxe do analisador
-        run: node --check scripts/elus-upstream-prepare.mjs
+      - name: Sintaxe dos analisadores
+        run: |
+          node --check scripts/elus-upstream-prepare.mjs
+          node --check scripts/elus360-upstream-sync.mjs
       - name: Gates sem rede externa, banco ou Docker
-        run: node --test tests/operational/elus-upstream-prepare.test.mjs
+        run: |
+          node --test tests/operational/elus-upstream-prepare.test.mjs
+          node --test tests/operational/elus360-upstream-sync.test.mjs

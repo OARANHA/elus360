@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "upstream": {
+    "repository": "melgarafael/DeskcommCRM",
+    "ref_namespace": "refs/elus-upstream/tags/"
+  },
+  "fork": {
+    "repository": "OARANHA/elus360"
+  },
+  "integrated_upstream": {
+    "release": "v1.108.0",
+    "commit": "0b60c5abaace17922ae645399a6a6183a5f5c357",
+    "fork_release": "ELUS360 v1.108.4",
+    "fork_commit": "14c4cb0d893a92d14cb4695ef8b7f251ee1856b1",
+    "fork_tree": "bd1b5674ce8232dd3c2edff56c8132fad4a1b7fa",
+    "overlay_patch_sha256": "6f0297925ee4a6202b6221e44222ef1e2aeaf659053caa0530a9ff13f295053f",
+    "overlay_counts": {
+      "added": 256,
+      "modified": 213,
+      "deleted": 0,
+      "total": 469
+    },
+    "registration": "git merge -s ours, sem alterar arquivos; obrigatório merge commit na integração da branch, nunca squash/rebase"
+  },
+  "conflict_policy": [
+    {
+      "pattern": "supabase/baseline.sql",
+      "decision": "baseline_oficial_mas_migrations_elus_forward",
+      "rule": "Nunca escolher ours ou theirs inteiro. Recompor o baseline oficial da release e acrescentar migrations ELUS versionadas antes da varredura final de anon; validar em banco descartável."
+    },
+    {
+      "pattern": "hostgator-setup-kit/",
+      "decision": "upstream_operacional_mas_distribuicao_elus",
+      "rule": "Preservar correções upstream de backup, ordem e rollback; portar apenas proveniência OARANHA/elus360, namespace de imagens, preflight OCI e proibição de build implícito."
+    },
+    {
+      "pattern": ".github/workflows/",
+      "decision": "upstream_workflow_mas_gates_elus",
+      "rule": "Preservar a estrutura upstream; manter runner público do fork e somente gates operacionais ELUS explicitamente revisados."
+    },
+    {
+      "pattern": "lib/i18n/dicionario.ts",
+      "decision": "upstream_dicionario_mas_bloco_elus_aditivo",
+      "rule": "Preservar entradas novas do upstream e reaplicar o bloco ELUS de traduções sem substituir o dicionário."
+    },
+    {
+      "pattern": "docker-compose*.yml",
+      "decision": "upstream_servicos_mas_imagens_elus",
+      "rule": "Preservar serviços e dependências upstream; manter imagens/namespace ELUS e impedir compilação implícita na VPS."
+    },
+    {
+      "pattern": "app/api/v1/ai/agents/",
+      "decision": "upstream_api_mas_escrita_elus_transacional",
+      "rule": "Portar a política ELUS de IA gerenciada para a arquitetura upstream vigente; nunca reintroduzir escrita não transacional ou contorno de grant."
+    },
+    {
+      "pattern": "app/app/ai/agents/",
+      "decision": "upstream_ui_mas_controles_elus",
+      "rule": "Preservar a experiência upstream e reaplicar somente controles de IA gerenciada, credenciais e autonomia técnica ELUS."
+    },
+    {
+      "pattern": "tests/shell/",
+      "decision": "upstream_tests_mas_contratos_elus",
+      "rule": "Atualizar os dublês para o comportamento upstream atual e preservar apenas asserções dos contratos ELUS de distribuição."
+    }
+  ]
+}
