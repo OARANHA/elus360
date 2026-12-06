@@ -131,8 +131,9 @@ docker run -d --name elus-hml-srh --network "$net" --network-alias srh \
   'hiett/serverless-redis-http@sha256:5b0bb9239fce53abf87b2018a7a0deb9ec7bd900c5360738fe5fbeeb426f9150' >/dev/null
 docker run -d --name elus-hml-waha --network "$net" --network-alias waha \
   -e WAHA_NO_API_KEY=True -e WHATSAPP_DEFAULT_ENGINE=NOWEB \
+  -e WAHA_NOWEB_WA_VERSION=auto-web \
   -e WAHA_DASHBOARD_ENABLED=false -e WHATSAPP_HOOK_URL=http://app:3000/api/v1/webhooks/waha \
-  devlikeapro/waha:latest-2026.7.2 >/dev/null
+  devlikeapro/waha:latest-2026.10.1 >/dev/null
 
 start_services() {
   local app_image="$1" worker_image="$2" scheduler_image="$3"

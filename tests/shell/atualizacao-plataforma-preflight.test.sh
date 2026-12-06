@@ -29,7 +29,7 @@ for img in elus360 elus360-worker elus360-scheduler elus360-voice-agent; do
   grep -Fq "REGISTRY $img 1.102.0" "$TMP/probes" || { echo "✗ GHCR não sondou $img"; exit 1; }
   grep -Fq "OCI $IMG_NS/$img:1.102.0 linux/amd64" "$TMP/probes" || { echo "✗ OCI não sondou $img"; exit 1; }
 done
-grep -Fq "OCI $WAHA_IMAGE linux/amd64" "$TMP/probes" || { echo '✗ WAHA não sondada'; exit 1; }
+grep -Fq "OCI devlikeapro/waha:latest-2026.10.1 linux/amd64" "$TMP/probes" || { echo '✗ WAHA atual não sondada'; exit 1; }
 
 : > "$TMP/probes"
 ok 'ARM64 com quatro imagens e WAHA compatíveis' preflight_plataforma_atualizacao v1.102.0 linux/arm64
@@ -53,9 +53,19 @@ TEST_BAD_IMAGE=__none__
 ok 'WAHA customizada compatível em AMD64 é preservada' preflight_plataforma_atualizacao v1.102.0 linux/amd64
 grep -Fq 'registry.exemplo/waha-plus:custom linux/amd64' "$TMP/probes"
 WAHA_IMAGE=devlikeapro/waha:latest-2026.7.2
-ok 'WAHA padrão é preservada' preflight_plataforma_atualizacao v1.102.0 linux/amd64
+ok 'pin antigo do kit migra só na sonda' preflight_plataforma_atualizacao v1.102.0 linux/amd64
 reject 'tag móvel não é versão oficial' preflight_plataforma_atualizacao stable linux/amd64
 reject 'tag malformada não é versão oficial' preflight_plataforma_atualizacao v1.102 linux/amd64
+
+# A sonda não escreve .env; `gravar_imagens` é quem migra, e só o pin gravado
+# pelo próprio kit. Escolha Plus/customizada do operador permanece intacta.
+printf 'WAHA_IMAGE=devlikeapro/waha:latest-2026.7.2\n' > "$TMP/env-waha"
+gravar_imagens "$TMP/env-waha" 1.102.0 >/dev/null 2>&1
+grep -qx 'WAHA_IMAGE=devlikeapro/waha:latest-2026.10.1' "$TMP/env-waha" || { echo '✗ pin antigo não migrou no .env'; exit 1; }
+printf 'WAHA_IMAGE=registry.exemplo/waha-plus:custom\n' > "$TMP/env-waha-custom"
+gravar_imagens "$TMP/env-waha-custom" 1.102.0 >/dev/null 2>&1
+grep -qx 'WAHA_IMAGE=registry.exemplo/waha-plus:custom' "$TMP/env-waha-custom" || { echo '✗ WAHA customizada foi trocada'; exit 1; }
+echo '✓ gravar_imagens migra só o pin antigo do kit e preserva WAHA customizada'
 
 # Confere a sequência no updater real, não só funções isoladas.
 updater="$ROOT/hostgator-setup-kit/update.sh"

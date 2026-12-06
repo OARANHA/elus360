@@ -29,11 +29,42 @@ arquitetura_suportada_pelo_kit() {
   esac
 }
 
-imagem_waha_padrao_para_host() {
-  case "$(uname -m 2>/dev/null || true)" in
-    aarch64|arm64) printf '%s' 'devlikeapro/waha:noweb-arm-2026.7.2' ;;
-    *)             printf '%s' 'devlikeapro/waha:latest-2026.7.2' ;;
+# WAHA publica NOWEB em tags distintas por arquitetura. O instalador grava
+# essa referência no .env; `enter_project` também cobre um .env antigo sem a
+# variável. A tag é fixa e corresponde à mesma versão funcional em ambas.
+# Bumpar é junto com o `docker-compose.prod.yml`, e a tag que sai entra em
+# `waha_pin_antigo_do_kit`, para quem já instalou acompanhar.
+imagem_waha_padrao_para_arquitetura() {  # <arquitetura> → imagem; pura no argumento
+  case "${1:-}" in
+    aarch64|arm64) printf '%s' 'devlikeapro/waha:noweb-arm-2026.10.1' ;;
+    *)             printf '%s' 'devlikeapro/waha:latest-2026.10.1' ;;
   esac
+}
+imagem_waha_padrao_para_host() {
+  imagem_waha_padrao_para_arquitetura "$(uname -m 2>/dev/null || true)"
+}
+
+# Quem já roda em ARM pode ter no .env o WAHA que o install.sh antigo gravava
+# (`devlikeapro/waha`, `:latest` ou `latest-…`) — índices só linux/amd64.
+# Troca SÓ esses valores conhecidos (e o vazio, em que o default do compose
+# seria amd64); qualquer escolha do operador, WAHA Plus inclusive, fica intacta.
+waha_amd64_conhecido_em_arm() {  # <arquitetura> <WAHA_IMAGE do .env> → 0 = trocar
+  case "${1:-}" in aarch64|arm64) ;; *) return 1 ;; esac
+  case "${2:-}" in
+    ""|devlikeapro/waha|devlikeapro/waha:latest|devlikeapro/waha:latest-2026.7.2|devlikeapro/waha:latest-2026.10.1) return 0 ;;
+  esac
+  return 1
+}
+
+# Em 30/11/2026 o WhatsApp passou a recusar a versão do WhatsApp Web embutida
+# no 2026.7.2: sessões NOWEB caíam antes mesmo do QR. Só 2026.8.1+ entende
+# WAHA_NOWEB_WA_VERSION=auto-web. Troca SÓ os pins que o próprio kit gravou;
+# uma imagem escolhida pelo operador fica como está.
+waha_pin_antigo_do_kit() {  # <WAHA_IMAGE do .env> → 0 = trocar
+  case "${1:-}" in
+    devlikeapro/waha:latest-2026.7.2|devlikeapro/waha:noweb-arm-2026.7.2) return 0 ;;
+  esac
+  return 1
 }
 
 # ── JÁ EXISTE UMA INSTALAÇÃO REAL AQUI? (#1266, corrigido pelo #1778) ───────
@@ -2688,7 +2719,9 @@ preflight_plataforma_atualizacao() { # <vX.Y.Z> <linux/platform>; usa WAHA_IMAGE
   versao="${tag#v}"
   waha="${WAHA_IMAGE:-$(imagem_waha_padrao_para_host)}"
   if [ "$plataforma" = linux/arm64 ] && waha_amd64_conhecido_em_arm arm64 "$waha"; then
-    waha='devlikeapro/waha:noweb-arm-2026.7.2'
+    waha="$(imagem_waha_padrao_para_arquitetura arm64)"
+  elif waha_pin_antigo_do_kit "$waha"; then
+    waha="$(imagem_waha_padrao_para_arquitetura "${plataforma#linux/}")"
   fi
   preflight_imagens_crm "$versao" "$plataforma" || return 1
   if ! manifesto_tem_plataforma "$waha" "$plataforma"; then
@@ -2822,8 +2855,24 @@ gravar_imagens() {
   # não no `stable` móvel do default do compose.
   set_env_var "$envfile" VOICE_AGENT_IMAGE       "${IMG_VOICE_AGENT}:${versao}"
   set_env_var "$envfile" VOICE_AGENT_PULL_POLICY "$politica"
-  # Preservar WAHA_IMAGE do operador: não selecionar variante ARM64 nem
-  # modificar a imagem upstream ao atualizar os quatro pacotes próprios.
+  # O WAHA de quem já roda em ARM — e o pin 2026.7.2 gravado pelo próprio kit,
+  # em qualquer arquitetura — é migrado aqui. Fica nesta função porque o
+  # update.sh antigo a chama depois de reler o kit novo; assim a troca chega já
+  # na atualização que a traz. O export vale porque o compose prefere a variável
+  # do ambiente à do .env. Escolha customizada/Plus do operador segue intacta.
+  local waha_atual
+  waha_atual="$(sed -n 's/^WAHA_IMAGE=//p' "$envfile" 2>/dev/null | tail -1 | tr -d "\"'")"
+  if waha_amd64_conhecido_em_arm "$(uname -m 2>/dev/null || true)" "$waha_atual"; then
+    WAHA_IMAGE="$(imagem_waha_padrao_para_host)"
+    export WAHA_IMAGE
+    set_env_var "$envfile" WAHA_IMAGE "$WAHA_IMAGE"
+    c_ylw "$(t "  (WAHA trocado para a variante oficial ARM64: {1})" "$WAHA_IMAGE")"
+  elif waha_pin_antigo_do_kit "$waha_atual"; then
+    WAHA_IMAGE="$(imagem_waha_padrao_para_host)"
+    export WAHA_IMAGE
+    set_env_var "$envfile" WAHA_IMAGE "$WAHA_IMAGE"
+    c_ylw "$(t "  (WAHA atualizado para {1}: o WhatsApp deixou de aceitar a versão anterior)" "$WAHA_IMAGE")"
+  fi
   # A geração do par VAPID permanece independente dos pins de imagens.
   completar_par_vapid "$envfile"
 }
