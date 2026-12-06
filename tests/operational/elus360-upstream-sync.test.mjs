@@ -273,6 +273,15 @@ test("fetch-ref ignora refspec forçado de tags e preserva tag ELUS homônima", 
     cmd(dir, "config", "--add", "remote.upstream.fetch", "+refs/tags/*:refs/tags/*");
     cmd(dir, "update-ref", "-d", "refs/elus-upstream/tags/v1.137.0");
 
+    // SHA pinado é pré-condição: recusar antes de qualquer fetch ou alteração de refs.
+    const refsBefore = cmd(dir, "for-each-ref", "--format=%(refname) %(objectname)");
+    for (const args of [[], ["--expected-sha", "invalido"]]) {
+      const missing = run(dir, ["fetch-ref", "--release", "v1.137.0", ...args]);
+      assert.equal(missing.status, 3, missing.stderr);
+      assert.equal(JSON.parse(missing.stderr).reason, "sha_esperado_divergente");
+      assert.equal(cmd(dir, "for-each-ref", "--format=%(refname) %(objectname)"), refsBefore);
+    }
+
     const fetched = run(dir, ["fetch-ref", "--release", "v1.137.0", "--expected-sha", target]);
     assert.equal(fetched.status, 0, fetched.stderr);
     assert.equal(cmd(dir, "rev-parse", "refs/tags/v1.137.0"), localTag);

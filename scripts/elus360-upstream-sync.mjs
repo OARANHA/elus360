@@ -360,7 +360,7 @@ function inspect(config, targetRelease) {
 
 function fetchRef(config, release, expectedSha) {
   const parsed = parseRelease(release);
-  if (expectedSha && !SHA.test(expectedSha)) throw new Error("sha_esperado_divergente");
+  if (!SHA.test(expectedSha ?? "")) throw new Error("sha_esperado_divergente");
   const sourceRef = `refs/tags/${parsed.release}`;
   const destinationRef = `${config.upstream.ref_namespace}${parsed.release}`;
   const temporaryRef = `refs/elus-upstream/tmp/fetch-${randomUUID()}`;
@@ -382,7 +382,7 @@ function fetchRef(config, release, expectedSha) {
     throw new Error("tag_oficial_nao_preparada");
   }
   const commit = peelCommit(temporaryRef);
-  if (expectedSha && commit !== expectedSha) {
+  if (commit !== expectedSha) {
     cleanup();
     throw new Error("sha_esperado_divergente");
   }
@@ -405,7 +405,7 @@ function usage() {
   return [
     "Uso:",
     "  node scripts/elus360-upstream-sync.mjs inspect --target v1.137.0",
-    "  node scripts/elus360-upstream-sync.mjs fetch-ref --release v1.137.0 [--expected-sha SHA40]",
+    "  node scripts/elus360-upstream-sync.mjs fetch-ref --release v1.137.0 --expected-sha SHA40",
     "",
     "Antes do inspect, busque a release com fetch-ref ou git fetch no namespace refs/elus-upstream/tags/.",
   ].join("\n");

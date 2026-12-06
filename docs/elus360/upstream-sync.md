@@ -39,7 +39,7 @@ O comando grava somente a ref isolada:
 refs/elus-upstream/tags/v1.137.0
 ```
 
-Ele não sobrescreve `refs/tags/v1.137.0`, não faz checkout e não inicia merge. `--refmap=` impede que um refspec forçado configurado no remoto regrave tags ELUS durante a busca. Se o SHA não for o informado, a ref temporária é descartada e qualquer ref já existente é preservada.
+O `--expected-sha` é obrigatório e deve ser o commit completo da release publicado e conferido independentemente no GitHub oficial. Ausência ou SHA malformado falha antes do fetch. Ele não sobrescreve `refs/tags/v1.137.0`, não faz checkout e não inicia merge. `--refmap=` impede que um refspec forçado configurado no remoto regrave tags ELUS durante a busca. Se o SHA não for o informado, a ref temporária é descartada e qualquer ref já existente é preservada.
 
 ## 2. Proveniência: o merge que não muda arquivos
 
@@ -73,7 +73,7 @@ git merge -s ours -m \
 test "$(git rev-parse HEAD^{tree})" = "$(git rev-parse HEAD^1^{tree})"
 ```
 
-**Nunca integrar essa branch por squash ou rebase.** Squash/rebase regrava a história e descarta o segundo pai upstream; o problema volta. Use **merge commit**.
+**Nunca integrar essa branch por squash ou rebase.** Squash/rebase regrava a história e descarta o segundo pai upstream; o problema volta. Use **merge commit**. O Gate 1 verifica o ancestral declarado, o fork de referência e sua árvore na candidata e em pushes de `main`, inclusive após a integração. O check pós-merge detecta perda de ancestralidade, mas não impede por si só a escolha incorreta do método de merge. Uma nova release integrada deve atualizar a proveniência declarada após a validação de conteúdo; o check não substitui essa validação.
 
 ## 3. Medir antes de integrar
 
