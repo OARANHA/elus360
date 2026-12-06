@@ -74,19 +74,22 @@ function normalizeGitHubRepository(url) {
   return match ? `${match[1]}/${match[2]}`.toLowerCase() : null;
 }
 
-function effectiveRemoteUrls(raw) {
-  const urls = [];
-  for (const value of raw.split("\n")) {
-    if (value === "") urls.length = 0;
-    else urls.push(value);
+function remoteUrlCandidates(raw) {
+  const rawUrls = raw.split("\n");
+  const resetAwareUrls = [];
+  for (const value of rawUrls) {
+    if (value === "") resetAwareUrls.length = 0;
+    else resetAwareUrls.push(value);
   }
-  return urls;
+  return [rawUrls[0] ?? "", resetAwareUrls[0] ?? ""];
 }
 
 function requireRemote(name, expected) {
-  const configured = effectiveRemoteUrls(gitText(["config", "--get-all", `remote.${name}.url`]))[0] ?? "";
-  const actual = normalizeGitHubRepository(configured);
-  if (actual !== expected.toLowerCase()) throw new Error(`${name}_divergente`);
+  const candidates = remoteUrlCandidates(gitText(["config", "--get-all", `remote.${name}.url`]));
+  for (const configured of new Set(candidates)) {
+    const actual = normalizeGitHubRepository(configured);
+    if (actual !== expected.toLowerCase()) throw new Error(`${name}_divergente`);
+  }
 }
 
 function parseRelease(value) {

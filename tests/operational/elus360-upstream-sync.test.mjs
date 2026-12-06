@@ -298,12 +298,26 @@ test("url oficial primeira segue válida quando há espelho secundário", () => 
   });
 });
 
-test("url vazia reinicia lista de URLs antes da oficial efetiva", () => {
+test("lista de URLs ambígua entre versões do Git falha fechado", () => {
   withFixture(() => fixture({
     forkFiles: { "elus.txt": "x\n" },
     targetFiles: { "upstream.txt": "y\n" },
   }), (dir) => {
+    cmd(dir, "config", "--unset-all", "remote.upstream.url");
     cmd(dir, "config", "--add", "remote.upstream.url", "https://github.com/outro/DeskcommCRM.git");
+    cmd(dir, "config", "--add", "remote.upstream.url", "");
+    cmd(dir, "config", "--add", "remote.upstream.url", "https://github.com/melgarafael/DeskcommCRM.git");
+    const result = run(dir);
+    assert.equal(result.status, 3);
+    assert.equal(JSON.parse(result.stderr).reason, "upstream_divergente");
+  });
+});
+
+test("reset de URL sem mudar o repositório efetivo continua válido", () => {
+  withFixture(() => fixture({
+    forkFiles: { "elus.txt": "x\n" },
+    targetFiles: { "upstream.txt": "y\n" },
+  }), (dir) => {
     cmd(dir, "config", "--add", "remote.upstream.url", "");
     cmd(dir, "config", "--add", "remote.upstream.url", "https://github.com/melgarafael/DeskcommCRM.git");
     const result = run(dir);
