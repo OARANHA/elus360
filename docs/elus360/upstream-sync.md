@@ -52,7 +52,8 @@ A base semanticamente integrada na ELUS360 v1.108.4 é DeskcommCRM v1.108.0:
 O registro de proveniência já está nesta branch como merge commit cujo primeiro pai é a main ELUS e cujo segundo pai é esse commit upstream. A árvore antes e depois é idêntica. Para reproduzir a verificação:
 
 ```bash
-git show --no-patch --format='%H%n%P' HEAD
+git show --no-patch --format='%H%n%P' \
+  79db504ae88567440d186335e11cffd78a637e6d
 git merge-base --is-ancestor \
   0b60c5abaace17922ae645399a6a6183a5f5c357 HEAD && echo proveniencia-ok
 ```
