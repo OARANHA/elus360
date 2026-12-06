@@ -62,6 +62,96 @@
       "pattern": "tests/shell/",
       "decision": "upstream_tests_mas_contratos_elus",
       "rule": "Atualizar os dublês para o comportamento upstream atual e preservar apenas asserções dos contratos ELUS de distribuição."
+    },
+    {
+      "pattern": "supabase/migrations/",
+      "decision": "schema_forward_e_rls",
+      "rule": "Verificar identidade de migration, dependências, grants, baseline fresh e atualização com dados em banco descartável."
+    },
+    {
+      "pattern": "lib/ai/",
+      "decision": "ia_gerenciada_e_runtime",
+      "rule": "Verificar provedores, credenciais, embeddings, operações de agentes e contratos ELUS de autorização."
+    },
+    {
+      "pattern": "lib/agent-engine/",
+      "decision": "runtime_tenant_e_guardrails",
+      "rule": "Verificar escopo de tenant, autorização de tools, credenciais e before-send."
+    },
+    {
+      "pattern": "lib/mcp/",
+      "decision": "mcp_autorizacao_e_efeitos",
+      "rule": "Verificar roles/scopes, origem confiável da organização e todas as novas escritas, inclusive agentes."
+    },
+    {
+      "pattern": "app/api/mcp/",
+      "decision": "mcp_autorizacao_e_efeitos",
+      "rule": "Verificar autenticação, escopo de token, tenant e efeitos protegidos."
+    },
+    {
+      "pattern": "app/api/v1/ai/",
+      "decision": "api_ia_governada",
+      "rule": "Verificar autorização técnica, credenciais e escrita transacional, inclusive rotas novas."
+    },
+    {
+      "pattern": "app/api/v1/admin/tenants/",
+      "decision": "governanca_tenant",
+      "rule": "Verificar autorização de plataforma, isolamento e auditoria."
+    },
+    {
+      "pattern": "app/actions/onboarding/",
+      "decision": "onboarding_elus",
+      "rule": "Preservar identidade e defaults de IA gerenciada sem alterar tenants existentes."
+    },
+    {
+      "pattern": "app/(public)/",
+      "decision": "identidade_publica_elus",
+      "rule": "Preservar login, identidade pública, onboarding e segurança."
+    },
+    {
+      "pattern": "lib/auth/",
+      "decision": "autenticacao_e_tenant",
+      "rule": "Verificar sessão, tokens, RBAC, MFA e isolamento."
+    },
+    {
+      "pattern": "proxy.ts",
+      "decision": "autenticacao_e_tenant",
+      "rule": "Verificar roteamento autenticado, bearer e superfícies públicas."
+    },
+    {
+      "pattern": "lib/supabase/",
+      "decision": "acesso_banco_tenant",
+      "rule": "Verificar clients, service role e isolamento por organização."
+    },
+    {
+      "pattern": "workers/",
+      "decision": "worker_contratos_elus",
+      "rule": "Verificar runtime, tenant, credenciais e idempotência."
+    },
+    {
+      "pattern": "lib/elus360/",
+      "decision": "namespace_proprio_elus",
+      "rule": "Mudança upstream em código próprio exige revisão de proveniência e preservação do contrato."
+    },
+    {
+      "pattern": "components/elus360/",
+      "decision": "namespace_proprio_elus",
+      "rule": "Mudança upstream em componentes próprios exige revisão de proveniência e preservação do contrato."
+    },
+    {
+      "pattern": "lib/extensions/",
+      "decision": "extensoes_e_capabilities",
+      "rule": "Verificar novas superfícies de acesso, concessões, isolamento e efeitos das extensões."
+    },
+    {
+      "pattern": "Dockerfile*",
+      "decision": "distribuicao_elus",
+      "rule": "Verificar imagens, runtime, proveniência e ausência de build implícito no host."
+    },
+    {
+      "pattern": "compose.portainer.yml",
+      "decision": "distribuicao_elus",
+      "rule": "Verificar imagens, dependências e rollback."
     }
   ]
 }
