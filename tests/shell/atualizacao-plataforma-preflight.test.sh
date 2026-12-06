@@ -29,7 +29,7 @@ for img in elus360 elus360-worker elus360-scheduler elus360-voice-agent; do
   grep -Fq "REGISTRY $img 1.102.0" "$TMP/probes" || { echo "✗ GHCR não sondou $img"; exit 1; }
   grep -Fq "OCI $IMG_NS/$img:1.102.0 linux/amd64" "$TMP/probes" || { echo "✗ OCI não sondou $img"; exit 1; }
 done
-grep -Fq "OCI $WAHA_IMAGE linux/amd64" "$TMP/probes" || { echo '✗ WAHA não sondada'; exit 1; }
+grep -Fq "OCI devlikeapro/waha:latest-2026.10.1 linux/amd64" "$TMP/probes" || { echo '✗ WAHA atual não sondada'; exit 1; }
 
 : > "$TMP/probes"
 ok 'ARM64 com quatro imagens e WAHA compatíveis' preflight_plataforma_atualizacao v1.102.0 linux/arm64
@@ -53,9 +53,23 @@ TEST_BAD_IMAGE=__none__
 ok 'WAHA customizada compatível em AMD64 é preservada' preflight_plataforma_atualizacao v1.102.0 linux/amd64
 grep -Fq 'registry.exemplo/waha-plus:custom linux/amd64' "$TMP/probes"
 WAHA_IMAGE=devlikeapro/waha:latest-2026.7.2
-ok 'WAHA padrão é preservada' preflight_plataforma_atualizacao v1.102.0 linux/amd64
+ok 'pin antigo do kit migra só na sonda' preflight_plataforma_atualizacao v1.102.0 linux/amd64
 reject 'tag móvel não é versão oficial' preflight_plataforma_atualizacao stable linux/amd64
 reject 'tag malformada não é versão oficial' preflight_plataforma_atualizacao v1.102 linux/amd64
+
+# A sonda não escreve .env; `gravar_imagens` é quem migra, e só o pin gravado
+# pelo próprio kit. Escolha Plus/customizada do operador permanece intacta.
+printf 'WAHA_IMAGE=devlikeapro/waha:latest-2026.7.2\n' > "$TMP/env-waha"
+gravar_imagens "$TMP/env-waha" 1.102.0 >/dev/null 2>&1
+grep -qx 'WAHA_IMAGE=devlikeapro/waha:latest-2026.10.1' "$TMP/env-waha" || { echo '✗ pin antigo não migrou no .env'; exit 1; }
+printf 'WAHA_IMAGE=registry.exemplo/waha-plus:custom\n' > "$TMP/env-waha-custom"
+gravar_imagens "$TMP/env-waha-custom" 1.102.0 >/dev/null 2>&1
+grep -qx 'WAHA_IMAGE=registry.exemplo/waha-plus:custom' "$TMP/env-waha-custom" || { echo '✗ WAHA customizada foi trocada'; exit 1; }
+echo '✓ gravar_imagens migra só o pin antigo do kit e preserva WAHA customizada'
+printf '\n' > "$TMP/env-waha-ausente"
+WAHA_IMAGE=devlikeapro/waha:latest-2026.7.2 gravar_imagens "$TMP/env-waha-ausente" 1.102.0 >/dev/null 2>&1
+grep -qx 'WAHA_IMAGE=devlikeapro/waha:latest-2026.10.1' "$TMP/env-waha-ausente" || { echo '✗ pin antigo exportado sem linha no .env não migrou'; exit 1; }
+echo '✓ pin antigo exportado pelo updater antigo migra mesmo sem linha no .env'
 
 # Confere a sequência no updater real, não só funções isoladas.
 updater="$ROOT/hostgator-setup-kit/update.sh"
@@ -101,6 +115,63 @@ cmp -s "$TMP/instalacao/.env" "$TMP/env-antes" || { echo '✗ bootstrap alterou 
 test ! -s "$TMP/docker-acoes" || { echo '✗ bootstrap consultou/alterou Docker em riscv64'; exit 1; }
 ! grep -Fq nao_vazar "$TMP/out-bootstrap" || { echo '✗ bootstrap vazou segredo'; exit 1; }
 echo '✓ bootstrap legado recusa riscv64 sem ler Docker, editar .env ou vazar segredo'
+
+# Exercitar a decisão do SCRIPT de pré-voo com os limites externos isolados.
+# As sondas OCI reais já são cobertas acima; aqui o dublê não roda update.sh.
+mkdir -p "$TMP/kit-bootstrap/hostgator-setup-kit"
+cp "$bootstrap" "$TMP/kit-bootstrap/hostgator-setup-kit/preflight-upgrade.sh"
+cat > "$TMP/kit-bootstrap/hostgator-setup-kit/_common.sh" <<'STUB'
+load_env() { WAHA_IMAGE="$(sed -n 's/^WAHA_IMAGE=//p' "$1")"; }
+plataforma_oci_do_host() { printf 'linux/arm64'; }
+preflight_plataforma_atualizacao() { test "${BOOT_OCI:-1}" = 1; }
+waha_amd64_conhecido_em_arm() { test "$2" = devlikeapro/waha:latest-2026.7.2; }
+elus360_release_tag_comprovada() { test "${BOOT_PROVENANCE:-1}" = 1; }
+elus360_origem_confiavel() { test "$1" = https://github.com/OARANHA/elus360.git; }
+git() {
+  case "$*" in
+    'rev-parse --show-toplevel') pwd -P ;;
+    'rev-parse HEAD') printf 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n' ;;
+    'rev-parse --verify refs/tags/v1.102.0^{commit}') printf '%s\n' "${BOOT_TAG_HEAD:-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa}" ;;
+    '--no-optional-locks status --porcelain --untracked-files=all')
+      [ "${BOOT_STATUS_FAIL:-0}" = 0 ] || return 99
+      printf '%s' "${BOOT_DIRTY:-}" ;;
+    *'config --get remote.origin.url') printf '%s\n' "${BOOT_ORIGIN:-https://github.com/OARANHA/elus360.git}" ;;
+    *) return 99 ;;
+  esac
+}
+STUB
+printf '#!/usr/bin/env bash\nexit 99\n' > "$TMP/kit-bootstrap/hostgator-setup-kit/update.sh"
+boot() {
+  bash "$TMP/kit-bootstrap/hostgator-setup-kit/preflight-upgrade.sh" \
+    --installation "$TMP/instalacao" --to v1.102.0 > "$TMP/boot-out" 2>&1
+}
+printf 'WAHA_IMAGE=devlikeapro/waha:latest-2026.7.2\nTEST_SECRET=nao_vazar\n' > "$TMP/instalacao/.env"
+cp "$TMP/instalacao/.env" "$TMP/boot-before"
+boot
+grep -Fq BOOTSTRAP_WAHA_ARM64 "$TMP/boot-out"
+grep -Fq "$TMP/kit-bootstrap/hostgator-setup-kit/update.sh" "$TMP/boot-out"
+! grep -Fq 'Rode o updater existente' "$TMP/boot-out" || exit 1
+for scenario in provenance dirty status_error wrong_tag wrong_origin oci; do
+  (
+    case "$scenario" in
+      provenance) export BOOT_PROVENANCE=0 ;;
+      dirty) export BOOT_DIRTY=dirty ;;
+      status_error) export BOOT_STATUS_FAIL=1 ;;
+      wrong_tag) export BOOT_TAG_HEAD=outro ;;
+      wrong_origin) export BOOT_ORIGIN=https://github.com/outro/fork ;;
+      oci) export BOOT_OCI=0 ;;
+    esac
+    if boot; then echo "✗ bootstrap aceitou $scenario"; exit 1; fi
+    ! grep -Fq 'BOOTSTRAP_WAHA_ARM64:' "$TMP/boot-out"
+  )
+done
+cmp -s "$TMP/instalacao/.env" "$TMP/boot-before"
+! grep -Fq nao_vazar "$TMP/boot-out" || exit 1
+printf 'WAHA_IMAGE=registry.exemplo/plus:custom\n' > "$TMP/instalacao/.env"
+boot
+grep -Fq 'Rode o updater existente' "$TMP/boot-out"
+! grep -Fq 'BOOTSTRAP_WAHA_ARM64:' "$TMP/boot-out" || exit 1
+echo '✓ bootstrap ARM64 indica kit exato; falha fechado sem proveniência/OCI, clone limpo ou origem; preserva .env e customizações'
 
 # O carregamento sequencial não pode sombrear funções críticas.
 dup="$(cat "$ROOT"/hostgator-setup-kit/{_i18n,_manifestos,_common,_supabase-images,manutencao}.sh | grep -oE '^[A-Za-z_][A-Za-z0-9_]*\(\)' | sort | uniq -d)"
