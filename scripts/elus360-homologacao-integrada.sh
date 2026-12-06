@@ -5,9 +5,9 @@ set -Eeuo pipefail
 cd "$(dirname "$0")/.."
 
 no_go() { printf 'ELUS_INTEGRATED_NO_GO: %s\n' "$1" >&2; exit 3; }
-release=v1.108.1
+release=v1.108.4
 previous=v1.102.0
-release_sha=3d53429a536c2dc585e7c676ef79b4a280871dfd
+release_sha=14c4cb0d893a92d14cb4695ef8b7f251ee1856b1
 previous_sha=2f7f99196183df40524daf2e24203d2a3b35676d
 source hostgator-setup-kit/_common.sh
 ns="$IMG_NS"
@@ -51,10 +51,10 @@ printf '%s' "$notes" | jq -e --arg t "$release" --arg s "$release_sha" \
   '.tag_name == $t and .target_commitish == $s and .draft == false and .prerelease == false and (.published_at != null)' >/dev/null ||
   no_go 'release nao publicada ou fora do SHA fixado'
 body="$(printf '%s' "$notes" | jq -r '.body')"
-image_app="$ns/elus360:1.108.1@sha256:8a6b23340d17e759ea0812288b0294d2baa2060891961ed043483ac7c0d000a7"
-image_worker="$ns/elus360-worker:1.108.1@sha256:233743552466fbea1968428092e3d0960ab234908d7a77499f869b2f7cb9e8ab"
-image_scheduler="$ns/elus360-scheduler:1.108.1@sha256:b26e9f101f062e6b6367aa102f6c08e72a8fd6837e473ef8cea18ce5eca0ca78"
-image_voice="$ns/elus360-voice-agent:1.108.1@sha256:35062a58542e76c58756744a1f549263bacb504938b5ac2c6e3e55446489af04"
+image_app="$ns/elus360:1.108.4@sha256:0216da6665e0deca30b91539e67a2e30a41ac533d2f18431ce7f114cbec2b061"
+image_worker="$ns/elus360-worker:1.108.4@sha256:1636037cf4ec1d244811f62e2012d5c60b30582cc01e315978904743f27598db"
+image_scheduler="$ns/elus360-scheduler:1.108.4@sha256:cea98a6429da09b55b7b314eb24e13a88895bd1da15305d5001978520aee53e9"
+image_voice="$ns/elus360-voice-agent:1.108.4@sha256:4d21f5f79a1845629d4412bf9a327bcc9cbc2057dae3f6615f0797ab027699f4"
 for ref in "$image_app" "$image_worker" "$image_scheduler" "$image_voice"; do
   printf '%s\n' "$body" | grep -Fxq "$ref" || no_go 'digest nao coincide com release oficial'
 done
@@ -131,8 +131,9 @@ docker run -d --name elus-hml-srh --network "$net" --network-alias srh \
   'hiett/serverless-redis-http@sha256:5b0bb9239fce53abf87b2018a7a0deb9ec7bd900c5360738fe5fbeeb426f9150' >/dev/null
 docker run -d --name elus-hml-waha --network "$net" --network-alias waha \
   -e WAHA_NO_API_KEY=True -e WHATSAPP_DEFAULT_ENGINE=NOWEB \
+  -e WAHA_NOWEB_WA_VERSION=auto-web \
   -e WAHA_DASHBOARD_ENABLED=false -e WHATSAPP_HOOK_URL=http://app:3000/api/v1/webhooks/waha \
-  devlikeapro/waha:latest-2026.7.2 >/dev/null
+  devlikeapro/waha:latest-2026.10.1 >/dev/null
 
 start_services() {
   local app_image="$1" worker_image="$2" scheduler_image="$3"
@@ -200,8 +201,8 @@ cat >> "$GITHUB_STEP_SUMMARY" <<EOF
 - Release anterior: v1.102.0 com app/worker/scheduler reais e health SHA validado.
 - Supabase local: Auth, PostgREST e Postgres; baseline anterior aplicado.
 - Redis, SRH e WAHA Core: processos reais e app confirmou health healthy.
-- Upgrade: baseline 1.108.1 via reconciliador canonico; fixture preservada e RLS checada.
-- Release nova: app/worker/scheduler publicados rodaram e health confirmou SHA 3d53429a536c2dc585e7c676ef79b4a280871dfd.
+- Upgrade: baseline 1.108.4 via reconciliador canonico; fixture preservada e RLS checada.
+- Release nova: app/worker/scheduler publicados rodaram e health confirmou SHA 14c4cb0d893a92d14cb4695ef8b7f251ee1856b1.
 - Rollback: imagem anterior voltou a responder sem reverter schema; nao comprova rollback DDL.
 - NAO COMPROVADO: backup recuperavel do Supabase produtivo, WAHA Plus/autenticacao real, RLS entre tenants com usuario, integracoes de clientes.
 - Nenhuma promocao stable, DDL de producao ou Portainer alterado.

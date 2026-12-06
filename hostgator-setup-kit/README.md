@@ -159,12 +159,14 @@ Atrás do proxy do Coolify (ou outro Traefik em rede Docker própria): veja [doc
 | `reset-password.sh` | Redefine senha de um usuário |
 | `reset-mfa.sh` | Remove o MFA de um usuário travado |
 | `healthcheck.sh` | Diagnóstico dos serviços |
-| `preflight-upgrade.sh` | Sonda uma release numérica de um kit novo antes de usar o updater antigo |
+| `preflight-upgrade.sh` | Sonda uma release numérica; para WAHA AMD64 legado em ARM64, indica o kit comprovado da própria release |
 
 No ARM64, o instalador e o updater recusam antecipadamente uma release cujas quatro
 imagens do CRM ou a WAHA efetiva não tenham variante nativa. No single-server,
 também sondam as imagens fixadas do Supabase. O pré-voo não prova chamada de voz,
 entrega WhatsApp ou restauração de dados: essas jornadas exigem teste real.
+
+**Primeira atualização de uma instalação ARM64 com pin WAHA AMD64 legado:** o updater antigo pode recusar a imagem antes de alcançar o checkout. Não use `--force`, build local ou edição manual do `.env` para contornar a guarda. Depois de a release ELUS360 estar publicada e as imagens disponíveis, obtenha um clone separado e limpo, na tag exata aprovada. Execute nele `bash hostgator-setup-kit/preflight-upgrade.sh --installation <pasta-real-da-instalacao> --to <tag-publicada>`. Se a sonda indicar `BOOTSTRAP_WAHA_ARM64`, ela imprime o comando do kit da release comprovada, com o diretório corrente na instalação real. A sonda não faz atualização nem edita arquivos. O operador executa o comando somente em janela autorizada, com o backup normal e sem `--skip-backup`; o updater revalida origem, tag, propriedade, imagens e backup. Escolhas Plus/customizadas não são migradas automaticamente. Este é um procedimento de recuperação assistida para um updater já distribuído, não uma promessa de atualização automática pela UI; a jornada completa precisa de homologação ARM64.
 
 > ⚠️ **Restaurar um backup: o `restore.sh` só restaura num banco VAZIO.** O dump do
 > `backup.sh` sai com `--no-owner --no-privileges` e **sem `--clean`**: ele não tem `DROP` nem
