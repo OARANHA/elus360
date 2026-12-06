@@ -39,7 +39,7 @@ O comando grava somente a ref isolada:
 refs/elus-upstream/tags/v1.137.0
 ```
 
-Ele não sobrescreve `refs/tags/v1.137.0`, não faz checkout e não inicia merge. Se o SHA não for o informado, a ref temporária é descartada e qualquer ref já existente é preservada.
+Ele não sobrescreve `refs/tags/v1.137.0`, não faz checkout e não inicia merge. `--refmap=` impede que um refspec forçado configurado no remoto regrave tags ELUS durante a busca. Se o SHA não for o informado, a ref temporária é descartada e qualquer ref já existente é preservada.
 
 ## 2. Proveniência: o merge que não muda arquivos
 
@@ -91,7 +91,7 @@ Códigos:
 
 O JSON informa:
 
-- `base`: release upstream já integrada e se ela veio da ancestralidade real ou só da declaração;
+- `base`: release upstream já integrada e se ela veio da ancestralidade real ou só da declaração. Em clone novo sem a ref isolada local, `release` pode ser `null`; nesse caso `commit` + `source=git_merge_base_without_local_release_ref` são a prova da base integrada;
 - `counts.elus_overlay_paths`: arquivos que diferem da base upstream;
 - `counts.upstream_delta_paths`: arquivos alterados pela nova release;
 - `counts.overlapping_paths`: arquivos tocados pelos dois lados;

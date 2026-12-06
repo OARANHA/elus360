@@ -25,6 +25,15 @@ function commitAll(dir, message) {
   return cmd(dir, "rev-parse", "HEAD");
 }
 
+
+function place(dir, path, content) {
+  if (content === null) {
+    rmSync(join(dir, path), { force: true });
+    return;
+  }
+  write(dir, path, content);
+}
+
 function writeConfig(dir, integratedCommit) {
   const source = JSON.parse(readFileSync(CONFIG, "utf8"));
   source.integrated_upstream.commit = integratedCommit;
@@ -44,7 +53,7 @@ function baseFixture(dir) {
 function fixture({ forkFiles, targetFiles, baseFiles = { "upstream.txt": "base\n" } }) {
   const dir = mkdtempSync(join(tmpdir(), "elus-upstream-sync-"));
   baseFixture(dir);
-  for (const [path, content] of Object.entries(baseFiles)) write(dir, path, content);
+  for (const [path, content] of Object.entries(baseFiles)) place(dir, path, content);
   writeConfig(dir, "0".repeat(40));
   const integrated = commitAll(dir, "upstream v1.108 fixture");
   writeConfig(dir, integrated);
@@ -54,12 +63,12 @@ function fixture({ forkFiles, targetFiles, baseFiles = { "upstream.txt": "base\n
   cmd(dir, "update-ref", "refs/elus-upstream/tags/v1.108.0", integratedCommit);
 
   cmd(dir, "checkout", "-b", "upstream-target");
-  for (const [path, content] of Object.entries(targetFiles)) write(dir, path, content);
+  for (const [path, content] of Object.entries(targetFiles)) place(dir, path, content);
   const target = commitAll(dir, "upstream v1.137 fixture");
   cmd(dir, "update-ref", "refs/elus-upstream/tags/v1.137.0", target);
 
   cmd(dir, "checkout", "main");
-  for (const [path, content] of Object.entries(forkFiles)) write(dir, path, content);
+  for (const [path, content] of Object.entries(forkFiles)) place(dir, path, content);
   commitAll(dir, "elus overlay fixture");
   return dir;
 }
@@ -205,5 +214,75 @@ test("release que não avança a base integrada falha fechado", () => {
     const result = run(dir, ["inspect", "--target", "v1.108.0"]);
     assert.equal(result.status, 3);
     assert.equal(JSON.parse(result.stderr).reason, "release_nao_progressiva");
+  });
+});
+
+test("clone novo sem ref isolada usa o merge-base upstream já integrado", () => {
+  withFixture(() => fixture({
+    forkFiles: { "lib/elus360/custom.ts": "export const elus = true;\n" },
+    targetFiles: { "docs/guia.md": "novo upstream\n" },
+  }), (dir) => {
+    const target137 = cmd(dir, "rev-parse", "refs/elus-upstream/tags/v1.137.0^{commit}");
+    cmd(dir, "checkout", "upstream-target");
+    write(dir, "docs/v138.md", "release seguinte\n");
+    const target138 = commitAll(dir, "upstream v1.138 fixture");
+    cmd(dir, "update-ref", "refs/elus-upstream/tags/v1.138.0", target138);
+    cmd(dir, "checkout", "main");
+    cmd(dir, "merge", "--no-ff", "-m", "integrar v1.137 fixture", "refs/elus-upstream/tags/v1.137.0");
+    cmd(dir, "update-ref", "-d", "refs/elus-upstream/tags/v1.137.0");
+
+    const result = run(dir, ["inspect", "--target", "v1.138.0"]);
+    assert.equal(result.status, 0, result.stderr);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.base.commit, target137);
+    assert.equal(report.base.release, null);
+    assert.equal(report.base.source, "git_merge_base_without_local_release_ref");
+    assert.equal(report.overlapping_paths.includes("docs/guia.md"), false);
+  });
+});
+
+test("renomeações divergentes não produzem contagem negativa de auto-mesclados", () => {
+  const content = "a\nb\nc\nd\ne\nf\ng\nh\n";
+  withFixture(() => fixture({
+    baseFiles: { "dir/arquivo.txt": content },
+    forkFiles: { "dir/arquivo.txt": null, "elusdir/arquivo.txt": content },
+    targetFiles: { "dir/arquivo.txt": null, "updir/arquivo.txt": content },
+  }), (dir) => {
+    const result = run(dir);
+    assert.equal(result.status, 2, result.stderr);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.counts.overlapping_paths, 1);
+    assert.equal(report.counts.predicted_conflict_paths, 3);
+    assert.equal(report.counts.automatically_merged_overlay_paths, 0);
+  });
+});
+
+test("fetch-ref ignora refspec forçado de tags e preserva tag ELUS homônima", () => {
+  withFixture(() => fixture({
+    forkFiles: { "elus.txt": "x\n" },
+    targetFiles: { "upstream.txt": "y\n" },
+  }), (dir) => {
+    const target = cmd(dir, "rev-parse", "refs/elus-upstream/tags/v1.137.0^{commit}");
+    const source = join(dir, "fonte-upstream.git");
+    cmd(dir, "clone", "--bare", dir, source);
+    cmd(source, "tag", "v1.137.0", target);
+    cmd(dir, "tag", "v1.137.0", "HEAD");
+    const localTag = cmd(dir, "rev-parse", "refs/tags/v1.137.0");
+    assert.notEqual(localTag, target);
+    cmd(dir, "config", `url.file://${source}.insteadOf`, "https://github.com/melgarafael/DeskcommCRM.git");
+    cmd(dir, "config", "--add", "remote.upstream.fetch", "+refs/tags/*:refs/tags/*");
+    cmd(dir, "update-ref", "-d", "refs/elus-upstream/tags/v1.137.0");
+
+    const fetched = run(dir, ["fetch-ref", "--release", "v1.137.0", "--expected-sha", target]);
+    assert.equal(fetched.status, 0, fetched.stderr);
+    assert.equal(cmd(dir, "rev-parse", "refs/tags/v1.137.0"), localTag);
+    assert.equal(cmd(dir, "rev-parse", "refs/elus-upstream/tags/v1.137.0^{commit}"), target);
+
+    const before = cmd(dir, "rev-parse", "refs/elus-upstream/tags/v1.137.0");
+    const rejected = run(dir, ["fetch-ref", "--release", "v1.137.0", "--expected-sha", "0".repeat(40)]);
+    assert.equal(rejected.status, 3);
+    assert.equal(JSON.parse(rejected.stderr).reason, "sha_esperado_divergente");
+    assert.equal(cmd(dir, "rev-parse", "refs/tags/v1.137.0"), localTag);
+    assert.equal(cmd(dir, "rev-parse", "refs/elus-upstream/tags/v1.137.0"), before);
   });
 });

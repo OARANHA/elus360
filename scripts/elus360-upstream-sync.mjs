@@ -75,7 +75,7 @@ function normalizeGitHubRepository(url) {
 }
 
 function requireRemote(name, expected) {
-  const actual = normalizeGitHubRepository(gitText(["remote", "get-url", name]));
+  const actual = normalizeGitHubRepository(gitText(["config", "--get", `remote.${name}.url`]));
   if (actual !== expected.toLowerCase()) throw new Error(`${name}_divergente`);
 }
 
@@ -216,24 +216,37 @@ function selectBase(config, targetCommit) {
     };
   }
 
-  const declaredVersion = parseRelease(declared.release).version;
-  const prepared = listPreparedReleases(namespace);
-  const ancestry = prepared
-    .filter((item) => compareVersions(item, { version: declaredVersion }) >= 0)
-    .filter((item) => isAncestor(item.commit, "HEAD") && isAncestor(item.commit, targetCommit))
-    .sort((a, b) => compareVersions(b, a));
-  if (ancestry.length) {
+  // O merge-base é a prova de integração que sobrevive a clones novos. Refs
+  // isoladas são conveniência local e não precisam existir para identificar o
+  // upstream já incorporado; quando existem, servem para nomear a release.
+  const mergeBase = gitText(["merge-base", "HEAD", targetCommit]);
+  if (!SHA.test(mergeBase) || !isAncestor(declared.commit, mergeBase)) {
+    throw new Error("base_nao_ancestral_da_release");
+  }
+  if (mergeBase === declared.commit) {
     return {
-      ...ancestry[0],
-      source: "git_ancestry",
+      release: declared.release,
+      commit: declared.commit,
+      ref: `${namespace}${declared.release}`,
+      source: "git_merge_base",
+      repair_required: false,
+    };
+  }
+  const prepared = listPreparedReleases(namespace)
+    .filter((item) => item.commit === mergeBase)
+    .sort((a, b) => compareVersions(b, a));
+  if (prepared.length) {
+    return {
+      ...prepared[0],
+      source: "git_merge_base",
       repair_required: false,
     };
   }
   return {
-    release: declared.release,
-    commit: declared.commit,
-    ref: `${namespace}${declared.release}`,
-    source: "git_ancestry",
+    release: null,
+    commit: mergeBase,
+    ref: null,
+    source: "git_merge_base_without_local_release_ref",
     repair_required: false,
   };
 }
@@ -257,7 +270,8 @@ function inspect(config, targetRelease) {
   const targetCommit = peelCommit(targetRef);
   const head = gitText(["rev-parse", "--verify", "HEAD^{commit}"]);
   const base = selectBase(config, targetCommit);
-  if (compareVersions(parsedTarget, { version: base.version ?? parseRelease(base.release).version }) <= 0) {
+  const baseVersion = base.version ?? (base.release ? parseRelease(base.release).version : null);
+  if (targetCommit === base.commit || (baseVersion && compareVersions(parsedTarget, { version: baseVersion }) <= 0)) {
     throw new Error("release_nao_progressiva");
   }
 
@@ -271,7 +285,9 @@ function inspect(config, targetRelease) {
     path,
     policies: policiesFor(path, config).map(({ decision, rule }) => ({ decision, rule })),
   }));
-  const reviewRequired = base.repair_required || conflicts.length > 0;
+  const conflictPathSet = new Set(prediction.conflicted);
+  const automaticallyMergedOverlaps = overlappingPaths.filter((path) => !conflictPathSet.has(path)).length;
+  const reviewRequired = base.repair_required || !prediction.clean;
 
   return {
     report: {
@@ -299,7 +315,7 @@ function inspect(config, targetRelease) {
         upstream_delta_paths: upstreamPaths.length,
         overlapping_paths: overlappingPaths.length,
         predicted_conflict_paths: conflicts.length,
-        automatically_merged_overlay_paths: overlappingPaths.length - conflicts.length,
+        automatically_merged_overlay_paths: automaticallyMergedOverlaps,
       },
       overlapping_paths: overlappingPaths,
       predicted_merge: {
@@ -339,6 +355,7 @@ function fetchRef(config, release, expectedSha) {
   const fetched = spawnSync("git", [
     "fetch",
     "--no-tags",
+    "--refmap=",
     "upstream",
     `${sourceRef}:${temporaryRef}`,
   ], {
