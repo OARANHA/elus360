@@ -130,9 +130,11 @@ elus360_origem_confiavel() { test "$1" = https://github.com/OARANHA/elus360.git;
 git() {
   case "$*" in
     'rev-parse --show-toplevel') pwd -P ;;
-    'rev-parse HEAD') printf 'fixture-head\n' ;;
-    'rev-parse --verify refs/tags/v1.102.0^{commit}') printf '%s\n' "${BOOT_TAG_HEAD:-fixture-head}" ;;
-    'status --porcelain --untracked-files=all') printf '%s' "${BOOT_DIRTY:-}" ;;
+    'rev-parse HEAD') printf 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n' ;;
+    'rev-parse --verify refs/tags/v1.102.0^{commit}') printf '%s\n' "${BOOT_TAG_HEAD:-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa}" ;;
+    '--no-optional-locks status --porcelain --untracked-files=all')
+      [ "${BOOT_STATUS_FAIL:-0}" = 0 ] || return 99
+      printf '%s' "${BOOT_DIRTY:-}" ;;
     *'config --get remote.origin.url') printf '%s\n' "${BOOT_ORIGIN:-https://github.com/OARANHA/elus360.git}" ;;
     *) return 99 ;;
   esac
@@ -148,12 +150,13 @@ cp "$TMP/instalacao/.env" "$TMP/boot-before"
 boot
 grep -Fq BOOTSTRAP_WAHA_ARM64 "$TMP/boot-out"
 grep -Fq "$TMP/kit-bootstrap/hostgator-setup-kit/update.sh" "$TMP/boot-out"
-! grep -Fq 'Rode o updater existente' "$TMP/boot-out"
-for scenario in provenance dirty wrong_tag wrong_origin oci; do
+! grep -Fq 'Rode o updater existente' "$TMP/boot-out" || exit 1
+for scenario in provenance dirty status_error wrong_tag wrong_origin oci; do
   (
     case "$scenario" in
       provenance) export BOOT_PROVENANCE=0 ;;
       dirty) export BOOT_DIRTY=dirty ;;
+      status_error) export BOOT_STATUS_FAIL=1 ;;
       wrong_tag) export BOOT_TAG_HEAD=outro ;;
       wrong_origin) export BOOT_ORIGIN=https://github.com/outro/fork ;;
       oci) export BOOT_OCI=0 ;;
@@ -163,11 +166,11 @@ for scenario in provenance dirty wrong_tag wrong_origin oci; do
   )
 done
 cmp -s "$TMP/instalacao/.env" "$TMP/boot-before"
-! grep -Fq nao_vazar "$TMP/boot-out"
+! grep -Fq nao_vazar "$TMP/boot-out" || exit 1
 printf 'WAHA_IMAGE=registry.exemplo/plus:custom\n' > "$TMP/instalacao/.env"
 boot
 grep -Fq 'Rode o updater existente' "$TMP/boot-out"
-! grep -Fq 'BOOTSTRAP_WAHA_ARM64:' "$TMP/boot-out"
+! grep -Fq 'BOOTSTRAP_WAHA_ARM64:' "$TMP/boot-out" || exit 1
 echo '✓ bootstrap ARM64 indica kit exato; falha fechado sem proveniência/OCI, clone limpo ou origem; preserva .env e customizações'
 
 # O carregamento sequencial não pode sombrear funções críticas.

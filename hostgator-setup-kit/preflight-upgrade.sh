@@ -38,7 +38,7 @@ preflight_plataforma_atualizacao "$TARGET_TAG" "$PLATAFORMA" || {
   printf 'Atualização recusada antes de qualquer escrita. Não rode o updater antigo para este alvo.\n' >&2
   exit 1
 }
-printf 'Pré-voo OK: %s oferece %s nas quatro imagens do CRM e na WAHA efetiva.\n' "$TARGET_TAG" "$PLATAFORMA"
+printf 'Sonda OCI OK: %s oferece %s nas quatro imagens do CRM e na WAHA efetiva.\n' "$TARGET_TAG" "$PLATAFORMA"
 printf 'Nenhum arquivo, contêiner ou banco foi alterado.\n'
 
 # O kit anterior à correção pode validar a WAHA AMD64 antes do checkout e
@@ -47,10 +47,14 @@ printf 'Nenhum arquivo, contêiner ou banco foi alterado.\n'
 # orientar a execução do kit da release EXATA, com cwd na instalação real.
 if [ "$PLATAFORMA" = linux/arm64 ] && waha_amd64_conhecido_em_arm arm64 "${WAHA_IMAGE:-}"; then
   if ! (
-    cd "$KIT_DIR/.."
-    [ "$(git rev-parse --show-toplevel 2>/dev/null)" = "$(pwd -P)" ] &&
-    [ "$(git rev-parse HEAD 2>/dev/null)" = "$(git rev-parse --verify "refs/tags/$TARGET_TAG^{commit}" 2>/dev/null)" ] &&
-    [ -z "$(git status --porcelain --untracked-files=all)" ] &&
+    cd "$KIT_DIR/.." || exit 1
+    root="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 1
+    head="$(git rev-parse HEAD 2>/dev/null)" || exit 1
+    target="$(git rev-parse --verify "refs/tags/$TARGET_TAG^{commit}" 2>/dev/null)" || exit 1
+    dirty="$(git --no-optional-locks status --porcelain --untracked-files=all 2>/dev/null)" || exit 1
+    [ "$root" = "$(pwd -P)" ] &&
+    [[ "$head" =~ ^[0-9a-f]{40}$ ]] &&
+    [ "$head" = "$target" ] && [ -z "$dirty" ] &&
     elus360_release_tag_comprovada "$TARGET_TAG"
   ); then
     printf 'ELUS_DISTRIBUTION_NO_GO: bootstrap ARM64 exige clone separado, limpo, na release ELUS publicada e comprovada. Não execute o updater antigo.\n' >&2
