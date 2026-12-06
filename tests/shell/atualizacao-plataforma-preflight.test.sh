@@ -116,6 +116,60 @@ test ! -s "$TMP/docker-acoes" || { echo '✗ bootstrap consultou/alterou Docker 
 ! grep -Fq nao_vazar "$TMP/out-bootstrap" || { echo '✗ bootstrap vazou segredo'; exit 1; }
 echo '✓ bootstrap legado recusa riscv64 sem ler Docker, editar .env ou vazar segredo'
 
+# Exercitar a decisão do SCRIPT de pré-voo com os limites externos isolados.
+# As sondas OCI reais já são cobertas acima; aqui o dublê não roda update.sh.
+mkdir -p "$TMP/kit-bootstrap/hostgator-setup-kit"
+cp "$bootstrap" "$TMP/kit-bootstrap/hostgator-setup-kit/preflight-upgrade.sh"
+cat > "$TMP/kit-bootstrap/hostgator-setup-kit/_common.sh" <<'STUB'
+load_env() { WAHA_IMAGE="$(sed -n 's/^WAHA_IMAGE=//p' "$1")"; }
+plataforma_oci_do_host() { printf 'linux/arm64'; }
+preflight_plataforma_atualizacao() { test "${BOOT_OCI:-1}" = 1; }
+waha_amd64_conhecido_em_arm() { test "$2" = devlikeapro/waha:latest-2026.7.2; }
+elus360_release_tag_comprovada() { test "${BOOT_PROVENANCE:-1}" = 1; }
+elus360_origem_confiavel() { test "$1" = https://github.com/OARANHA/elus360.git; }
+git() {
+  case "$*" in
+    'rev-parse --show-toplevel') pwd -P ;;
+    'rev-parse HEAD') printf 'fixture-head\n' ;;
+    'rev-parse --verify refs/tags/v1.102.0^{commit}') printf '%s\n' "${BOOT_TAG_HEAD:-fixture-head}" ;;
+    'status --porcelain --untracked-files=all') printf '%s' "${BOOT_DIRTY:-}" ;;
+    *'config --get remote.origin.url') printf '%s\n' "${BOOT_ORIGIN:-https://github.com/OARANHA/elus360.git}" ;;
+    *) return 99 ;;
+  esac
+}
+STUB
+printf '#!/usr/bin/env bash\nexit 99\n' > "$TMP/kit-bootstrap/hostgator-setup-kit/update.sh"
+boot() {
+  bash "$TMP/kit-bootstrap/hostgator-setup-kit/preflight-upgrade.sh" \
+    --installation "$TMP/instalacao" --to v1.102.0 > "$TMP/boot-out" 2>&1
+}
+printf 'WAHA_IMAGE=devlikeapro/waha:latest-2026.7.2\nTEST_SECRET=nao_vazar\n' > "$TMP/instalacao/.env"
+cp "$TMP/instalacao/.env" "$TMP/boot-before"
+boot
+grep -Fq BOOTSTRAP_WAHA_ARM64 "$TMP/boot-out"
+grep -Fq "$TMP/kit-bootstrap/hostgator-setup-kit/update.sh" "$TMP/boot-out"
+! grep -Fq 'Rode o updater existente' "$TMP/boot-out"
+for scenario in provenance dirty wrong_tag wrong_origin oci; do
+  (
+    case "$scenario" in
+      provenance) export BOOT_PROVENANCE=0 ;;
+      dirty) export BOOT_DIRTY=dirty ;;
+      wrong_tag) export BOOT_TAG_HEAD=outro ;;
+      wrong_origin) export BOOT_ORIGIN=https://github.com/outro/fork ;;
+      oci) export BOOT_OCI=0 ;;
+    esac
+    if boot; then echo "✗ bootstrap aceitou $scenario"; exit 1; fi
+    ! grep -Fq 'BOOTSTRAP_WAHA_ARM64:' "$TMP/boot-out"
+  )
+done
+cmp -s "$TMP/instalacao/.env" "$TMP/boot-before"
+! grep -Fq nao_vazar "$TMP/boot-out"
+printf 'WAHA_IMAGE=registry.exemplo/plus:custom\n' > "$TMP/instalacao/.env"
+boot
+grep -Fq 'Rode o updater existente' "$TMP/boot-out"
+! grep -Fq 'BOOTSTRAP_WAHA_ARM64:' "$TMP/boot-out"
+echo '✓ bootstrap ARM64 indica kit exato; falha fechado sem proveniência/OCI, clone limpo ou origem; preserva .env e customizações'
+
 # O carregamento sequencial não pode sombrear funções críticas.
 dup="$(cat "$ROOT"/hostgator-setup-kit/{_i18n,_manifestos,_common,_supabase-images,manutencao}.sh | grep -oE '^[A-Za-z_][A-Za-z0-9_]*\(\)' | sort | uniq -d)"
 test -z "$dup" || { echo "✗ função duplicada no kit: $dup"; exit 1; }
