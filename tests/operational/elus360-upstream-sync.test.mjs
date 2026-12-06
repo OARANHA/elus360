@@ -196,3 +196,14 @@ test("target não preparado falha sem consultar rede nem fazer fetch implícito"
     assert.equal(cmd(dir, "for-each-ref", "refs/elus-upstream/tags"), before);
   });
 });
+
+test("release que não avança a base integrada falha fechado", () => {
+  withFixture(() => fixture({
+    forkFiles: { "elus.txt": "x\n" },
+    targetFiles: { "upstream.txt": "y\n" },
+  }), (dir) => {
+    const result = run(dir, ["inspect", "--target", "v1.108.0"]);
+    assert.equal(result.status, 3);
+    assert.equal(JSON.parse(result.stderr).reason, "release_nao_progressiva");
+  });
+});
