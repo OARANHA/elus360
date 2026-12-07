@@ -151,6 +151,12 @@ A sincronização de código **não** é autorização para schema:
 
 `scripts/elus-upstream-prepare.mjs` continua útil para comparar duas releases upstream e classificar a superfície alterada. Ele não mede o overlay ELUS nem a ancestralidade do fork. Para continuidade do fork, use `scripts/elus360-upstream-sync.mjs`.
 
+## 8. Recuperação de indisponibilidade do runner (G02, 07/12/2026)
+
+No HEAD `1807f12d32c228fc6e2d27aa9b7420ababf8fbcf`, os runs [G02](https://github.com/OARANHA/elus360/actions/runs/47899759447) e [CI](https://github.com/OARANHA/elus360/actions/runs/47899759380) terminaram em `startup_failure`, ambos sem jobs; [GHCR](https://github.com/OARANHA/elus360/actions/runs/47899759536), E2E e candidate verification estavam em fila. O [status oficial do GitHub](https://www.githubstatus.com/) registrou indisponibilidade de Actions no mesmo período e resolução às 20:09 UTC. A API de reexecução dos jobs falhos recusou os dois runs com HTTP 403 (`This workflow run cannot be retried`). Não há evidência de regressão do produto nesses runs.
+
+Recuperação: registrar este checkpoint na branch da PR #50, provocando uma nova rodada do mesmo pipeline sem alterar o código, permissões, runners, gates ou critérios de aceite. Não usar resultados de SHAs anteriores como aprovação da candidata. Sem merge, publicação, deploy ou DDL de produção.
+
 ## Referências
 
 - [Configuração executável de proveniência e políticas](../../config/elus360-upstream-sync.json)
