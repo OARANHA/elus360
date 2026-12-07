@@ -101,7 +101,12 @@ queda_da_versao_nova() {
 }
 
 case "${1:-}" in
-  info|ps|image|inspect|images|run|network|start|rm|volume|logs) exit 0 ;;
+  image)
+    # Caso 9c: a imagem do WAHA feita na própria VPS está no disco e nunca veio
+    # de registro — o `docker image inspect` real diz zero RepoDigests.
+    case "$*" in *RepoDigests*waha-local*) printf '0\n' ;; esac
+    exit 0 ;;
+  info|ps|inspect|images|run|network|start|rm|volume|logs) exit 0 ;;
   buildx)
     # `docker buildx version`: o plugin existe, salvo no caso 7.
     if [ "${2:-}" = version ]; then [ -f "$DUB/sem-buildx" ] && exit 1; exit 0; fi
@@ -342,10 +347,15 @@ OUT2="$WORK/saida2.txt"
 rodar_update "$R2" "$OUT2"; RC2="$RC"
 DIAG2="$R2/deskcommcrm/.deskcomm-update-diagnostico.log"
 
-if [ "$RC2" -ne 0 ]; then
-  ok "o update terminou como FALHA (RC $RC2), não como sucesso"
+if [ "$RC2" -eq 3 ]; then
+  ok "o update recusou antes da manutenção (RC 3)"
 else
-  nao "run com falha" "RC diferente de 0" "RC 0"
+  nao "recusa antes da manutenção" "RC 3" "RC $RC2"
+fi
+if grep -qE ' stop | up -d| rm -f' "$DOCKER_LOG"; then
+  nao "nenhum serviço parado ou recriado após pull incompleto" "sem stop/up/rm" "$(grep -E ' stop | up -d| rm -f' "$DOCKER_LOG" | head -2)"
+else
+  ok "pull incompleto preserva os serviços em execução"
 fi
 if grep -q 'docker-compose.build.yml' "$DOCKER_LOG"; then
   nao "NÃO dispara build local quando o registro não responde" \
@@ -358,7 +368,7 @@ if grep -qE ' (created|exited)$' "$DUB/estado.txt"; then
   nao "nenhum serviço em Created/Exited" "tudo running" \
       "$(grep -E ' (created|exited)$' "$DUB/estado.txt" | tr '\n' ' ')"
 else
-  ok "NENHUM serviço saiu em Created/Exited — o rollback religou o que estava no ar"
+  ok "NENHUM serviço saiu em Created/Exited — a atualização não parou o CRM"
 fi
 for chave in APP WORKER SCHEDULER VOICE_AGENT; do
   if grep -q "^${chave}_IMAGE=$NS/.*:1.101.0$" "$R2/deskcommcrm/.env"; then
@@ -409,6 +419,13 @@ if grep -q "^APP_IMAGE=$NS/elus360:1.102.0$" "$R3/deskcommcrm/.env"; then
   ok "nova tag imutável ELUS360 pinada no .env"
 else
   nao "pin da release" "app 1.102.0" "$(grep '^APP_IMAGE=' "$R3/deskcommcrm/.env")"
+fi
+PULL_LINHA="$(grep -nE ' pull( |$)' "$DOCKER_LOG" | head -1 | cut -d: -f1)"
+STOP_LINHA="$(grep -nE ' stop( |$)' "$DOCKER_LOG" | head -1 | cut -d: -f1)"
+if [ -n "$PULL_LINHA" ] && [ -n "$STOP_LINHA" ] && [ "$PULL_LINHA" -lt "$STOP_LINHA" ]; then
+  ok "download da release antecedeu a parada do CRM"
+else
+  nao "ordem download/parada" "pull antes de stop" "pull=$PULL_LINHA stop=$STOP_LINHA"
 fi
 if [ -f "$DIAG3" ] && grep -qiE 'concluído|sucesso' "$DIAG3"; then
   ok "sucesso deixou diagnóstico persistido"

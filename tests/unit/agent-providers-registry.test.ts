@@ -11,6 +11,7 @@ describe("createDefaultRegistry", () => {
     // toda chamada recusaria. O par é vigiado por provedores-x-registry.test.ts.
     const reg = createDefaultRegistry();
     expect(Object.keys(reg).sort()).toEqual([
+      "aimlapi",
       "anthropic",
       "chutes",
       // Provedor personalizado (#1642): endpoint do operador, sem endpoint
@@ -34,6 +35,7 @@ describe("createDefaultRegistry", () => {
     expect(() => reg.openrouter!("k", "meta-llama/llama-3.3-70b-instruct")).not.toThrow();
     expect(() => reg.deepseek!("k", "deepseek-flash")).not.toThrow();
     expect(() => reg.requesty!("k", "openai/gpt-4o-mini")).not.toThrow();
+    expect(() => reg.aimlapi!("k", "openai/gpt-4o-mini")).not.toThrow();
     // Endpoint próprio (gateway compatível, ou modelo local no roteiro).
     expect(() => reg.openrouter!("k", "x/y", "https://gateway.exemplo/v1")).not.toThrow();
     expect(() => reg.deepseek!("k", "deepseek-flash", "https://gateway.exemplo/v1")).not.toThrow();
