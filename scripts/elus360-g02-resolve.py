@@ -37,6 +37,17 @@ def once(s, anchor, replacement):
     return s.replace(anchor, replacement, 1)
 
 def resolve(strategy, ours, upstream, edits=None):
+    if strategy == "compose_prod":
+        # Carry forward the already-validated image defaults from the pinned
+        # ELUS compose blob; the manifest must not become another namespace source.
+        for variable in ("APP_IMAGE", "WORKER_IMAGE", "SCHEDULER_IMAGE", "VOICE_AGENT_IMAGE"):
+            pattern = r"^    image: \$\{" + variable + r":-[^}\n]+\}$"
+            old_lines = re.findall(pattern, ours, re.M)
+            new_lines = re.findall(pattern, upstream, re.M)
+            if len(old_lines) != 1 or len(new_lines) != 1:
+                raise ValueError("unexpected image default: " + variable)
+            upstream = once(upstream, new_lines[0], old_lines[0])
+        return resolve("exact_edits", ours, upstream, edits)
     if strategy == "exact_edits":
         if not isinstance(edits, list) or not edits:
             raise ValueError("missing reviewed edits")

@@ -209,25 +209,9 @@
         "62a83009842950be39b5b95269c0850486aa71f8",
         "3e233f5e4f0a5a500ba5c2bf8c4d74564292190c"
       ],
-      "strategy": "exact_edits",
-      "reason": "Preserva hardening, CPU, WAHA e mídia upstream; quatro imagens GHCR ELUS e remoção dos três blocos de build implícito.",
+      "strategy": "compose_prod",
+      "reason": "Preserva hardening, CPU, WAHA e mídia upstream; quatro defaults herdados do Compose ELUS pinado, sem duplicar namespace, e remoção dos três blocos de build implícito.",
       "edits": [
-        [
-          "ghcr.io/melgarafael/deskcommcrm:stable",
-          "ghcr.io/oaranha/elus360:stable"
-        ],
-        [
-          "ghcr.io/melgarafael/deskcomm-worker:stable",
-          "ghcr.io/oaranha/elus360-worker:stable"
-        ],
-        [
-          "ghcr.io/melgarafael/deskcomm-scheduler:stable",
-          "ghcr.io/oaranha/elus360-scheduler:stable"
-        ],
-        [
-          "ghcr.io/melgarafael/deskcomm-voice-agent:stable",
-          "ghcr.io/oaranha/elus360-voice-agent:stable"
-        ],
         [
           "    # SEM `build:` AO LADO, de propósito — e é assim que o portão do update.sh\n    # é consultado. Medido no Compose: com `image:` + `build:` no mesmo bloco,\n    # o `up -d` CONSTRÓI em QUALQUER falha de pull (tag inexistente, registro\n    # fora por DNS, \"no matching manifest\"), seja o `pull_policy` `always`,\n    # `missing` ou sem a chave. Aqui isso seria o pior desfecho possível: o app é\n    # o único build pesado da stack, e o portão `build_local_permitido` (#1955)\n    # — que RECUSA construir quando o registro não responde, depois do apagão de\n    # DNS que virou OOM no `next-build` e o CRM em 502 — só é consultado quando\n    # o `up -d` FALHA. Sem `build:` aqui, a falta da imagem do app é o que faz o\n    # `up -d` falhar e entrega a decisão ao portão; quem o Compose constrói\n    # sozinho é worker, scheduler e voice-agent, cujo build é barato (pnpm\n    # install e apk add) — o escape deles continua.\n    #\n    # Quem QUER construir o app usa o docker-compose.build.yml\n    # (`docker compose -f docker-compose.prod.yml -f docker-compose.build.yml\n    # build`), que passa `APP_VERSION` como argumento — por este `build:` o app\n    # sairia com o `APP_VERSION=dev` que está no Dockerfile.\n    #\n    # `image:` continua obrigatório (invariante 1 da doutrina de packaging):\n    # um serviço build-only é pulado pelo pull e NUNCA é atualizado. Aqui a\n    # imagem continua vindo do registro.\n",
           "    # Todas as imagens próprias vêm de GHCR ELUS360; nenhum fallback de build na VPS.\n"
