@@ -9,7 +9,7 @@ import subprocess
 from pathlib import Path
 
 SHA = re.compile(r"[0-9a-f]{40}")
-PATHS = {".env.example", "CLAUDE.md", "docs/SETUP.md", "tests/unit/waha-engine-config.test.ts"}
+PATHS = {".env.example","CLAUDE.md","docs/SETUP.md","tests/unit/waha-engine-config.test.ts","lib/ai/par-provedor-modelo.ts","lib/agent-engine/edge/llm/capabilities.ts","tests/e2e/meta-lead-submitted-causal.spec.ts","app/(public)/login/page.tsx","components/inbox/InboxFilters.tsx","lib/i18n/dicionario.ts"}
 
 def git(*args):
     return subprocess.check_output(["git", *args])
@@ -32,7 +32,18 @@ def once(s, anchor, replacement):
         raise ValueError("anchor mismatch")
     return s.replace(anchor, replacement, 1)
 
-def resolve(strategy, ours, upstream):
+def resolve(strategy, ours, upstream, edits=None):
+    if strategy == "exact_edits":
+        if not isinstance(edits, list) or not edits:
+            raise ValueError("missing reviewed edits")
+        result = upstream
+        for pair in edits:
+            if not isinstance(pair, list) or len(pair) != 2 or not all(isinstance(v, str) for v in pair) or not pair[0]:
+                raise ValueError("invalid reviewed edit")
+            result = once(result, pair[0], pair[1])
+        return result
+    if edits is not None:
+        raise ValueError("unexpected edits for strategy")
     if strategy == "upstream":
         return upstream
     if strategy == "env_elus":
@@ -76,7 +87,7 @@ def main():
         if len({stages[i][0] for i in (1, 2, 3)}) != 1 or stages[3][0] != "100644":
             raise ValueError("unexpected file mode: " + path)
         ours, upstream = (git("cat-file", "blob", stages[i][1]).decode("utf-8") for i in (2, 3))
-        result = resolve(x["strategy"], ours, upstream).encode("utf-8")
+        result = resolve(x["strategy"], ours, upstream, x.get("edits")).encode("utf-8")
         if re.search(rb"^(<<<<<<< |=======\r?$|>>>>>>> )", result, re.M):
             raise ValueError("conflict markers remain: " + path)
         prepared.append((x, result))

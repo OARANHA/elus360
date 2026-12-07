@@ -43,6 +43,112 @@
       ],
       "strategy": "upstream",
       "reason": "As asserções ELUS e upstream são idênticas; só comentário upstream mais preciso. Não remove teste."
+    },
+    {
+      "path": "lib/ai/par-provedor-modelo.ts",
+      "stages": [
+        "7e01a343fb7366ef60ed850978d7851751faac8f",
+        "f4746ee13240332b14ec47183a8f990cb1613ceb",
+        "4ef5f1ec30608fa44b45df004d46f3eefaae7fb2"
+      ],
+      "strategy": "exact_edits",
+      "reason": "União de agregadores oficiais, incluindo aimlapi, com Chutes ELUS.",
+      "edits": [
+        [
+          "const AGREGADORES: ReadonlySet<string> = new Set([\"openrouter\", \"requesty\", \"aimlapi\", \"custom\"]);",
+          "const AGREGADORES: ReadonlySet<string> = new Set([\"openrouter\", \"requesty\", \"aimlapi\", \"custom\", \"chutes\"]);"
+        ]
+      ]
+    },
+    {
+      "path": "lib/agent-engine/edge/llm/capabilities.ts",
+      "stages": [
+        "e5e5873ec048b273fe5adb5cf6dafec4d51ef345",
+        "2741b5e6bce707f92963f23fa98642fa8c0f310e",
+        "f825fc0b35804e661229d84480231a258720b141"
+      ],
+      "strategy": "exact_edits",
+      "reason": "União de agregadores oficiais, incluindo aimlapi, com Chutes ELUS.",
+      "edits": [
+        [
+          "const ROTEADORES = new Set([\"openrouter\", \"requesty\", \"aimlapi\", \"custom\"]);",
+          "const ROTEADORES = new Set([\"openrouter\", \"requesty\", \"aimlapi\", \"custom\", \"chutes\"]);"
+        ]
+      ]
+    },
+    {
+      "path": "tests/e2e/meta-lead-submitted-causal.spec.ts",
+      "stages": [
+        "9eb64bcc6891a2422d6797cc34c45f066400ff98",
+        "fff0d49bc03bc5ea7a06eb9e45e48ebb7aba6d3d",
+        "07e6b81c09aca753e20f018c658ffd10188a7d81"
+      ],
+      "strategy": "upstream",
+      "reason": "Upstream incorporou escopo main, contagem única ELUS e espera de revelação."
+    },
+    {
+      "path": "app/(public)/login/page.tsx",
+      "stages": [
+        "f6d26c8357752d20176c30cf3d1fdb1488d7036e",
+        "5bb48492d80d8fd2c3478461224aff4022c48272",
+        "d15eba1c71c85494b4967b68889ac897da7959cb"
+      ],
+      "strategy": "exact_edits",
+      "reason": "Wrapper visual ELUS sobre login oficial, preservando Suspense/condição GoTrue.",
+      "edits": [
+        [
+          "import Link from \"next/link\";\n",
+          "import Link from \"next/link\";\nimport { ElusLoginExperience } from \"@/components/elus360/auth/ElusLoginExperience\";\n"
+        ],
+        [
+          "  return (\n    <div className=\"space-y-6\">\n",
+          "  return (\n    <ElusLoginExperience nome={marca.nome}>\n      <div className=\"space-y-6\">\n"
+        ],
+        [
+          "    </div>\n  );\n}\n",
+          "      </div>\n    </ElusLoginExperience>\n  );\n}\n"
+        ]
+      ]
+    },
+    {
+      "path": "components/inbox/InboxFilters.tsx",
+      "stages": [
+        "27f348a5ef4adc36966dff62f3c21e151745fa31",
+        "547e8bfed4340cb87e5b6b3ceb7d9573021f525c",
+        "97f90fa9b6a1c15e612d3cad64dc15a3f43e39a6"
+      ],
+      "strategy": "exact_edits",
+      "reason": "Preservar nome acessível com texto visível e contagem na nova estrutura.",
+      "edits": [
+        [
+          "  // Os MESMOS filtros que a lista aplicou.",
+          "  // WCAG 2.5.3: nome acessivel inclui o texto visivel (sem tag ou chip + contagem).\n  const tagExibida = etiquetas[0] ?? t(\"Todas as tags\");\n  const nomeDoFiltroDeTag = t(\"Filtrar por tag\") + \": \" + tagExibida +\n    (etiquetas.length > 1 ? \"+\" + (etiquetas.length - 1) : \"\");\n  // Os MESMOS filtros que a lista aplicou."
+        ],
+        [
+          "O gatilho continua com `aria-label=\"Filtrar por tag\"` e a MESMA",
+          "O gatilho preserva a finalidade no prefixo acessivel e a MESMA"
+        ],
+        [
+          "aria-label={t(\"Filtrar por tag\")}",
+          "aria-label={nomeDoFiltroDeTag}"
+        ]
+      ]
+    },
+    {
+      "path": "lib/i18n/dicionario.ts",
+      "stages": [
+        "7884118824fb6fb17b420e9038e1ede60dbe33b6",
+        "7bc3524688d6a8f220580f7b98ef3192b75b2c5f",
+        "e3dd61649f715c243ff6a0d496c698928632f440"
+      ],
+      "strategy": "exact_edits",
+      "reason": "47 chaves ELUS aditivas; Salvar permissões já existe com valor idêntico.",
+      "edits": [
+        [
+          "\n};\n\n/**\n * Traduz, ou devolve o próprio texto.",
+          "\n  // ELUS360 v1.102.0 — traduções dos painéis de IA e da página pública.\n  \"IA ELUS360 gerenciada\": { es: \"IA ELUS360 gestionada\" },\n  \"Privacidade\": { es: \"Privacidad\" },\n  \"Acessar minha conta\": { es: \"Acceder a mi cuenta\" },\n  \"O CRM que\": { es: \"El CRM que\" },\n  \"trabalha por você.\": { es: \"trabaja por ti.\" },\n  \"Entrar na plataforma\": { es: \"Entrar a la plataforma\" },\n  \"Atendimento centralizado\": { es: \"Atención centralizada\" },\n  \"Conversas e histórico em um só lugar.\": { es: \"Conversaciones e historial en un solo lugar.\" },\n  \"Atendimento e qualificação com transferência para pessoas.\": { es: \"Atención y calificación con transferencia a personas.\" },\n  \"Acompanhe oportunidades e clientes.\": { es: \"Haz seguimiento de oportunidades y clientes.\" },\n  \"Agenda integrada\": { es: \"Agenda integrada\" },\n  \"Organize compromissos da operação.\": { es: \"Organiza las citas de la operación.\" },\n  \"Acesso ao Elus\": { es: \"Acceso a Elus\" },\n  \"Integrações com o Google\": { es: \"Integraciones con Google\" },\n  \"Informações legais\": { es: \"Información legal\" },\n  \"Não foi possível consultar as permissões.\": { es: \"No se pudieron consultar los permisos.\" },\n  \"Falha de conexão ao consultar permissões.\": { es: \"Error de conexión al consultar los permisos.\" },\n  \"Não foi possível atualizar as permissões.\": { es: \"No se pudieron actualizar los permisos.\" },\n  \"Permissões salvas para esta empresa.\": { es: \"Permisos guardados para esta empresa.\" },\n  \"Falha de conexão ao salvar.\": { es: \"Error de conexión al guardar.\" },\n  \"Autonomia técnica de IA\": { es: \"Autonomía técnica de IA\" },\n  \"A plataforma gerencia a IA por padrão. Libere apenas as escolhas técnicas que esta empresa pode modificar. Desligar uma permissão não exclui chaves ou versões já publicadas.\": { es: \"La plataforma gestiona la IA de forma predeterminada. Habilita únicamente las opciones técnicas que esta empresa puede modificar. Desactivar un permiso no elimina claves ni versiones ya publicadas.\" },\n  \"Carregando permissões…\": { es: \"Cargando permisos…\" },\n  \"Falha ao consultar a IA da empresa.\": { es: \"Error al consultar la IA de la empresa.\" },\n  \"Falha de conexão.\": { es: \"Error de conexión.\" },\n  \"Padrão salvo. Agentes publicados e configurações próprias foram preservados.\": { es: \"Configuración predeterminada guardada. Se conservaron los agentes publicados y las configuraciones propias.\" },\n  \"IA fornecida pela plataforma\": { es: \"IA proporcionada por la plataforma\" },\n  \"Defina provedor, modelo e credencial padrão desta empresa. Agentes já publicados não serão alterados.\": { es: \"Define el proveedor, modelo y credencial predeterminados de esta empresa. Los agentes ya publicados no se modificarán.\" },\n  \"Organização selecionada:\": { es: \"Organización seleccionada:\" },\n  \"Consultando configuração…\": { es: \"Consultando configuración…\" },\n  \"Provedor padrão\": { es: \"Proveedor predeterminado\" },\n  \"Escolha o provedor\": { es: \"Elige el proveedor\" },\n  \"Escolha o modelo\": { es: \"Elige el modelo\" },\n  \"Identificador exato do modelo\": { es: \"Identificador exacto del modelo\" },\n  \"Credencial da organização\": { es: \"Credencial de la organización\" },\n  \"Escolha a credencial\": { es: \"Elige la credencial\" },\n  \"Chave da instalação (se disponível)\": { es: \"Clave de la instalación (si está disponible)\" },\n  \"Nenhuma credencial personalizada validada para esta empresa. Cadastre-a no fluxo de credenciais autorizado antes de ativar.\": { es: \"No hay ninguna credencial personalizada validada para esta empresa. Regístrala mediante el flujo autorizado de credenciales antes de activar.\" },\n  \"agentes publicados\": { es: \"agentes publicados\" },\n  \"configurações próprias preservadas\": { es: \"configuraciones propias conservadas\" },\n  \"Ativar padrão\": { es: \"Activar configuración predeterminada\" },\n  \"Empresa inválida.\": { es: \"Empresa no válida.\" },\n  // ELUS360: textos próprios da IA gerenciada e catálogo Chutes.ai.\n  \"A IA ELUS360 desta empresa precisa ser configurada pelo administrador da plataforma.\": { es: \"La IA ELUS360 de esta empresa debe ser configurada por el administrador de la plataforma.\" },\n  \"A IA ELUS360 desta empresa precisa ser validada pelo administrador da plataforma.\": { es: \"La IA ELUS360 de esta empresa debe ser validada por el administrador de la plataforma.\" },\n  \"Inteligência artificial ELUS360\": { es: \"Inteligencia artificial ELUS360\" },\n  \"Configurada e gerenciada pela plataforma.\": { es: \"Configurada y gestionada por la plataforma.\" },\n  \"IA incluída pela instalação ELUS 360 ou credencial própria da empresa, com catálogo OpenAI-compatível de modelos.\": { es: \"IA incluida en la instalación ELUS 360 o credencial propia de la empresa, con un catálogo de modelos compatible con OpenAI.\" },\n};\n\n/**\n * Traduz, ou devolve o próprio texto."
+        ]
+      ]
     }
   ]
 }
