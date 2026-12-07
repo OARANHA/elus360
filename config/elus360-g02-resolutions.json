@@ -181,6 +181,106 @@
           "  // A autorização técnica é reavaliada no banco sob lock.\n  // Uma recusa de MFA do Superadmin mantém seu código próprio: não vira false.\n  let platformBypass = false;\n  if (podeGerenciarIaDaPlataforma(authUser)) {\n    const autorizado = await escritaDeAdminOuRecusa();\n    if (!autorizado.ok) return { ok: false, error: autorizado.error };\n    platformBypass = true;\n  }\n\n  // O mesmo RPC protegido da API REST cria agente e versão atomicamente.\n  const { mcpAgentDraftRecords } = await import(\"@/lib/ai/agents/create-draft\");\n  const records = mcpAgentDraftRecords(\n    { orgId: activeOrg.orgId, userId: authUser.id }, parsed.data,\n  );\n  const { data: created, error: createError } = await admin.rpc(\n    \"fn_elus_ai_agent_create_guarded\",\n    {\n      p_org: activeOrg.orgId,\n      // A RPC 9901 proíbe organization_id/agent_id/version_number/status no\n      // payload: ela própria deriva essas colunas sob lock da organização.\n      // Espalhar records.agent/version inteiros enviaria metadados internos e\n      // provocaria 42501 antes da criação (sem qualquer linha persistida).\n      p_agent: {\n        id: records.agent.id,\n        name: records.agent.name,\n        description: records.agent.description,\n        model: records.agent.model,\n        system_prompt: records.agent.system_prompt,\n        kind: \"mcp_agent\",\n        priority: records.agent.priority,\n        is_active: false,\n        is_default: false,\n        created_by: authUser.id,\n      },\n      p_version: {\n        ...parsed.data.version,\n        id: records.version.id,\n        created_by: authUser.id,\n      },\n      p_platform_bypass: platformBypass,\n    },\n  );\n  if (ehNomeDeAgenteRepetido(createError)) return { ok: false, error: CODIGO_NOME_DE_AGENTE_EM_USO };\n  if (createError || !created || typeof created !== \"object\" || Array.isArray(created)) {\n    return { ok: false, error: \"internal_error\" };\n  }\n  if (\"error\" in created) {\n    return { ok: false, error:\n      created.error === \"forbidden_platform_ai\" ? \"forbidden_platform_ai\" : \"configuracao_ia_indisponivel\",\n    };\n  }\n  const agentRow = created.agent;\n  if (!agentRow || typeof agentRow !== \"object\" || !(\"id\" in agentRow)) {\n    return { ok: false, error: \"internal_error\" };\n  }\n\n"
         ]
       ]
+    },
+    {
+      "path": "docker-compose.local.yml",
+      "stages": [
+        "2742cb6870cc5352cb1c0b2c0bb30582392be9e9",
+        "2eb274b15cf2ecf9300201f9bf9414b8420dc7d1",
+        "7868db88f5aea9f5b37c49d5b957d2031b2b7601"
+      ],
+      "strategy": "upstream",
+      "reason": "Pin WAHA e variáveis NOWEB ELUS já incorporados; preserva eventos de chamadas e persistência de mídia upstream."
+    },
+    {
+      "path": "docker-compose.yml",
+      "stages": [
+        "ca306d9aad74c9404616db60edd460680267b718",
+        "e59a0705e4bf98ba717f1cf34495863b6dcec41e",
+        "e36c246ac25a3a1d5aa26ea149ad52c36ce21bf5"
+      ],
+      "strategy": "upstream",
+      "reason": "Variáveis NOWEB ELUS já incorporadas; mantém autenticação SHA512 e novos eventos/mídia."
+    },
+    {
+      "path": "docker-compose.prod.yml",
+      "stages": [
+        "6f2be9b3e6c88681ef152239c646c2a649e3ca91",
+        "62a83009842950be39b5b95269c0850486aa71f8",
+        "3e233f5e4f0a5a500ba5c2bf8c4d74564292190c"
+      ],
+      "strategy": "exact_edits",
+      "reason": "Preserva hardening, CPU, WAHA e mídia upstream; quatro imagens GHCR ELUS e remoção dos três blocos de build implícito.",
+      "edits": [
+        [
+          "ghcr.io/melgarafael/deskcommcrm:stable",
+          "ghcr.io/oaranha/elus360:stable"
+        ],
+        [
+          "ghcr.io/melgarafael/deskcomm-worker:stable",
+          "ghcr.io/oaranha/elus360-worker:stable"
+        ],
+        [
+          "ghcr.io/melgarafael/deskcomm-scheduler:stable",
+          "ghcr.io/oaranha/elus360-scheduler:stable"
+        ],
+        [
+          "ghcr.io/melgarafael/deskcomm-voice-agent:stable",
+          "ghcr.io/oaranha/elus360-voice-agent:stable"
+        ],
+        [
+          "    # SEM `build:` AO LADO, de propósito — e é assim que o portão do update.sh\n    # é consultado. Medido no Compose: com `image:` + `build:` no mesmo bloco,\n    # o `up -d` CONSTRÓI em QUALQUER falha de pull (tag inexistente, registro\n    # fora por DNS, \"no matching manifest\"), seja o `pull_policy` `always`,\n    # `missing` ou sem a chave. Aqui isso seria o pior desfecho possível: o app é\n    # o único build pesado da stack, e o portão `build_local_permitido` (#1955)\n    # — que RECUSA construir quando o registro não responde, depois do apagão de\n    # DNS que virou OOM no `next-build` e o CRM em 502 — só é consultado quando\n    # o `up -d` FALHA. Sem `build:` aqui, a falta da imagem do app é o que faz o\n    # `up -d` falhar e entrega a decisão ao portão; quem o Compose constrói\n    # sozinho é worker, scheduler e voice-agent, cujo build é barato (pnpm\n    # install e apk add) — o escape deles continua.\n    #\n    # Quem QUER construir o app usa o docker-compose.build.yml\n    # (`docker compose -f docker-compose.prod.yml -f docker-compose.build.yml\n    # build`), que passa `APP_VERSION` como argumento — por este `build:` o app\n    # sairia com o `APP_VERSION=dev` que está no Dockerfile.\n    #\n    # `image:` continua obrigatório (invariante 1 da doutrina de packaging):\n    # um serviço build-only é pulado pelo pull e NUNCA é atualizado. Aqui a\n    # imagem continua vindo do registro.\n",
+          "    # Todas as imagens próprias vêm de GHCR ELUS360; nenhum fallback de build na VPS.\n"
+        ],
+        [
+          "    # O `build:` continua abaixo de propósito: com os dois presentes, o Compose\n    # usa a imagem quando ela existe e CONSTRÓI quando não existe (medido). É o\n    # que mantém a mudança aditiva — registry fora do ar, ou versão anterior à\n    # primeira publicação, caem no comportamento antigo em vez de quebrar.\n    #\n",
+          "    # Ausência de imagem é erro de distribuição ELUS, nunca fallback de build.\n    #\n"
+        ],
+        [
+          "    build:\n      context: .\n      dockerfile: Dockerfile.worker\n      # ── A IDENTIDADE DO BUILD QUE O `up -d` FAZ SOZINHO (#5196) ───────────\n      #\n      # Este bloco não é só o escape do operador: quando o `dc pull` do\n      # `update.sh` falha, o `up -d` o executa e grava o resultado SOB A TAG\n      # OFICIAL da release (`${WORKER_IMAGE}`). Sem os dois campos abaixo, essa\n      # imagem saía com `APP_VERSION=dev` — o default do `Dockerfile.worker` —\n      # e SEM `org.opencontainers.image.revision`, que no fluxo oficial é o CI\n      # que carimba. Como o `.env` guarda `WORKER_PULL_POLICY=missing`, a tag\n      # já existia no disco e o Docker nunca mais puxava a oficial: o\n      # `_runtime.sh` lia `revision: null`, gravava `source_verified: false` e\n      # a confirmação de versão do parque ficava travada para sempre.\n      #\n      # O valor de `APP_VERSION` vem do ambiente: o `update.sh` exporta a\n      # versão alvo antes do `up -d` e o `construir_aqui_e_subir` já exportava\n      # a dele. Sem ninguém exportando, `${APP_VERSION:-dev}` mantém o\n      # comportamento antigo (build à mão, sem versão de release).\n      #\n      # `APP_REVISION` é o commit de onde a imagem foi construída. Vazio é\n      # aceito pelo Compose e o label sai vazio — que é o que o `_runtime.sh`\n      # já trata como não-medido (`^[a-f0-9]{40,64}$` não casa com vazio),\n      # exatamente como hoje. NÃO é para o label mentir: quem não sabe a\n      # revisão não carimba uma.\n      args:\n        APP_VERSION: ${APP_VERSION:-dev}\n      labels:\n        org.opencontainers.image.revision: ${APP_REVISION:-}\n",
+          "    # Produção ELUS360: somente imagem prebuildada do CI, sem fallback local.\n"
+        ],
+        [
+          "    build:\n      context: .\n      dockerfile: Dockerfile.scheduler\n      # Mesma identidade do `worker` (#5196, o porquê está lá): o `up -d` de\n      # produção constrói este serviço quando o pull falha, e o que ele\n      # constrói fica sob a tag oficial da release. Sem estes dois, a imagem\n      # saía com `APP_VERSION=dev` e sem revisão, e o `_runtime.sh` marcava\n      # `source_verified: false`.\n      args:\n        APP_VERSION: ${APP_VERSION:-dev}\n      labels:\n        org.opencontainers.image.revision: ${APP_REVISION:-}\n",
+          "    # Produção ELUS360: somente imagem prebuildada do CI, sem fallback local.\n"
+        ],
+        [
+          "    build:\n      context: .\n      dockerfile: Dockerfile.voice-agent\n      # Mesma identidade do `worker` (#5196, o porquê está lá). O\n      # `Dockerfile.voice-agent` também aceita `ARG APP_VERSION`; a revisão vai\n      # como label de imagem.\n      args:\n        APP_VERSION: ${APP_VERSION:-dev}\n      labels:\n        org.opencontainers.image.revision: ${APP_REVISION:-}\n",
+          "    # Produção ELUS360: somente imagem prebuildada do CI, sem fallback local.\n"
+        ],
+        [
+          "  # nunca build-only (doutrina de packaging, invariante 1). `build:` fica ao\n  # lado só como escape.",
+          "  # nunca build-only. ELUS360 exige imagem publicada, sem fallback local."
+        ]
+      ]
+    },
+    {
+      "path": "supabase/baseline.sql",
+      "stages": [
+        "e82bf528e36dce1c3f118c645c7e76fe2f93230b",
+        "ca9bdb5a39a12a118f99642c91b5c597b56aa7ed",
+        "99f3120dd9884f5975fef57b79b31f805647df97"
+      ],
+      "strategy": "baseline_forward",
+      "reason": "Reutiliza compositor v1.108 com paridade exata do baseline anterior, quatro migrations imutáveis e varredura anon final. Preserva 9651/9657; sem DDL.",
+      "migrations": [
+        [
+          "supabase/migrations/20261028235959_9900_elus_ai_autonomy_guarded.sql",
+          "b4fd132fdd482c017a823f2baf013b20b2850c2d"
+        ],
+        [
+          "supabase/migrations/20261106140000_9901_elus_ai_agent_create_fields.sql",
+          "b91a939129f637db5f8bbc74019ac9694d335a93"
+        ],
+        [
+          "supabase/migrations/20261106160000_9902_elus_molde_chutes_pt409.sql",
+          "f718675d50b4ae1dc81373b15139acda4767ec13"
+        ],
+        [
+          "supabase/migrations/20261106170000_9903_elus_agent_version_columns.sql",
+          "7d6af15a5306912fe3b1fe595ff277a56a7afbb6"
+        ]
+      ]
     }
   ],
   "upstream_edits": [

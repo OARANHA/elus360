@@ -5,11 +5,12 @@ No commit, push, DDL, build, or execution of merged product code.
 import argparse
 import json
 import re
+import runpy
 import subprocess
 from pathlib import Path
 
 SHA = re.compile(r"[0-9a-f]{40}")
-PATHS = {".env.example","CLAUDE.md","docs/SETUP.md","tests/unit/waha-engine-config.test.ts","lib/ai/par-provedor-modelo.ts","lib/agent-engine/edge/llm/capabilities.ts","tests/e2e/meta-lead-submitted-causal.spec.ts","app/(public)/login/page.tsx","components/inbox/InboxFilters.tsx","lib/i18n/dicionario.ts","app/app/ai/agents/[id]/_actions.ts"}
+PATHS = {".env.example","CLAUDE.md","docs/SETUP.md","tests/unit/waha-engine-config.test.ts","lib/ai/par-provedor-modelo.ts","lib/agent-engine/edge/llm/capabilities.ts","tests/e2e/meta-lead-submitted-causal.spec.ts","app/(public)/login/page.tsx","components/inbox/InboxFilters.tsx","lib/i18n/dicionario.ts","app/app/ai/agents/[id]/_actions.ts","docker-compose.local.yml","docker-compose.yml","docker-compose.prod.yml","supabase/baseline.sql"}
 UPSTREAM_PATHS = {"lib/ai/agents/edicao.ts"}
 
 def git(*args):
@@ -63,6 +64,48 @@ def resolve(strategy, ours, upstream, edits=None):
         return upstream.rstrip("\n") + "\n\n" + block
     raise ValueError("unknown strategy")
 
+def baseline_forward(entry, stages):
+    # Reuse the previously proven composer, never fetch or run its CLI.
+    legacy = runpy.run_path(str(Path(__file__).resolve().with_name("elus360-v1108-sql-reconcile.py")))
+    pins = entry.get("migrations")
+    if not isinstance(pins, list) or [p[0] for p in pins] != legacy["MIGRATIONS"]:
+        raise ValueError("unexpected baseline migration chain")
+    custom = []
+    for path, blob in pins:
+        if not SHA.fullmatch(blob) or oid("rev-parse", ":" + path) != blob:
+            raise ValueError("migration stage0 blob mismatch: " + path)
+        data = git("cat-file", "blob", blob)
+        if re.search(rb"^[ \t]*create[ \t]+(?:unlogged[ \t]+)?table\s", data, re.I | re.M):
+            raise ValueError("new relation requires ownership review")
+        custom.append(data)
+    old = git("cat-file", "blob", stages[1][1])
+    ours = git("cat-file", "blob", stages[2][1])
+    upstream = git("cat-file", "blob", stages[3][1])
+    if legacy["reconcile"](old, custom) != ours:
+        raise ValueError("previous baseline not reproduced byte-exactly")
+    def sweep(sql):
+        begin = sql.index(legacy["ACL_BEGIN"])
+        end = sql.index(legacy["ACL_END"], begin)
+        return sql[begin:end]
+    if sweep(old) != sweep(upstream):
+        raise ValueError("upstream ACL sweep changed")
+    # The ELUS molde migration redefines these functions. Refuse silent
+    # replacement of any newer upstream implementation.
+    for name in (b"fn_llm_do_molde_de_ia", b"fn_molde_de_ia_na_org_nova", b"fn_seed_org_llm_defaults"):
+        pattern = rb"^create or replace function public\." + name + rb"\(.*?^\$\$;"
+        a, b = re.findall(pattern, old, re.M | re.S), re.findall(pattern, upstream, re.M | re.S)
+        if len(a) != 1 or a != b:
+            raise ValueError("upstream molde definition changed: " + name.decode())
+    result = legacy["reconcile"](upstream, custom)
+    legacy["verify_security"](result)
+    for required in (
+        b"do $f$ begin perform public.fn_normalizar_posse_do_public(); end $f$;",
+        b"check (voz_quando in ('nunca', 'espelhar', 'sempre', 'quando_pede', 'agente_decide'))",
+    ):
+        if required not in result:
+            raise ValueError("missing upstream SQL contract")
+    return result
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--manifest", type=Path, required=True)
@@ -87,8 +130,13 @@ def main():
             raise ValueError("stage pin mismatch: " + path)
         if len({stages[i][0] for i in (1, 2, 3)}) != 1 or stages[3][0] != "100644":
             raise ValueError("unexpected file mode: " + path)
-        ours, upstream = (git("cat-file", "blob", stages[i][1]).decode("utf-8") for i in (2, 3))
-        result = resolve(x["strategy"], ours, upstream, x.get("edits")).encode("utf-8")
+        if x["strategy"] == "baseline_forward":
+            if path != "supabase/baseline.sql":
+                raise ValueError("baseline strategy out of scope")
+            result = baseline_forward(x, stages)
+        else:
+            ours, upstream = (git("cat-file", "blob", stages[i][1]).decode("utf-8") for i in (2, 3))
+            result = resolve(x["strategy"], ours, upstream, x.get("edits")).encode("utf-8")
         if re.search(rb"^(<<<<<<< |=======\r?$|>>>>>>> )", result, re.M):
             raise ValueError("conflict markers remain: " + path)
         prepared.append((x, result))
