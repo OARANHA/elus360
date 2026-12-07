@@ -9,7 +9,8 @@ import subprocess
 from pathlib import Path
 
 SHA = re.compile(r"[0-9a-f]{40}")
-PATHS = {".env.example","CLAUDE.md","docs/SETUP.md","tests/unit/waha-engine-config.test.ts","lib/ai/par-provedor-modelo.ts","lib/agent-engine/edge/llm/capabilities.ts","tests/e2e/meta-lead-submitted-causal.spec.ts","app/(public)/login/page.tsx","components/inbox/InboxFilters.tsx","lib/i18n/dicionario.ts"}
+PATHS = {".env.example","CLAUDE.md","docs/SETUP.md","tests/unit/waha-engine-config.test.ts","lib/ai/par-provedor-modelo.ts","lib/agent-engine/edge/llm/capabilities.ts","tests/e2e/meta-lead-submitted-causal.spec.ts","app/(public)/login/page.tsx","components/inbox/InboxFilters.tsx","lib/i18n/dicionario.ts","app/app/ai/agents/[id]/_actions.ts"}
+UPSTREAM_PATHS = {"lib/ai/agents/edicao.ts"}
 
 def git(*args):
     return subprocess.check_output(["git", *args])
@@ -91,6 +92,21 @@ def main():
         if re.search(rb"^(<<<<<<< |=======\r?$|>>>>>>> )", result, re.M):
             raise ValueError("conflict markers remain: " + path)
         prepared.append((x, result))
+    upstream_prepared = []
+    extra = c.get("upstream_edits", [])
+    if len(extra) != len(UPSTREAM_PATHS) or {x["path"] for x in extra} != UPSTREAM_PATHS:
+        raise ValueError("unexpected upstream-only scope")
+    for x in extra:
+        path = x["path"]
+        if path in before or oid("rev-parse", ":" + path) != x["blob"] or oid("rev-parse", c["target_sha"] + ":" + path) != x["blob"]:
+            raise ValueError("upstream-only blob mismatch: " + path)
+        if subprocess.run(["git", "cat-file", "-e", c["base_head"] + ":" + path], capture_output=True).returncode == 0:
+            raise ValueError("not an upstream-only file: " + path)
+        original = git("cat-file", "blob", x["blob"]).decode("utf-8")
+        result = resolve(x["strategy"], "", original, x.get("edits")).encode("utf-8")
+        if re.search(rb"^(<<<<<<< |=======\r?$|>>>>>>> )", result, re.M):
+            raise ValueError("conflict markers remain: " + path)
+        upstream_prepared.append((x, result))
     # Validate the entire reviewed batch before mutating even the disposable index.
     report = []
     root = Path(oid("rev-parse", "--show-toplevel"))
@@ -104,13 +120,24 @@ def main():
         if blob != oid("hash-object", "--", x["path"]):
             raise ValueError("staged blob mismatch")
         report.append({**x, "resolved_blob": blob})
+    adapted = []
+    for x, result in upstream_prepared:
+        path = root / x["path"]
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("unsafe upstream-only path")
+        path.write_bytes(result)
+        git("add", "--", x["path"])
+        blob = oid("rev-parse", ":" + x["path"])
+        if blob != oid("hash-object", "--", x["path"]):
+            raise ValueError("staged blob mismatch")
+        adapted.append({"path": x["path"], "original_blob": x["blob"], "resolved_blob": blob})
     after = unmerged()
     expected = {p: s for p, s in before.items() if p not in PATHS}
     if after != expected:
         raise ValueError("unreviewed conflicts changed")
     result = {"status": "PARTIAL_MERGE_NOT_HOMOLOGATED", "base": c["base_head"],
               "target": c["target_sha"], "initial_conflicts": len(before),
-              "resolved": report, "remaining_conflicts": len(after),
+              "resolved": report, "upstream_adapted": adapted, "remaining_conflicts": len(after),
               "remaining_stages": after}
     args.report.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps({k: v for k, v in result.items() if k != "remaining_stages"}, indent=2, ensure_ascii=False))
