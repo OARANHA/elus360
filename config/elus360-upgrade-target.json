@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "release": "v1.137.0",
+  "expected_sha": "09c81836aa343507c7018544730660bd82515a6e",
+  "base_head": "88d73108a6e2221b3c1840f1aa1ccb9d470d8343",
+  "expected_merge_base": "0b60c5abaace17922ae645399a6a6183a5f5c357"
+}
