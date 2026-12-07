@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""G02: resolve only reviewed, blob-pinned conflict stages in an ephemeral merge.
+No commit, push, DDL, build, or execution of merged product code.
+"""
+import argparse
+import json
+import re
+import subprocess
+from pathlib import Path
+
+SHA = re.compile(r"[0-9a-f]{40}")
+PATHS = {".env.example", "CLAUDE.md", "docs/SETUP.md", "tests/unit/waha-engine-config.test.ts"}
+
+def git(*args):
+    return subprocess.check_output(["git", *args])
+
+def oid(*args):
+    return git(*args).decode().strip()
+
+def unmerged():
+    rows = {}
+    for entry in git("ls-files", "-u", "-z").split(b"\0"):
+        if not entry:
+            continue
+        meta, path = entry.split(b"\t", 1)
+        mode, sha, stage = meta.decode().split()
+        rows.setdefault(path.decode(), {})[int(stage)] = (mode, sha)
+    return rows
+
+def once(s, anchor, replacement):
+    if s.count(anchor) != 1:
+        raise ValueError("anchor mismatch")
+    return s.replace(anchor, replacement, 1)
+
+def resolve(strategy, ours, upstream):
+    if strategy == "upstream":
+        return upstream
+    if strategy == "env_elus":
+        start = "# ELUS360: chave de plataforma opcional. Nunca registre uma chave real neste arquivo.\n"
+        block = start + "CHUTES_API_KEY=\n# ELUS360: habilitar chutes somente após catálogo e governança validados.\nELUS_DEFAULT_AI_PROVIDER=\n"
+        if ours.count(block) != 1 or "CHUTES_API_KEY=" in upstream or "ELUS_DEFAULT_AI_PROVIDER=" in upstream:
+            raise ValueError("unexpected ELUS environment block")
+        return once(upstream, "OPENROUTER_API_KEY=\n", "OPENROUTER_API_KEY=\n" + block)
+    if strategy == "claude_elus":
+        marker = "## ELUS360 — skills de operação e engenharia"
+        if ours.count(marker) != 1 or marker in upstream:
+            raise ValueError("unexpected ELUS doctrine block")
+        block = ours[ours.index(marker):]
+        block = once(block, "A release v1.108.0 não autoriza instalação, deploy nem alteração de banco.",
+                     "A integração de uma release upstream não autoriza instalação, deploy nem alteração de banco.")
+        return upstream.rstrip("\n") + "\n\n" + block
+    raise ValueError("unknown strategy")
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument("--report", type=Path, required=True)
+    args = parser.parse_args()
+    c = json.loads(args.manifest.read_text(encoding="utf-8"))
+    if c["schema_version"] != 1 or not all(SHA.fullmatch(c[k]) for k in ("base_head", "target_sha", "merge_base")):
+        raise ValueError("invalid pins")
+    if oid("rev-parse", "HEAD") != c["base_head"] or oid("rev-parse", "MERGE_HEAD") != c["target_sha"]:
+        raise ValueError("wrong merge identity")
+    if oid("merge-base", c["base_head"], c["target_sha"]) != c["merge_base"]:
+        raise ValueError("wrong merge base")
+    before = unmerged()
+    entries = c["resolutions"]
+    if len(entries) != len(PATHS) or {x["path"] for x in entries} != PATHS:
+        raise ValueError("unexpected resolution scope")
+    prepared = []
+    for x in entries:
+        path = x["path"]
+        stages = before.get(path, {})
+        if set(stages) != {1, 2, 3} or [stages[i][1] for i in (1, 2, 3)] != x["stages"]:
+            raise ValueError("stage pin mismatch: " + path)
+        if len({stages[i][0] for i in (1, 2, 3)}) != 1 or stages[3][0] != "100644":
+            raise ValueError("unexpected file mode: " + path)
+        ours, upstream = (git("cat-file", "blob", stages[i][1]).decode("utf-8") for i in (2, 3))
+        result = resolve(x["strategy"], ours, upstream).encode("utf-8")
+        if re.search(rb"^(<<<<<<< |=======\r?$|>>>>>>> )", result, re.M):
+            raise ValueError("conflict markers remain: " + path)
+        prepared.append((x, result))
+    # Validate the entire reviewed batch before mutating even the disposable index.
+    report = []
+    root = Path(oid("rev-parse", "--show-toplevel"))
+    for x, result in prepared:
+        path = root / x["path"]
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("unsafe worktree path")
+        path.write_bytes(result)
+        git("add", "--", x["path"])
+        blob = oid("rev-parse", ":" + x["path"])
+        if blob != oid("hash-object", "--", x["path"]):
+            raise ValueError("staged blob mismatch")
+        report.append({**x, "resolved_blob": blob})
+    after = unmerged()
+    expected = {p: s for p, s in before.items() if p not in PATHS}
+    if after != expected:
+        raise ValueError("unreviewed conflicts changed")
+    result = {"status": "PARTIAL_MERGE_NOT_HOMOLOGATED", "base": c["base_head"],
+              "target": c["target_sha"], "initial_conflicts": len(before),
+              "resolved": report, "remaining_conflicts": len(after),
+              "remaining_stages": after}
+    args.report.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(json.dumps({k: v for k, v in result.items() if k != "remaining_stages"}, indent=2, ensure_ascii=False))
+
+if __name__ == "__main__":
+    main()

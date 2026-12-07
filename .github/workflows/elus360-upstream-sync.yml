@@ -12,6 +12,8 @@ on:
       - "tests/operational/elus360-upstream-sync.test.mjs"
       - ".github/workflows/elus360-upstream-sync.yml"
       - "config/elus360-upgrade-target.json"
+      - "config/elus360-g02-resolutions.json"
+      - "scripts/elus360-g02-resolve.py"
   push:
     branches: [main]
   workflow_dispatch:
@@ -113,6 +115,18 @@ jobs:
           ' "$REPORTS/target.json" "$REPORTS/inspect.json" "$rc" > "$REPORTS/review.json"
           test -z "$(git status --porcelain)"
           cat "$REPORTS/review.json"
+          # Execute the actual merge only in this detached, disposable worktree.
+          # No repository write token is available and no merged code is executed.
+          merge_rc=0
+          git -c user.name=ELUS360-diagnostic -c user.email=diagnostic@invalid merge --no-commit --no-ff "$TARGET" > "$REPORTS/merge.log" 2>&1 || merge_rc=$?
+          test "$merge_rc" = 1
+          test "$(git rev-parse MERGE_HEAD)" = "$TARGET"
+          python3 "$GITHUB_WORKSPACE/scripts/elus360-g02-resolve.py" \
+            --manifest "$GITHUB_WORKSPACE/config/elus360-g02-resolutions.json" \
+            --report "$REPORTS/partial-merge.json"
+          git diff --cached --binary -- .env.example CLAUDE.md docs/SETUP.md tests/unit/waha-engine-config.test.ts > "$REPORTS/resolved-batch.patch"
+          git ls-files -u -z > "$REPORTS/remaining-stages.z"
+          echo 'G02: lote de conflitos resolvidos em indice descartavel; restantes bloqueiam a candidata.' >> "$GITHUB_STEP_SUMMARY"
           echo '## G02: diagnostico apenas; nenhuma composicao aprovada' >> "$GITHUB_STEP_SUMMARY"
           echo 'O artefato lista conflitos textuais reais. A revisao semantica (incluindo MCP/IA) e os gates SQL continuam obrigatorios, mesmo com merge textual limpo.' >> "$GITHUB_STEP_SUMMARY"
       - name: Publicar somente relatorio de diagnostico

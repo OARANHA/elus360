@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "base_head": "88d73108a6e2221b3c1840f1aa1ccb9d470d8343",
+  "target_sha": "09c81836aa343507c7018544730660bd82515a6e",
+  "merge_base": "0b60c5abaace17922ae645399a6a6183a5f5c357",
+  "resolutions": [
+    {
+      "path": ".env.example",
+      "stages": [
+        "e74d2cf665da729e5ca5042879d56ad64cb9c6df",
+        "5d4615b0e2c825d3152feb654de236dc82d0712d",
+        "ee2ca753954197643ad9c5132349b68c3ef8b684"
+      ],
+      "strategy": "env_elus",
+      "reason": "Preservar toda a configuração upstream, inclusive NOWEB/STARTING; reaplicar somente as duas variáveis ELUS vazias e seus comentários."
+    },
+    {
+      "path": "CLAUDE.md",
+      "stages": [
+        "58bdf20f39a04ff56878987dcf0ab770426aabc4",
+        "157f0b8107b98e5b35deae84a1844aba5c0fedb6",
+        "33282e709e01414c8cb9486cc970b8363ead410d"
+      ],
+      "strategy": "claude_elus",
+      "reason": "Doutrina upstream reorganizada e pin NOWEB convergente; preservar os dez guias ELUS e tornar explícito que integração não autoriza deploy."
+    },
+    {
+      "path": "docs/SETUP.md",
+      "stages": [
+        "1a17bc45bca1300e4b4efe64048201f26496bb0b",
+        "981e9f6fdb426a702a0cd0cbc77d66f1f0c1808e",
+        "81a2b31868ed7c9903775a5fc91d4b426263ebf1"
+      ],
+      "strategy": "upstream",
+      "reason": "Única alteração ELUS era atualizar pin WAHA, já incorporado com auto-web e precisão sobre prova anterior; preservar demais informações novas."
+    },
+    {
+      "path": "tests/unit/waha-engine-config.test.ts",
+      "stages": [
+        "d03a316f56209482f3bc7cc92a47e248ec9c755e",
+        "e3aa294e73fc63e312a711669924aa3650d1776d",
+        "b3f50806730c217943d88e905fb89c57b68bcf90"
+      ],
+      "strategy": "upstream",
+      "reason": "As asserções ELUS e upstream são idênticas; só comentário upstream mais preciso. Não remove teste."
+    }
+  ]
+}
