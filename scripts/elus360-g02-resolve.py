@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 
 SHA = re.compile(r"[0-9a-f]{40}")
-PATHS = {".env.example","CLAUDE.md","docs/SETUP.md","tests/unit/waha-engine-config.test.ts","lib/ai/par-provedor-modelo.ts","lib/agent-engine/edge/llm/capabilities.ts","tests/e2e/meta-lead-submitted-causal.spec.ts","app/(public)/login/page.tsx","components/inbox/InboxFilters.tsx","lib/i18n/dicionario.ts","app/app/ai/agents/[id]/_actions.ts","docker-compose.local.yml","docker-compose.yml","docker-compose.prod.yml","supabase/baseline.sql", ".github/workflows/ci.yml", ".github/workflows/e2e.yml", "app/api/v1/ai/agents/route.ts", "app/app/ai/agents/[id]/_components/AgentForm.tsx", "app/app/ai/agents/[id]/_components/AgentTabs.tsx", "app/app/ai/agents/[id]/_components/VozDoAgente.tsx", "lib/ai/runtime/agent.ts", "hostgator-setup-kit/README.md", "tests/shell/arquitetura-kit.test.sh", "tests/shell/atualizacao-plataforma-preflight.test.sh", "tests/shell/guarda-arm-nao-mata-a-recuperacao.test.sh"}
+PATHS = {".env.example","CLAUDE.md","docs/SETUP.md","tests/unit/waha-engine-config.test.ts","lib/ai/par-provedor-modelo.ts","lib/agent-engine/edge/llm/capabilities.ts","tests/e2e/meta-lead-submitted-causal.spec.ts","app/(public)/login/page.tsx","components/inbox/InboxFilters.tsx","lib/i18n/dicionario.ts","app/app/ai/agents/[id]/_actions.ts","docker-compose.local.yml","docker-compose.yml","docker-compose.prod.yml","supabase/baseline.sql", ".github/workflows/ci.yml", ".github/workflows/e2e.yml", "app/api/v1/ai/agents/route.ts", "app/app/ai/agents/[id]/_components/AgentForm.tsx", "app/app/ai/agents/[id]/_components/AgentTabs.tsx", "app/app/ai/agents/[id]/_components/VozDoAgente.tsx", "lib/ai/runtime/agent.ts", "hostgator-setup-kit/README.md", "tests/shell/arquitetura-kit.test.sh", "tests/shell/atualizacao-plataforma-preflight.test.sh", "tests/shell/guarda-arm-nao-mata-a-recuperacao.test.sh", "hostgator-setup-kit/_common.sh", "hostgator-setup-kit/update.sh", "tests/shell/atualizacao-preflight-e-rollback.test.sh", "tests/shell/vigia-da-volta-pos-atualizacao.test.sh"}
 UPSTREAM_PATHS = {"lib/ai/agents/edicao.ts"}
 AUTO_MERGED_PATHS = {"tests/unit/executor-proprio-so-roda-o-que-e-nosso.test.ts"}
 
@@ -245,7 +245,7 @@ def main():
     expected = {p: s for p, s in before.items() if p not in PATHS}
     if after != expected:
         raise ValueError("unreviewed conflicts changed")
-    result = {"status": "PARTIAL_MERGE_NOT_HOMOLOGATED", "base": c["base_head"],
+    result = {"status": "PARTIAL_MERGE_NOT_HOMOLOGATED" if after else "TEXTUAL_CLEAN_NOT_HOMOLOGATED", "base": c["base_head"],
               "target": c["target_sha"], "initial_conflicts": len(before),
               "resolved": report, "upstream_adapted": adapted, "remaining_conflicts": len(after),
               "auto_merged_adapted": auto_adapted, "remaining_stages": after}

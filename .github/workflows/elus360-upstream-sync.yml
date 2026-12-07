@@ -126,6 +126,16 @@ jobs:
             --report "$REPORTS/partial-merge.json"
           python3 -c 'import json,sys,subprocess; c=json.load(open(sys.argv[1])); subprocess.run(["git","diff","--cached","--binary","--",*[r["path"] for r in c["resolutions"]+c.get("upstream_edits",[])+c.get("auto_merged_edits",[])]],check=True)' "$GITHUB_WORKSPACE/config/elus360-g02-resolutions.json" > "$REPORTS/resolved-batch.patch"
           git ls-files -u -z > "$REPORTS/remaining-stages.z"
+          if [ ! -s "$REPORTS/remaining-stages.z" ]; then
+            # No product code execution or repository write: syntax and index identity only.
+            for path in hostgator-setup-kit/_common.sh hostgator-setup-kit/update.sh tests/shell/arquitetura-kit.test.sh tests/shell/atualizacao-plataforma-preflight.test.sh tests/shell/guarda-arm-nao-mata-a-recuperacao.test.sh tests/shell/atualizacao-preflight-e-rollback.test.sh tests/shell/vigia-da-volta-pos-atualizacao.test.sh; do
+              bash -n "$path"
+              printf "BASH_SYNTAX_OK %s\n" "$path"
+            done
+            git write-tree > "$REPORTS/candidate-tree.txt"
+            git ls-tree -r -z "$(cat "$REPORTS/candidate-tree.txt")" > "$REPORTS/candidate-tree-paths.z"
+            echo "G02_TEXTUAL_CLEAN_TREE=$(cat "$REPORTS/candidate-tree.txt")"
+          fi
           echo 'G02: lote de conflitos resolvidos em indice descartavel; restantes bloqueiam a candidata.' >> "$GITHUB_STEP_SUMMARY"
           echo '## G02: diagnostico apenas; nenhuma composicao aprovada' >> "$GITHUB_STEP_SUMMARY"
           echo 'O artefato lista conflitos textuais reais. A revisao semantica (incluindo MCP/IA) e os gates SQL continuam obrigatorios, mesmo com merge textual limpo.' >> "$GITHUB_STEP_SUMMARY"
