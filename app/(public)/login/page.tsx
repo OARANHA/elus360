@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { ElusLoginExperience } from "@/components/elus360/auth/ElusLoginExperience";
+import { Suspense } from "react";
 
 import { EntrarComGoogle } from "@/components/auth/EntrarComGoogle";
 import { LoginForm } from "@/components/auth/LoginForm";
+import { SeOGoogleNaoEstiverDesligado } from "@/components/auth/SeOGoogleNaoEstiverDesligado";
 import { verifyInviteToken } from "@/lib/auth/invite-token";
 import { marcaDaSaida } from "@/lib/branding/saida";
 import { createClient } from "@/lib/supabase/server";
@@ -147,7 +149,14 @@ export default async function LoginPage({
         </div>
       )}
       <LoginForm next={next} email={convite?.email} />
-      <EntrarComGoogle next={next} />
+      {/* O botão some quando o GoTrue diz que o Google está desligado (#5504).
+          A pergunta tem prazo de segundos: dentro do Suspense, só o botão
+          espera — o formulário acima sai na hora. */}
+      <Suspense fallback={null}>
+        <SeOGoogleNaoEstiverDesligado>
+          <EntrarComGoogle next={next} />
+        </SeOGoogleNaoEstiverDesligado>
+      </Suspense>
       <div className="space-y-2 text-center text-sm">
         <p>
           <Link

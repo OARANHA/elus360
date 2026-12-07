@@ -64,12 +64,23 @@ export function PrevisaoPanel() {
       <CardHeader>
         <CardTitle className="text-sm font-semibold">{t("Previsão")}</CardTitle>
         <p className="text-xs text-muted-foreground">
+          {t("Por mês previsto de fechamento.")}{" "}
           {data.fonte === "ia_quando_houver"
             ? t("Chance vinda da inteligência artificial quando existe, e da etapa quando não.")
             : t("Chance de fechamento definida em cada etapa do funil.")}
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
+        {data.truncado ? (
+          // O corte é DITO. Sem esta frase, a soma de um recorte da carteira
+          // pareceria a previsão inteira (#4322).
+          <p className="text-xs text-warning-fg" data-testid="previsao-truncada">
+            {t(
+              "Este funil tem mais negócios abertos do que a previsão consegue ler. Os valores abaixo são parciais.",
+            )}
+          </p>
+        ) : null}
+
         {vazia ? (
           <p className="text-sm text-muted-foreground">
             {t("Nenhum negócio aberto com valor neste funil.")}

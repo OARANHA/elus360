@@ -72,6 +72,23 @@ for name in install.sh update.sh; do
     printf 'OK   %s admite AMD64\n' "$name"
   fi
 done
+for arch in aarch64 arm64; do
+  imagem_waha="$(cd "$TMP" && env FAKE_ARCH="$arch" PATH="$TMP/bin:$PATH" \
+    bash -c '. "$1"; imagem_waha_padrao_para_host' _ "$COMMON")"
+  if [ "$imagem_waha" != 'devlikeapro/waha:noweb-arm-2026.10.1' ]; then
+    printf '✗ ARM64 (%s) escolheu WAHA inesperado: %s\n' "$arch" "$imagem_waha"; fail=1
+  else
+    printf '✓ ARM64 (%s) escolhe WAHA NOWEB ARM64 pinado\n' "$arch"
+  fi
+done
+
+imagem_waha="$(cd "$TMP" && env FAKE_ARCH=x86_64 PATH="$TMP/bin:$PATH" \
+  bash -c '. "$1"; imagem_waha_padrao_para_host' _ "$COMMON")"
+if [ "$imagem_waha" != 'devlikeapro/waha:latest-2026.10.1' ]; then
+  printf '✗ x86_64 escolheu WAHA inesperado: %s\n' "$imagem_waha"; fail=1
+else
+  printf '✓ x86_64 mantém o WAHA NOWEB pinado atual\n'
+fi
 # Uma instalação antiga não muda a regra de arquitetura nem permite mutação na guarda.
 printf 'versao=v1.101.0\n' > "$TMP/.deskcomm-instalado"
 printf 'APP_IMAGE=%s/elus360:1.101.0\n' "$IMG_NS" > "$TMP/.env"
