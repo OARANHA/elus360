@@ -483,6 +483,80 @@
           "    case \"chutes\":\n      return createOpenAI({ apiKey, baseURL: CHUTES_ENDPOINT, fetch: fetchDoProvedor(CHUTES_ENDPOINT) }).chat(modelId);\n    // AI/ML API: o mesmo transporte contido do registry"
         ]
       ]
+    },
+    {
+      "path": "hostgator-setup-kit/README.md",
+      "stages": [
+        "51170761b7e17f8386611e60c608c8ee3310756a",
+        "892438c865c23ca80d534b29784742380eb18277",
+        "6867e3709da60c62996fb049db28537b6da2c1a6"
+      ],
+      "strategy": "exact_edits",
+      "reason": "Preserva documentação de bootstrap ELUS e novidades oficiais; poda de imagens não homologada.",
+      "edits": [
+        [
+          "2. Clone o repositório (`git clone --depth 1 https://github.com/melgarafael/DeskcommCRM.git deskcommcrm`)",
+          "2. Clone o repositório (`git clone --depth 1 https://github.com/OARANHA/elus360.git elus360`)"
+        ],
+        [
+          "3. Diga: *\"instala o DeskcommCRM pra mim\"*. O guia `deskcomm-instalar` conduz tudo —",
+          "3. Diga: *\"instala o ELUS360 pra mim\"*. O guia `elus360-instalar` conduz tudo —"
+        ],
+        [
+          "| `preflight-upgrade.sh` | Sonda uma release numérica de um kit novo antes de usar o updater antigo |",
+          "| `preflight-upgrade.sh` | Sonda uma release numérica; para WAHA AMD64 legado em ARM64, indica o kit comprovado da própria release |"
+        ],
+        [
+          "entrega WhatsApp ou restauração de dados: essas jornadas exigem teste real.",
+          "entrega WhatsApp ou restauração de dados: essas jornadas exigem teste real.\n\n**Primeira atualização de uma instalação ARM64 com pin WAHA AMD64 legado:** o updater antigo pode recusar a imagem antes de alcançar o checkout. Não use `--force`, build local ou edição manual do `.env` para contornar a guarda. Depois de a release ELUS360 estar publicada e as imagens disponíveis, obtenha um clone separado e limpo, na tag exata aprovada. Execute nele `bash hostgator-setup-kit/preflight-upgrade.sh --installation <pasta-real-da-instalacao> --to <tag-publicada>`. Se a sonda indicar `BOOTSTRAP_WAHA_ARM64`, ela imprime o comando do kit da release comprovada, com o diretório corrente na instalação real. A sonda não faz atualização nem edita arquivos. O operador executa o comando somente em janela autorizada, com o backup normal e sem `--skip-backup`; o updater revalida origem, tag, propriedade, imagens e backup. Escolhas Plus/customizadas não são migradas automaticamente. Este é um procedimento de recuperação assistida para um updater já distribuído, não uma promessa de atualização automática pela UI; a jornada completa precisa de homologação ARM64."
+        ],
+        [
+          "O `update.sh` **confere o espaço livre antes de qualquer escrita** e recusa a atualização\nquando a conta não fecha — nada é parado, nada é baixado, a versão atual segue no ar, e o\n`agent.sh` lê o código de saída como \"esta atualização nunca começou\". O mínimo é o maior\nentre:\n\n- `DESKCOMM_ESPACO_MINIMO_MB` (piso, padrão **1024** — só decide quando não há como medir as imagens);\n- o tamanho das imagens em uso **mais** o do último backup, com 20% de folga.\n\nA mensagem da recusa traz os dois números e o que libera espaço sem apagar dado. Três\najustes no `.env` mudam o comportamento:\n\n| Variável | Padrão | Para quê |\n|---|---|---|\n| `DESKCOMM_ESPACO_MINIMO_MB` | `1024` | piso, em MB, quando o tamanho das imagens não pode ser medido |\n| `BACKUP_KEEP` | `14` | quantos backups **por tipo** (db, waha, storage) a retenção guarda |\n| `DESKCOMM_PODA_IMAGENS` | `1` | `0` desliga a poda ao fim da atualização |\n\nDepois de uma atualização **saudável**, o `update.sh` roda uma poda conservadora:\n`docker image prune -f` com `--filter dangling=true --filter until=168h` (só camadas sem\ntag com mais de 7 dias) e, uma a uma, as versões antigas das imagens **deste** produto —\nnunca a versão atual, nunca a da volta (`.deskcomm-env-antes-do-update`), nunca uma imagem\nque um contêiner usa, nunca canal móvel (`stable`) e nunca imagem de terceiros. Falha da\npoda é aviso: a atualização já está concluída.\n\n",
+          "O DeskcommCRM v1.137.0 inclui pré-voo de espaço em disco e retenção de backups. No ELUS360, a atualização continua condicionada à prova da release, das imagens e da capacidade de rollback. A poda automática de imagens não está homologada para este fork; preserve as imagens e digests necessários à volta.\n\n"
+        ]
+      ]
+    },
+    {
+      "path": "tests/shell/arquitetura-kit.test.sh",
+      "stages": [
+        "376cbd04b38a9a7fb2ca9fa7e054fa279bfe07e7",
+        "61187df6a1d15692dc16b10d844ea0db9cc076d3",
+        "38e008fcb06e8a0997dad67162097fa63e13b3f5"
+      ],
+      "strategy": "ours_edits",
+      "reason": "Mantém contrato Linux/OCI ELUS e acrescenta a prova upstream dos pins WAHA por arquitetura.",
+      "edits": [
+        [
+          "# Uma instalação antiga não muda a regra de arquitetura",
+          "for arch in aarch64 arm64; do\n  imagem_waha=\"$(cd \"$TMP\" && env FAKE_ARCH=\"$arch\" PATH=\"$TMP/bin:$PATH\" \\\n    bash -c '. \"$1\"; imagem_waha_padrao_para_host' _ \"$COMMON\")\"\n  if [ \"$imagem_waha\" != 'devlikeapro/waha:noweb-arm-2026.10.1' ]; then\n    printf '✗ ARM64 (%s) escolheu WAHA inesperado: %s\\n' \"$arch\" \"$imagem_waha\"; fail=1\n  else\n    printf '✓ ARM64 (%s) escolhe WAHA NOWEB ARM64 pinado\\n' \"$arch\"\n  fi\ndone\n\nimagem_waha=\"$(cd \"$TMP\" && env FAKE_ARCH=x86_64 PATH=\"$TMP/bin:$PATH\" \\\n  bash -c '. \"$1\"; imagem_waha_padrao_para_host' _ \"$COMMON\")\"\nif [ \"$imagem_waha\" != 'devlikeapro/waha:latest-2026.10.1' ]; then\n  printf '✗ x86_64 escolheu WAHA inesperado: %s\\n' \"$imagem_waha\"; fail=1\nelse\n  printf '✓ x86_64 mantém o WAHA NOWEB pinado atual\\n'\nfi\n# Uma instalação antiga não muda a regra de arquitetura"
+        ]
+      ]
+    },
+    {
+      "path": "tests/shell/atualizacao-plataforma-preflight.test.sh",
+      "stages": [
+        "3745f13556ad246d2640100d28a17c9217bd4634",
+        "656229507f942b915ca7a4c19b5208286b3b4382",
+        "2c376b186430f50da59f83a23e8b2bbb96d32ed2"
+      ],
+      "strategy": "ours_edits",
+      "reason": "Preserva todas as provas ELUS de procedência/OCI e bootstrap e incorpora sonda ARM64 do pin antigo, sem mutação.",
+      "edits": [
+        [
+          "grep -Fq \"OCI $IMG_NS/elus360:1.102.0 linux/arm64\" \"$TMP/probes\" || { echo '✗ OCI ARM64 não sondado'; exit 1; }",
+          "grep -Fq \"OCI $IMG_NS/elus360:1.102.0 linux/arm64\" \"$TMP/probes\" || { echo '✗ OCI ARM64 não sondado'; exit 1; }\ngrep -Fq 'OCI devlikeapro/waha:noweb-arm-2026.10.1 linux/arm64' \"$TMP/probes\"\ntest \"$WAHA_IMAGE\" = devlikeapro/waha:latest-2026.7.2\nWAHA_IMAGE=devlikeapro/waha:noweb-arm-2026.7.2\n: > \"$TMP/probes\"\nok 'pin ARM64 antigo do kit migra só na sonda ARM64' preflight_plataforma_atualizacao v1.102.0 linux/arm64\ngrep -Fq 'OCI devlikeapro/waha:noweb-arm-2026.10.1 linux/arm64' \"$TMP/probes\"\n! grep -Fq '2026.7.2' \"$TMP/probes\" || { echo '✗ a sonda ARM64 mediu o pin antigo'; exit 1; }\ntest \"$WAHA_IMAGE\" = devlikeapro/waha:noweb-arm-2026.7.2"
+        ]
+      ]
+    },
+    {
+      "path": "tests/shell/guarda-arm-nao-mata-a-recuperacao.test.sh",
+      "stages": [
+        "4a3df8e2ede6fc1ddb8e36d12244e9626e3d8c04",
+        "0b1b590e532d4dc11f7c6297d253129c2db10f93",
+        "0d7ff4301c8e671c568ebda55004680d5d4cf0fd"
+      ],
+      "strategy": "ours",
+      "reason": "Testes ELUS comprovam quatro imagens e plataforma nativa; não reincorporar expectativa upstream de build automático em RISC-V. Casos WAHA novos preservados na suíte de preflight."
     }
   ],
   "upstream_edits": [

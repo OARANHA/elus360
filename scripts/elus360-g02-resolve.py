@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 
 SHA = re.compile(r"[0-9a-f]{40}")
-PATHS = {".env.example","CLAUDE.md","docs/SETUP.md","tests/unit/waha-engine-config.test.ts","lib/ai/par-provedor-modelo.ts","lib/agent-engine/edge/llm/capabilities.ts","tests/e2e/meta-lead-submitted-causal.spec.ts","app/(public)/login/page.tsx","components/inbox/InboxFilters.tsx","lib/i18n/dicionario.ts","app/app/ai/agents/[id]/_actions.ts","docker-compose.local.yml","docker-compose.yml","docker-compose.prod.yml","supabase/baseline.sql", ".github/workflows/ci.yml", ".github/workflows/e2e.yml", "app/api/v1/ai/agents/route.ts", "app/app/ai/agents/[id]/_components/AgentForm.tsx", "app/app/ai/agents/[id]/_components/AgentTabs.tsx", "app/app/ai/agents/[id]/_components/VozDoAgente.tsx", "lib/ai/runtime/agent.ts"}
+PATHS = {".env.example","CLAUDE.md","docs/SETUP.md","tests/unit/waha-engine-config.test.ts","lib/ai/par-provedor-modelo.ts","lib/agent-engine/edge/llm/capabilities.ts","tests/e2e/meta-lead-submitted-causal.spec.ts","app/(public)/login/page.tsx","components/inbox/InboxFilters.tsx","lib/i18n/dicionario.ts","app/app/ai/agents/[id]/_actions.ts","docker-compose.local.yml","docker-compose.yml","docker-compose.prod.yml","supabase/baseline.sql", ".github/workflows/ci.yml", ".github/workflows/e2e.yml", "app/api/v1/ai/agents/route.ts", "app/app/ai/agents/[id]/_components/AgentForm.tsx", "app/app/ai/agents/[id]/_components/AgentTabs.tsx", "app/app/ai/agents/[id]/_components/VozDoAgente.tsx", "lib/ai/runtime/agent.ts", "hostgator-setup-kit/README.md", "tests/shell/arquitetura-kit.test.sh", "tests/shell/atualizacao-plataforma-preflight.test.sh", "tests/shell/guarda-arm-nao-mata-a-recuperacao.test.sh"}
 UPSTREAM_PATHS = {"lib/ai/agents/edicao.ts"}
 AUTO_MERGED_PATHS = {"tests/unit/executor-proprio-so-roda-o-que-e-nosso.test.ts"}
 
@@ -37,6 +37,12 @@ def once(s, anchor, replacement):
     return s.replace(anchor, replacement, 1)
 
 def resolve(strategy, ours, upstream, edits=None):
+    if strategy == "ours":
+        if edits is not None:
+            raise ValueError("unexpected edits for ours")
+        return ours
+    if strategy == "ours_edits":
+        return resolve("exact_edits", "", ours, edits)
     if strategy == "compose_prod":
         # Carry forward the already-validated image defaults from the pinned
         # ELUS compose blob; the manifest must not become another namespace source.
