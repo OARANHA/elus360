@@ -7,11 +7,13 @@ import json
 import re
 import runpy
 import subprocess
+import tempfile
 from pathlib import Path
 
 SHA = re.compile(r"[0-9a-f]{40}")
-PATHS = {".env.example","CLAUDE.md","docs/SETUP.md","tests/unit/waha-engine-config.test.ts","lib/ai/par-provedor-modelo.ts","lib/agent-engine/edge/llm/capabilities.ts","tests/e2e/meta-lead-submitted-causal.spec.ts","app/(public)/login/page.tsx","components/inbox/InboxFilters.tsx","lib/i18n/dicionario.ts","app/app/ai/agents/[id]/_actions.ts","docker-compose.local.yml","docker-compose.yml","docker-compose.prod.yml","supabase/baseline.sql"}
+PATHS = {".env.example","CLAUDE.md","docs/SETUP.md","tests/unit/waha-engine-config.test.ts","lib/ai/par-provedor-modelo.ts","lib/agent-engine/edge/llm/capabilities.ts","tests/e2e/meta-lead-submitted-causal.spec.ts","app/(public)/login/page.tsx","components/inbox/InboxFilters.tsx","lib/i18n/dicionario.ts","app/app/ai/agents/[id]/_actions.ts","docker-compose.local.yml","docker-compose.yml","docker-compose.prod.yml","supabase/baseline.sql", ".github/workflows/ci.yml", ".github/workflows/e2e.yml"}
 UPSTREAM_PATHS = {"lib/ai/agents/edicao.ts"}
+AUTO_MERGED_PATHS = {"tests/unit/executor-proprio-so-roda-o-que-e-nosso.test.ts"}
 
 def git(*args):
     return subprocess.check_output(["git", *args])
@@ -155,6 +157,38 @@ def main():
         if re.search(rb"^(<<<<<<< |=======\r?$|>>>>>>> )", result, re.M):
             raise ValueError("conflict markers remain: " + path)
         upstream_prepared.append((x, result))
+    # A clean textual merge can still encode a contradictory ELUS contract.
+    # Prove the stage0 from all three pinned inputs; never overwrite an
+    # unrelated adaptation or silently accept a different Git merge result.
+    auto_prepared = []
+    auto = c.get("auto_merged_edits", [])
+    if len(auto) != len(AUTO_MERGED_PATHS) or {x["path"] for x in auto} != AUTO_MERGED_PATHS:
+        raise ValueError("unexpected auto-merged scope")
+    for x in auto:
+        path = x["path"]
+        if path in before or path in PATHS or path in UPSTREAM_PATHS:
+            raise ValueError("not an independent auto-merged path: " + path)
+        pins = x["stages"]
+        refs = (c["merge_base"], c["base_head"], c["target_sha"])
+        if len(pins) != 3 or not all(SHA.fullmatch(p) for p in pins):
+            raise ValueError("invalid auto-merged pins")
+        if [oid("rev-parse", ref + ":" + path) for ref in refs] != pins:
+            raise ValueError("auto-merged input pin mismatch: " + path)
+        old, ours, upstream = (git("cat-file", "blob", p) for p in pins)
+        original_blob = oid("rev-parse", ":" + path)
+        if oid("ls-files", "-s", "--", path) != "100644 " + original_blob + " 0\t" + path:
+            raise ValueError("unexpected auto-merged file mode: " + path)
+        with tempfile.TemporaryDirectory() as td:
+            files = [Path(td) / n for n in ("ours", "base", "upstream")]
+            for file, data in zip(files, (ours, old, upstream)):
+                file.write_bytes(data)
+            merged = subprocess.run(["git", "merge-file", "-p", *map(str, files)], capture_output=True, check=True).stdout
+        if merged != git("cat-file", "blob", original_blob):
+            raise ValueError("auto-merged stage0 differs from pinned merge: " + path)
+        result = resolve(x["strategy"], ours.decode("utf-8"), upstream.decode("utf-8"), x.get("edits")).encode("utf-8")
+        if re.search(rb"^(<<<<<<< |=======\r?$|>>>>>>> )", result, re.M):
+            raise ValueError("conflict markers remain: " + path)
+        auto_prepared.append((x, original_blob, result))
     # Validate the entire reviewed batch before mutating even the disposable index.
     report = []
     root = Path(oid("rev-parse", "--show-toplevel"))
@@ -179,6 +213,17 @@ def main():
         if blob != oid("hash-object", "--", x["path"]):
             raise ValueError("staged blob mismatch")
         adapted.append({"path": x["path"], "original_blob": x["blob"], "resolved_blob": blob})
+    auto_adapted = []
+    for x, original_blob, result in auto_prepared:
+        path = root / x["path"]
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("unsafe auto-merged path")
+        path.write_bytes(result)
+        git("add", "--", x["path"])
+        blob = oid("rev-parse", ":" + x["path"])
+        if blob != oid("hash-object", "--", x["path"]):
+            raise ValueError("staged blob mismatch")
+        auto_adapted.append({"path": x["path"], "source_blobs": x["stages"], "original_blob": original_blob, "resolved_blob": blob})
     after = unmerged()
     expected = {p: s for p, s in before.items() if p not in PATHS}
     if after != expected:
@@ -186,7 +231,7 @@ def main():
     result = {"status": "PARTIAL_MERGE_NOT_HOMOLOGATED", "base": c["base_head"],
               "target": c["target_sha"], "initial_conflicts": len(before),
               "resolved": report, "upstream_adapted": adapted, "remaining_conflicts": len(after),
-              "remaining_stages": after}
+              "auto_merged_adapted": auto_adapted, "remaining_stages": after}
     args.report.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps({k: v for k, v in result.items() if k != "remaining_stages"}, indent=2, ensure_ascii=False))
 

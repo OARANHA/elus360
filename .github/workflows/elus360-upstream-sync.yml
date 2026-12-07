@@ -124,7 +124,7 @@ jobs:
           python3 "$GITHUB_WORKSPACE/scripts/elus360-g02-resolve.py" \
             --manifest "$GITHUB_WORKSPACE/config/elus360-g02-resolutions.json" \
             --report "$REPORTS/partial-merge.json"
-          python3 -c 'import json,sys,subprocess; c=json.load(open(sys.argv[1])); subprocess.run(["git","diff","--cached","--binary","--",*[r["path"] for r in c["resolutions"]+c.get("upstream_edits",[])]],check=True)' "$GITHUB_WORKSPACE/config/elus360-g02-resolutions.json" > "$REPORTS/resolved-batch.patch"
+          python3 -c 'import json,sys,subprocess; c=json.load(open(sys.argv[1])); subprocess.run(["git","diff","--cached","--binary","--",*[r["path"] for r in c["resolutions"]+c.get("upstream_edits",[])+c.get("auto_merged_edits",[])]],check=True)' "$GITHUB_WORKSPACE/config/elus360-g02-resolutions.json" > "$REPORTS/resolved-batch.patch"
           git ls-files -u -z > "$REPORTS/remaining-stages.z"
           echo 'G02: lote de conflitos resolvidos em indice descartavel; restantes bloqueiam a candidata.' >> "$GITHUB_STEP_SUMMARY"
           echo '## G02: diagnostico apenas; nenhuma composicao aprovada' >> "$GITHUB_STEP_SUMMARY"

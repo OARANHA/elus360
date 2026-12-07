@@ -281,6 +281,62 @@
           "7d6af15a5306912fe3b1fe595ff277a56a7afbb6"
         ]
       ]
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "stages": [
+        "feb805850e0c160e3d86eb4cb5c4fbca17411fe3",
+        "37eec6b803c8d1eb6a3cf6db57e3798221644d14",
+        "07860c1ace6e984719e46c67f6fb7c38bf3406be"
+      ],
+      "strategy": "exact_edits",
+      "reason": "Matriz oficial 8 shards + cercas/kit + typecheck, operacional ELUS na parte 9; preserva runner público, teto de memória e skill ELUS; nega roteamento VPS novo.",
+      "edits": [
+        [
+          "    # Executor próprio para trabalho nosso quando EXECUTOR_PROPRIO=ligado; o\n    # porquê e a guarda contra fork: comentário do e2e-parte no e2e.yml.\n    runs-on: ${{ vars.EXECUTOR_PROPRIO == 'ligado' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && 'deskcomm-proprio' || 'ubuntu-latest' }}\n",
+          "    # ELUS360: runner publico isolado, nunca private VPS\n    runs-on: ubuntu-24.04\n"
+        ],
+        [
+          "    # RUNNERS PRÓPRIOS (VPS `deskcomm-vps`, aprovados pelo dono em 12/11/2026).\n    # Por quê: a fila do Actions (teto de jobs simultâneos) segura esta matriz,\n    # que é a perna mais longa do CI. Dois runners numa VPS dedicada\n    # (`vps-devops-1` e `-2`, rótulos `self-hosted, deskcomm-vps`) tiram as duas\n    # majors dessa fila.\n    # A expressão é só ROTEAMENTO: manda para lá push (a `main`) e PR de branch\n    # deste repositório, nunca de bot, e só com a variável de repositório\n    # `RUNNER_PROPRIO=ligado`. Todo o resto — fork, dependabot, dispatch, variável\n    # ausente — fica no `ubuntu-latest`. A TRAVA não mora aqui: num PR de fork o\n    # GitHub roda o ci.yml do fork, que pode reescrever este `runs-on`. Quem\n    # recusa fork e bot é o gancho de entrada no host\n    # (infra/executor-proprio/so-o-que-e-nosso.sh; ver o README de lá).\n    # Dois jobs no MESMO host dividem o daemon Docker e o usuário: porta e nome\n    # de contêiner já são únicos nos scripts (porta do daemon, `$$`), o HOME é\n    # do job (passo abaixo) e a limpeza no fim é `always()` aqui e no gancho de\n    # saída do host (infra/executor-proprio/limpa-depois.sh).\n    # RISCO: se os dois runners caírem, estas pernas ESPERAM na fila (até o\n    # GitHub desistir, ~24h) em vez de falhar — e o check `invariants` espera junto.\n    # COMO DESLIGAR, sem PR: `gh variable set RUNNER_PROPRIO --body desligado`\n    # (vale para os jobs NOVOS; os que já estão na fila do runner próprio têm de\n    # ser cancelados e reexecutados). Para desfazer de vez: `runs-on: ubuntu-latest`\n    # aqui e ajustar tests/unit/executor-proprio-so-roda-o-que-e-nosso.test.ts.\n    runs-on: ${{ vars.RUNNER_PROPRIO == 'ligado' && !endsWith(github.actor, '[bot]') && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('[\"self-hosted\",\"deskcomm-vps\"]') || 'ubuntu-latest' }}\n",
+          "    # ELUS360: runner publico isolado, nunca private VPS\n    runs-on: ubuntu-24.04\n"
+        ],
+        [
+          "      - name: Cercas estruturais\n        if: matrix.parte == 9\n",
+          "      # ELUS360: regressões locais específicas na parte das cercas, não em shard unit.\n      - name: ELUS operational tests (node:test)\n        if: matrix.parte == 9\n        run: pnpm test:operational\n\n      - name: Cercas estruturais\n        if: matrix.parte == 9\n"
+        ],
+        [
+          "          NODE_OPTIONS: --max-old-space-size=8192\n",
+          "          NODE_OPTIONS: --max-old-space-size=12288\n"
+        ],
+        [
+          "run: bash .agents/skills/deskcomm-operacao/scripts/conferir-mapa.sh --ci",
+          "run: bash .agents/skills/elus360-operacao/scripts/conferir-mapa.sh --ci"
+        ]
+      ]
+    },
+    {
+      "path": ".github/workflows/e2e.yml",
+      "stages": [
+        "37aeecfd141afe326c8f984da72ca91dabf00e11",
+        "9148281f27a2bd2ca05ab0c99f8a9b28dd9c63dd",
+        "1c45053dbcf60b05a8be887533f0632131a19ffc"
+      ],
+      "strategy": "exact_edits",
+      "reason": "Mantém matriz e WAHA oficiais; reaplica runner público, guarda LISTEN sem matar processos e seed superadmin fora da parte fresh.",
+      "edits": [
+        [
+          "    # Executor próprio para trabalho NOSSO (push na main, PR de branch deste\n    # repo) quando a variável de repositório EXECUTOR_PROPRIO vale `ligado`;\n    # máquinas do GitHub para todo o resto, fork inclusive. A expressão decide\n    # só para quem não a edita — a guarda que vale contra fork mora na máquina\n    # (infra/executor-proprio/so-o-que-e-nosso.sh). Vigiado por\n    # tests/unit/executor-proprio-so-roda-o-que-e-nosso.test.ts.\n    runs-on: ${{ vars.EXECUTOR_PROPRIO == 'ligado' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && 'deskcomm-proprio' || 'ubuntu-latest' }}\n",
+          "    # ELUS360: runner publico isolado, nunca private VPS\n    runs-on: ubuntu-latest\n"
+        ],
+        [
+          "          mkdir -p supabase/migrations\n          esperas=(0 20 60 120)",
+          "          mkdir -p supabase/migrations\n          # Apenas LISTEN impede o bind de localhost:54322. Uma conexao\n          # ESTAB com porta local efemera 54322 (ex.: 10.x.x.x:54322)\n          # nao prova servidor ocupando a porta no loopback. Run 44261952661.\n          # Aguardar ate 60s se houver listener, sem matar processos.\n          for tentativa_porta in $(seq 1 12); do\n            sockets=\"$(ss -Htan)\" || { echo \"::error::ss indisponivel ao conferir porta 54322\"; exit 1; }\n            if ! awk '$1 == \"LISTEN\" && $4 ~ /:54322$/ { ocupada=1 } END { exit !ocupada }' <<< \"$sockets\"; then\n              break\n            fi\n            echo \"::warning title=Supabase 54322 ocupada::aguardando liberacao 5s (${tentativa_porta}/12)\"\n            sleep 5\n          done\n          sockets=\"$(ss -Htan)\" || { echo \"::error::ss indisponivel ao conferir porta 54322\"; exit 1; }\n          if awk '$1 == \"LISTEN\" && $4 ~ /:54322$/ { ocupada=1 } END { exit !ocupada }' <<< \"$sockets\"; then\n            echo \"::error title=Supabase 54322 indisponivel::porta ocupada apos 60s; sem encerrar processo externo\"\n            awk '$1 == \"LISTEN\" && $4 ~ /:54322$/ { print $1, $4 }' <<< \"$sockets\" | head -15\n            exit 1\n          fi\n          esperas=(0 20 60 120)"
+        ],
+        [
+          "      - if: matrix.parte == 8\n        name: Semear funil de nascimento",
+          "      # ELUS360: somente no ambiente isolado do E2E; guarda de superadmin.\n      - if: matrix.parte != 4\n        name: Preparar identidade de superadmin descartável\n        run: pnpm exec tsx scripts/seed-e2e-system-update.ts\n\n      - if: matrix.parte == 8\n        name: Semear funil de nascimento"
+        ]
+      ]
     }
   ],
   "upstream_edits": [
@@ -345,6 +401,32 @@
         [
           " *     nele com `versionPatchSchema`, ou INSERT v(max+1) com nova tentativa em\n *     23505 → auditoria `ai_agent.version_updated` / `ai_agent.version_created`;",
           " *     nele com `versionPatchSchema`, ou criação sob lock → RPC protegida →\n *     auditoria `ai_agent.version_updated` / `ai_agent.version_created`;"
+        ]
+      ]
+    }
+  ],
+  "auto_merged_edits": [
+    {
+      "path": "tests/unit/executor-proprio-so-roda-o-que-e-nosso.test.ts",
+      "stages": [
+        "4f13b2beb0bb3ceb417f265e37991f29fa2d632e",
+        "94cfdd3417f00b487ecb73c0bc267d4b6e6d63c6",
+        "88dcbde75c826d85d853a8aa2db4ec54ced8d6de"
+      ],
+      "strategy": "exact_edits",
+      "reason": "Auto-merge textual não significa equivalência: upstream espera VPS própria. Provar o stage0 por merge de três blobs, reaplicar autoridade de runners públicos e preservar guardas de limpeza upstream.",
+      "edits": [
+        [
+          "const TODOS =\n  \"${{ vars.EXECUTOR_PROPRIO == 'ligado' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && 'deskcomm-proprio' || 'ubuntu-latest' }}\";\nconst VPS =\n  \"${{ vars.RUNNER_PROPRIO == 'ligado' && !endsWith(github.actor, '[bot]') && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('[\\\"self-hosted\\\",\\\"deskcomm-vps\\\"]') || 'ubuntu-latest' }}\";\nconst SO_PR =\n  \"${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || (vars.EXECUTOR_PROPRIO == 'ligado' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && 'deskcomm-proprio' || 'ubuntu-latest') }}\";\n\nconst ESPERADO: Record<string, string> = {\n  \"ci.yml::verify-parte\": TODOS,\n  \"e2e.yml::e2e-parte\": TODOS,\n  \"perf.yml::build-and-size\": TODOS,\n  \"publish-image.yml::imagem-do-app-sobe\": SO_PR,\n  \"publish-image.yml::imagens-de-fundo-sobem\": SO_PR,\n};\n\n",
+          "const RUNNER_PUBLICO_NATIVO = \"${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}\";\nconst ESPERADO: Record<string, string> = {\n  \"ci.yml::verify-parte\": \"ubuntu-24.04\",\n  \"ci.yml::invariants-majors\": \"ubuntu-24.04\",\n  \"e2e.yml::e2e-parte\": \"ubuntu-latest\",\n  \"perf.yml::build-and-size\": \"ubuntu-latest\",\n  \"publish-image.yml::imagem-do-app-sobe\": RUNNER_PUBLICO_NATIVO,\n  \"publish-image.yml::imagens-de-fundo-sobem\": RUNNER_PUBLICO_NATIVO,\n};\n\n"
+        ],
+        [
+          "  it(\"exatamente os jobs pesados podem ir para a máquina, cada um com a expressão declarada\", () => {\n    const naMaquina = Object.fromEntries([...mapa].filter(([, v]) => v.includes(\"deskcomm-proprio\")));\n    expect(naMaquina).toEqual(ESPERADO);\n  });\n\n  it(\"só a matriz do banco vai para os runners da VPS, com a expressão declarada\", () => {\n    const naVps = Object.fromEntries([...mapa].filter(([, v]) => v.includes(\"deskcomm-vps\")));\n    expect(naVps).toEqual({ \"ci.yml::invariants-majors\": VPS });\n  });\n\n",
+          "  it(\"ELUS360 usa runners públicos nos jobs obrigatórios e não herda runners privados\", () => {\n    const privados = Object.fromEntries([...mapa].filter(([, v]) =>\n      /deskcomm-proprio|deskcomm-vps|self-hosted|EXECUTOR_PROPRIO|RUNNER_PROPRIO/i.test(v),\n    ));\n    expect(privados).toEqual({});\n    for (const [chave, runner] of Object.entries(ESPERADO)) {\n      expect(mapa.get(chave), `${chave}: runner público obrigatório`).toBe(runner);\n    }\n  });\n\n"
+        ],
+        [
+          "      \"${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}\",",
+          "      RUNNER_PUBLICO_NATIVO,"
         ]
       ]
     }
