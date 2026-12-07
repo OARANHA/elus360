@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 
 SHA = re.compile(r"[0-9a-f]{40}")
-PATHS = {".env.example","CLAUDE.md","docs/SETUP.md","tests/unit/waha-engine-config.test.ts","lib/ai/par-provedor-modelo.ts","lib/agent-engine/edge/llm/capabilities.ts","tests/e2e/meta-lead-submitted-causal.spec.ts","app/(public)/login/page.tsx","components/inbox/InboxFilters.tsx","lib/i18n/dicionario.ts","app/app/ai/agents/[id]/_actions.ts","docker-compose.local.yml","docker-compose.yml","docker-compose.prod.yml","supabase/baseline.sql", ".github/workflows/ci.yml", ".github/workflows/e2e.yml"}
+PATHS = {".env.example","CLAUDE.md","docs/SETUP.md","tests/unit/waha-engine-config.test.ts","lib/ai/par-provedor-modelo.ts","lib/agent-engine/edge/llm/capabilities.ts","tests/e2e/meta-lead-submitted-causal.spec.ts","app/(public)/login/page.tsx","components/inbox/InboxFilters.tsx","lib/i18n/dicionario.ts","app/app/ai/agents/[id]/_actions.ts","docker-compose.local.yml","docker-compose.yml","docker-compose.prod.yml","supabase/baseline.sql", ".github/workflows/ci.yml", ".github/workflows/e2e.yml", "app/api/v1/ai/agents/route.ts", "app/app/ai/agents/[id]/_components/AgentForm.tsx", "app/app/ai/agents/[id]/_components/AgentTabs.tsx", "app/app/ai/agents/[id]/_components/VozDoAgente.tsx", "lib/ai/runtime/agent.ts"}
 UPSTREAM_PATHS = {"lib/ai/agents/edicao.ts"}
 AUTO_MERGED_PATHS = {"tests/unit/executor-proprio-so-roda-o-que-e-nosso.test.ts"}
 

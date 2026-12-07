@@ -321,6 +321,168 @@
           "      # ELUS360: somente no ambiente isolado do E2E; guarda de superadmin.\n      - if: matrix.parte != 4\n        name: Preparar identidade de superadmin descartável\n        run: pnpm exec tsx scripts/seed-e2e-system-update.ts\n\n      - if: matrix.parte == 8\n        name: Semear funil de nascimento"
         ]
       ]
+    },
+    {
+      "path": "app/api/v1/ai/agents/route.ts",
+      "stages": [
+        "9ad35192d6899214e432395f04a12d77619f76c7",
+        "f81a1dfa80354c2544ba50183f351b1b377c2d64",
+        "f0c21dd2a514a563c02a43ea991e317f99c2ee77"
+      ],
+      "strategy": "exact_edits",
+      "reason": "Preserva criação transacional ELUS, escopo e MFA; mantém cadastro de voz oficial com schema estrito sem campos técnicos.",
+      "edits": [
+        [
+          "import { requireSupportWrite } from \"@/lib/impersonate/support\";",
+          "import { requireSupportWrite } from \"@/lib/impersonate/support\";\nimport { podeAlterarTecnicaDeVersao } from \"@/lib/elus360/ai-managed/authorize-version-write\";"
+        ],
+        [
+          "  // Validate scope before the first write",
+          "  // Criação inicial: a referência técnica é o padrão da organização lido do\n  // servidor, nunca os campos enviados pelo cliente. Ausência/erro falha fechado.\n  const { data: orgAtual, error: erroOrg } = await admin\n    .from(\"organizations\")\n    .select(\"settings\")\n    .eq(\"id\", organizationId)\n    .maybeSingle();\n  if (erroOrg || !orgAtual)\n    return fail(\"configuracao_ia_indisponivel\", \"Padrão de IA da organização indisponível.\", 503, { requestId });\n  const configuracoes = orgAtual.settings;\n  const llmBruto =\n    configuracoes && typeof configuracoes === \"object\" && !Array.isArray(configuracoes)\n      ? (configuracoes as Record<string, unknown>).llm\n      : null;\n  const llm =\n    llmBruto && typeof llmBruto === \"object\" && !Array.isArray(llmBruto)\n      ? llmBruto as Record<string, unknown>\n      : {};\n  const referenciaTecnica = {\n    provider: typeof llm.provider === \"string\" && llm.provider ? llm.provider : \"anthropic\",\n    model: typeof llm.default_model === \"string\" && llm.default_model ? llm.default_model : null,\n    credential_id: null,\n    operator_model: null,\n  };\n  const propostaTecnica = {\n    provider: input.version.provider,\n    model: input.version.model,\n    credential_id: input.version.credential_id,\n    operator_model: input.version.operator_model,\n  };\n  if (!(await podeAlterarTecnicaDeVersao({\n    via: authz.via,\n    authUserId,\n    organizationId,\n    anteriorDoServidor: referenciaTecnica,\n    propostaValidada: propostaTecnica,\n  }))) {\n    return fail(\"forbidden_platform_ai\", \"Esta configuração técnica de IA é gerenciada pela plataforma ELUS.\", 403, { requestId });\n  }\n\n  // Validate scope before the first write"
+        ],
+        [
+          "  const { data: agentRow, error: agentError } = await admin\n    .from(\"ai_agents\")\n    .insert({ ...records.agent, created_by: authUserId })\n    .select(AGENT_COLUMNS)\n    .single();\n  if (agentError || !agentRow) return falhaAoCriarAgente(agentError, t, requestId);\n  const { data: versionRow, error: versionError } = await admin\n    .from(\"ai_agent_versions\")\n    .insert({ ...records.version, created_by: authUserId })\n    .select(VERSION_COLUMNS)\n    .single();\n  if (versionError || !versionRow) {\n    await admin\n      .from(\"ai_agents\")\n      .update({ archived_at: new Date().toISOString() })\n      .eq(\"organization_id\", organizationId)\n      .eq(\"id\", agentRow.id);\n    return fail(\"internal_error\", t(\"Erro ao criar versão inicial.\"), 500, { requestId });\n  }\n\n",
+          "  // O banco serializa a revogação de grants e cria agente + versão em\n  // uma única transação; nunca pode restar agente órfão após falha.\n  // Bypass administrativo exige usuário de sessão, escopo full e MFA atual.\n  // Nunca converter uma recusa MFA nomeada em booleano false silencioso.\n  let platformBypass = false;\n  if (authz.via === \"session\") {\n    const { loadAuthUser } = await import(\"@/lib/auth/server\");\n    const { podeGerenciarIaDaPlataforma } = await import(\"@/lib/elus360/ai-managed/server\");\n    const usuario = await loadAuthUser();\n    if (usuario?.id === authUserId && podeGerenciarIaDaPlataforma(usuario)) {\n      const { requirePlatformAdminEscrita, falhaDaEscritaDePlatformAdmin } = await import(\"@/lib/auth/requirePlatformAdmin\");\n      try {\n        await requirePlatformAdminEscrita();\n        platformBypass = true;\n      } catch (e) {\n        return falhaDaEscritaDePlatformAdmin(e, requestId);\n      }\n    }\n  }\n  const { data: criado, error: erroCriacao } = await admin.rpc(\"fn_elus_ai_agent_create_guarded\", {\n    p_org: organizationId,\n    // Tenant, agent FK, version_number and status are server-derived by the SQL\n    // transaction and must never be accepted as mutable input.\n    p_agent: {\n      id: records.agent.id,\n      name: records.agent.name,\n      description: records.agent.description,\n      model: records.agent.model,\n      system_prompt: records.agent.system_prompt,\n      kind: records.agent.kind,\n      priority: records.agent.priority,\n      is_active: records.agent.is_active,\n      is_default: records.agent.is_default,\n      created_by: authUserId,\n    },\n    p_version: { id: records.version.id, ...input.version, created_by: authUserId },\n    p_platform_bypass: platformBypass,\n  });\n  if (ehNomeDeAgenteRepetido(erroCriacao))\n    return fail(CODIGO_NOME_DE_AGENTE_EM_USO, t(NOME_DE_AGENTE_EM_USO), 409, { requestId });\n  if (erroCriacao || !criado || typeof criado !== \"object\" || Array.isArray(criado))\n    return fail(\"internal_error\", \"Falha na criação transacional de agente.\", 500, { requestId });\n  if (\"error\" in criado) {\n    if (criado.error === \"forbidden_platform_ai\")\n      return fail(\"forbidden_platform_ai\", \"Permissão técnica revogada ou indisponível.\", 403, { requestId });\n    return fail(\"configuracao_ia_indisponivel\", \"Organização indisponível.\", 503, { requestId });\n  }\n  const agentRow = criado.agent;\n  const versionRow = criado.version;\n  if (!agentRow || !versionRow || typeof agentRow !== \"object\" || typeof versionRow !== \"object\")\n    return fail(\"internal_error\", \"Resposta incompleta da criação transacional.\", 500, { requestId });\n\n"
+        ],
+        [
+          "const VERSION_COLUMNS =\n  \"id, organization_id, agent_id, version_number, system_prompt, provider, model, credential_id, tool_ids, trigger_config, channel_session_id, max_steps, token_budget, cost_budget_cents, history_message_window, history_token_window, handoff_keywords, handoff_tool_enabled, handoff_legal_enabled, proposal_ai_draft_enabled, cases_enabled, split_messages, split_max_chars, followup, voz_enabled, voz_quando, operator_enabled, operator_model, operator_tool_ids, status, published_at, superseded_at, created_at, created_by,pipeline_ids,knowledge_source_ids,skill_names,image_vision_enabled,provisioning_origin,inbound_debounce_ms,reply_min_interval_ms\";\n\n",
+          ""
+        ]
+      ]
+    },
+    {
+      "path": "app/app/ai/agents/[id]/_components/AgentForm.tsx",
+      "stages": [
+        "956e6ff33a369e2a9a7f5df3c8aae81125b49992",
+        "69ce1a01eeae4b7469ef669e615f9065d82a1c7a",
+        "a5dddaeeb4e3e86de4e999df4ff80b511e7b835c"
+      ],
+      "strategy": "exact_edits",
+      "reason": "Reaplica autonomia e defaults ELUS ao editor upstream simples/avançado.",
+      "edits": [
+        [
+          "import { PROVEDOR_POR_ASSINATURA, PROVEDORES } from \"@/lib/ai/pontos/provedores\";",
+          "import { PROVEDOR_POR_ASSINATURA, PROVEDORES } from \"@/lib/ai/pontos/provedores\";\nimport { AUTONOMIA_IA_PADRAO, type AutonomiaIa } from \"@/lib/elus360/ai-managed/policy\";"
+        ],
+        [
+          "   * `organizations.settings.llm.default_model`. Só serve para decidir o modo em\n   * que o editor abre: agente com outro modelo abre no avançado (doc 434).\n   */\n  modeloPadrao?: string;",
+          "   * `organizations.settings.llm.default_model`: padrão inicial e modo do editor.\n   */\n  modeloPadrao?: string;\n  credencialPadrao?: string | null;"
+        ],
+        [
+          "  readOnly?: boolean;\n  organizationTimezone?: string;",
+          "  readOnly?: boolean;\n  autonomiaTecnica?: Readonly<AutonomiaIa>;\n  organizationTimezone?: string;"
+        ],
+        [
+          "  provedorPadrao?: string;\n  provedoresOferecidos?: readonly string[];\n}): FormState {",
+          "  provedorPadrao?: string;\n  modeloPadrao?: string;\n  credencialPadrao?: string | null;\n  provedoresOferecidos?: readonly string[];\n}): FormState {"
+        ],
+        [
+          "const { agent, version, t, provedorPadrao, provedoresOferecidos } = args;",
+          "const { agent, version, t, provedorPadrao, modeloPadrao, credencialPadrao, provedoresOferecidos } = args;"
+        ],
+        [
+          "    model: version?.model ?? \"\",",
+          "    model: version?.model ?? modeloPadrao ?? \"\","
+        ],
+        [
+          "    credential_id: version ? (version.credential_id ?? CHAVE_DA_INSTALACAO) : \"\",",
+          "    credential_id: version ? (version.credential_id ?? CHAVE_DA_INSTALACAO) : (credencialPadrao ?? CHAVE_DA_INSTALACAO),"
+        ],
+        [
+          "  const readOnly = props.readOnly ?? false;",
+          "  const readOnly = props.readOnly ?? false;\n  const autonomia = props.autonomiaTecnica ?? AUTONOMIA_IA_PADRAO;\n  const podeVerConfiguracaoTecnica = autonomia.provider || autonomia.model || autonomia.credentials;"
+        ],
+        [
+          "      provedorPadrao: props.provedorPadrao,\n      provedoresOferecidos: props.provedoresOferecidos,",
+          "      provedorPadrao: props.provedorPadrao,\n      modeloPadrao: props.modeloPadrao,\n      credencialPadrao: props.credencialPadrao,\n      provedoresOferecidos: props.provedoresOferecidos,"
+        ],
+        [
+          "    if (!form.model) errors.model = t(\"Escolha o modelo de inteligência artificial.\");\n    if (!form.credential_id)\n      errors.credential_id = t(\"Escolha a chave de acesso da empresa de inteligência artificial.\");\n    // Escolher \"a chave desta instalação\" para um provedor que a instalação NÃO\n    // tem seria publicar um agente que morre em toda mensagem. A mesma recusa\n    // existe no servidor (rota de versões); aqui ela chega antes do clique.\n    if (\n      form.credential_id === CHAVE_DA_INSTALACAO &&\n      !(props.provedoresDaInstalacao ?? []).includes(form.provider)\n    )\n      errors.credential_id = `${t(\"Esta instalação não tem chave de\")} ${form.provider}. ${t(\"Escolha outra empresa de IA ou cadastre uma chave.\")}`;\n",
+          "    if (!form.model) errors.model = autonomia.model\n      ? t(\"Escolha o modelo de inteligência artificial.\")\n      : t(\"A IA ELUS360 desta empresa precisa ser configurada pelo administrador da plataforma.\");\n    if (!form.credential_id)\n      errors.credential_id = autonomia.credentials\n        ? t(\"Escolha a chave de acesso da empresa de inteligência artificial.\")\n        : t(\"A IA ELUS360 desta empresa precisa ser configurada pelo administrador da plataforma.\");\n    // Escolher \"a chave desta instalação\" para um provedor que a instalação NÃO\n    // tem seria publicar um agente que morre em toda mensagem. A mesma recusa\n    // existe no servidor (rota de versões); aqui ela chega antes do clique.\n    if (\n      form.credential_id === CHAVE_DA_INSTALACAO &&\n      !(props.provedoresDaInstalacao ?? []).includes(form.provider)\n    )\n      errors.credential_id = autonomia.credentials && autonomia.provider\n        ? `${t(\"Esta instalação não tem chave de\")} ${form.provider}. ${t(\"Escolha outra empresa de IA ou cadastre uma chave.\")}`\n        : t(\"A IA ELUS360 desta empresa precisa ser configurada pelo administrador da plataforma.\");\n"
+        ],
+        [
+          "    return errors;\n  }, [form, t]);",
+          "    return errors;\n  }, [form, t, autonomia.model, autonomia.credentials, autonomia.provider, props.provedoresDaInstalacao]);"
+        ],
+        [
+          "      case \"instalacao_sem_chave_do_provedor\":\n        return `${t(\"Esta instalação não tem chave de\")} ${motivo.provedor}. ${t(\"Escolha outra empresa de IA ou cadastre uma chave.\")}`;\n      case \"sem_chave\":\n        return t(\"Escolha a chave de acesso da empresa de inteligência artificial.\");\n      case \"chave_nao_utilizavel\":\n        return `${t(\"Credencial\")} ${motivo.provedor} ${motivo.estado === \"invalid\" ? t(\"inválida\") : t(\"ainda não validada\")}.`;\n",
+          "      case \"instalacao_sem_chave_do_provedor\":\n        return !podeVerConfiguracaoTecnica\n          ? t(\"A IA ELUS360 desta empresa precisa ser configurada pelo administrador da plataforma.\")\n          : `${t(\"Esta instalação não tem chave de\")} ${motivo.provedor}. ${t(\"Escolha outra empresa de IA ou cadastre uma chave.\")}`;\n      case \"sem_chave\":\n        return autonomia.credentials\n          ? t(\"Escolha a chave de acesso da empresa de inteligência artificial.\")\n          : t(\"A IA ELUS360 desta empresa precisa ser configurada pelo administrador da plataforma.\");\n      case \"chave_nao_utilizavel\":\n        return !podeVerConfiguracaoTecnica\n          ? t(\"A IA ELUS360 desta empresa precisa ser validada pelo administrador da plataforma.\")\n          : `${t(\"Credencial\")} ${motivo.provedor} ${motivo.estado === \"invalid\" ? t(\"inválida\") : t(\"ainda não validada\")}.`;\n"
+        ],
+        [
+          "    rascunhoParaPublicar,\n    t,\n  ]);",
+          "    rascunhoParaPublicar,\n    t,\n    autonomia.credentials,\n    podeVerConfiguracaoTecnica,\n  ]);"
+        ],
+        [
+          "          modeloDoConversador={form.model}\n          agentId={props.mode === \"edit\" ? props.agent.id : null}\n          disabled={disabled}",
+          "          modeloDoConversador={form.model}\n          agentId={props.mode === \"edit\" ? props.agent.id : null}\n          disabled={disabled}\n          permitirModeloTecnico={autonomia.operator_model}"
+        ],
+        [
+          "            {/* Provider + credential + model */}\n            <Card className=\"space-y-3 p-4\">\n              <h3 className=\"text-sm font-medium\">{t(\"A inteligência que ele usa\")}</h3>\n              <div className=\"space-y-1\">\n                <Label htmlFor=\"provider\">{t(\"Empresa de inteligência artificial\")}</Label>\n                <Select\n                  value={form.provider}\n                  onValueChange={(v) => changeProvider(v as Provider)}\n                  disabled={disabled}\n                >\n                  <SelectTrigger id=\"provider\">\n                    <SelectValue />\n                  </SelectTrigger>\n                  <SelectContent>\n                    {/*\n                    Derivado de PROVEDORES, nunca escrito à mão: esta lista tinha\n                    três itens fixos enquanto o sistema executava quatro, e a\n                    OpenRouter — a opção [1] do instalador — não aparecia. Um\n                    agente publicado nela abria com o campo em BRANCO, porque\n                    nenhum item casava com o valor, e o primeiro save silencioso\n                    trocava o provedor do dono por outro.\n                  */}\n                    {/*\n                    Só o que a instalação oferece — mais o provedor já gravado,\n                    para o campo não abrir em branco (o mesmo defeito acima); a\n                    gravação é que recusa um desligado.\n                  */}\n                    {PROVEDORES.filter(\n                      (p) =>\n                        (props.provedoresOferecidos ?? SEM_A_ASSINATURA).includes(p.id) ||\n                        p.id === form.provider,\n                    ).map((p) => (\n                      <SelectItem key={p.id} value={p.id}>\n                        {p.rotulo}\n                      </SelectItem>\n                    ))}\n                  </SelectContent>\n                </Select>\n              </div>\n\n              <ModelPicker\n                provider={form.provider}\n                value={form.model}\n                onChange={(modelId) => patch({ model: modelId })}\n                disabled={disabled}\n                id=\"model\"\n              />\n              {validation.model ? (\n                <p className=\"text-xs text-destructive\">{validation.model}</p>\n              ) : null}\n\n              <CredentialPicker\n                provider={form.provider}\n                credentials={props.credentials}\n                value={form.credential_id}\n                onChange={(id) => patch({ credential_id: id })}\n                disabled={disabled}\n                id=\"credential_id\"\n                instalacaoTemChave={(props.provedoresDaInstalacao ?? []).includes(form.provider)}\n              />\n              {validation.credential_id ? (\n                <p className=\"text-xs text-destructive\">{validation.credential_id}</p>\n              ) : null}\n              {cred && credSt && credSt !== \"validated\" ? (\n                <p className=\"text-xs text-amber-600 dark:text-amber-400\">\n                  {t(\"Credencial selecionada está com status\")} {t(STATUS_LABEL[credSt])}\n                  {t(\". Publish bloqueado até validar.\")}\n                </p>\n              ) : null}\n            </Card>\n\n",
+          "            {/* Controles concedidos pelo Superadmin; segurança real permanece no backend. */}\n            {podeVerConfiguracaoTecnica ? <Card className=\"space-y-3 p-4\">\n              <h3 className=\"text-sm font-medium\">{t(\"A inteligência que ele usa\")}</h3>\n              {autonomia.provider ? <div className=\"space-y-1\">\n                <Label htmlFor=\"provider\">{t(\"Empresa de inteligência artificial\")}</Label>\n                <Select\n                  value={form.provider}\n                  onValueChange={(v) => changeProvider(v as Provider)}\n                  disabled={disabled}\n                >\n                  <SelectTrigger id=\"provider\">\n                    <SelectValue />\n                  </SelectTrigger>\n                  <SelectContent>\n                    {/*\n                      Derivado de PROVEDORES, nunca escrito à mão: esta lista tinha\n                      três itens fixos enquanto o sistema executava quatro, e a\n                      OpenRouter — a opção [1] do instalador — não aparecia. Um\n                      agente publicado nela abria com o campo em BRANCO, porque\n                      nenhum item casava com o valor, e o primeiro save silencioso\n                      trocava o provedor do dono por outro.\n                    */}\n                    {/*\n                      Só o que a instalação oferece — mais o provedor já gravado,\n                      para o campo não abrir em branco (o mesmo defeito acima); a\n                      gravação é que recusa um desligado.\n                    */}\n                    {PROVEDORES.filter(\n                      (p) =>\n                        (props.provedoresOferecidos ?? SEM_A_ASSINATURA).includes(p.id) ||\n                        p.id === form.provider,\n                    ).map((p) => (\n                      <SelectItem key={p.id} value={p.id}>\n                        {p.rotulo}\n                      </SelectItem>\n                    ))}\n                  </SelectContent>\n                </Select>\n              </div> : null}\n\n              {autonomia.model ? <ModelPicker\n                provider={form.provider}\n                value={form.model}\n                onChange={(modelId) => patch({ model: modelId })}\n                disabled={disabled}\n                id=\"model\"\n              /> : null}\n              {autonomia.model && validation.model ? (\n                <p className=\"text-xs text-destructive\">{validation.model}</p>\n              ) : null}\n\n              {autonomia.credentials ? <CredentialPicker\n                provider={form.provider}\n                credentials={props.credentials}\n                value={form.credential_id}\n                onChange={(id) => patch({ credential_id: id })}\n                disabled={disabled}\n                id=\"credential_id\"\n                instalacaoTemChave={(props.provedoresDaInstalacao ?? []).includes(form.provider)}\n              /> : null}\n              {autonomia.credentials && validation.credential_id ? (\n                <p className=\"text-xs text-destructive\">{validation.credential_id}</p>\n              ) : null}\n              {autonomia.credentials && cred && credSt && credSt !== \"validated\" ? (\n                <p className=\"text-xs text-amber-600 dark:text-amber-400\">\n                  {t(\"Credencial selecionada está com status\")} {t(STATUS_LABEL[credSt])}\n                  {t(\". Publish bloqueado até validar.\")}\n                </p>\n              ) : null}\n            </Card> : <Card className=\"p-4\" data-testid=\"elus-ia-gerenciada\">\n              <h3 className=\"text-sm font-medium\">{t(\"Inteligência artificial ELUS360\")}</h3>\n              <p className=\"text-xs text-muted-foreground\">{t(\"Configurada e gerenciada pela plataforma.\")}</p>\n            </Card>}\n\n"
+        ]
+      ]
+    },
+    {
+      "path": "app/app/ai/agents/[id]/_components/AgentTabs.tsx",
+      "stages": [
+        "92c69fc20f78752838574073a305cc0c068a4eb4",
+        "f6391ce2890584c8931eb1b1a5a8ff2de1e8213c",
+        "2fd10710a7829172d288814d86705808125c89d4"
+      ],
+      "strategy": "exact_edits",
+      "reason": "Preserva autonomia e ocultação no histórico junto das abas oficiais.",
+      "edits": [
+        [
+          "import type { CredentialRow } from \"@/hooks/ai/useCredentials\";",
+          "import type { CredentialRow } from \"@/hooks/ai/useCredentials\";\nimport type { AutonomiaIa } from \"@/lib/elus360/ai-managed/policy\";"
+        ],
+        [
+          "  readOnly?: boolean;\n  organizationTimezone?: string;",
+          "  readOnly?: boolean;\n  autonomiaTecnica?: Readonly<AutonomiaIa>;\n  organizationTimezone?: string;"
+        ],
+        [
+          "          readOnly={props.readOnly}\n          organizationTimezone={props.organizationTimezone}",
+          "          readOnly={props.readOnly}\n          autonomiaTecnica={props.autonomiaTecnica}\n          organizationTimezone={props.organizationTimezone}"
+        ],
+        [
+          "<VersionHistory agentId={props.agent.id} versions={props.versions} readOnly={props.readOnly} />",
+          "<VersionHistory agentId={props.agent.id} versions={props.versions} readOnly={props.readOnly} mostrarProvedor={props.autonomiaTecnica?.provider === true} mostrarModelo={props.autonomiaTecnica?.model === true} />"
+        ]
+      ]
+    },
+    {
+      "path": "app/app/ai/agents/[id]/_components/VozDoAgente.tsx",
+      "stages": [
+        "9b7080600485041170ea20bfc6d3e988d9bed323",
+        "dac55186449e45e4dd59f715a1c80cab452c7c4b",
+        "ee757c4deaee4fd0d0d3401e65fa3435c9d33f5d"
+      ],
+      "strategy": "upstream",
+      "reason": "Upstream incorpora proteção equivalente contra atualização de estado após desmontagem."
+    },
+    {
+      "path": "lib/ai/runtime/agent.ts",
+      "stages": [
+        "23400ad37271abceeac584e5eedcdecd92152d63",
+        "0712f9772530dc985ece3b6351635d5f6688142a",
+        "efe68ed6f0289dab5b9f9ed7455f84a75a49d7ac"
+      ],
+      "strategy": "exact_edits",
+      "reason": "Conserva Chutes no teste de agente e chave de instalação, usa transporte contido, mantém AIMLAPI.",
+      "edits": [
+        [
+          "  AIMLAPI_ENDPOINT,\n",
+          "  AIMLAPI_ENDPOINT,\n  CHUTES_ENDPOINT,\n"
+        ],
+        [
+          "const nome = { anthropic: \"ANTHROPIC_API_KEY\", openai: \"OPENAI_API_KEY\", openrouter: \"OPENROUTER_API_KEY\" }[",
+          "const nome = { anthropic: \"ANTHROPIC_API_KEY\", openai: \"OPENAI_API_KEY\", openrouter: \"OPENROUTER_API_KEY\", chutes: \"CHUTES_API_KEY\" }["
+        ],
+        [
+          "    // AI/ML API: o mesmo transporte contido do registry",
+          "    case \"chutes\":\n      return createOpenAI({ apiKey, baseURL: CHUTES_ENDPOINT, fetch: fetchDoProvedor(CHUTES_ENDPOINT) }).chat(modelId);\n    // AI/ML API: o mesmo transporte contido do registry"
+        ]
+      ]
     }
   ],
   "upstream_edits": [
