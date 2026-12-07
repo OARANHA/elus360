@@ -12,7 +12,12 @@
         "ee2ca753954197643ad9c5132349b68c3ef8b684"
       ],
       "strategy": "env_elus",
-      "reason": "Preservar toda a configuração upstream, inclusive NOWEB/STARTING; reaplicar somente as duas variáveis ELUS vazias e seus comentários."
+      "reason": "Preservar toda a configuração upstream, inclusive NOWEB/STARTING; reaplicar somente as duas variáveis ELUS vazias e seus comentários.",
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
     },
     {
       "path": "CLAUDE.md",
@@ -22,7 +27,12 @@
         "33282e709e01414c8cb9486cc970b8363ead410d"
       ],
       "strategy": "claude_elus",
-      "reason": "Doutrina upstream reorganizada e pin NOWEB convergente; preservar os dez guias ELUS e tornar explícito que integração não autoriza deploy."
+      "reason": "Doutrina upstream reorganizada e pin NOWEB convergente; preservar os dez guias ELUS e tornar explícito que integração não autoriza deploy.",
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
     },
     {
       "path": "docs/SETUP.md",
@@ -32,7 +42,12 @@
         "81a2b31868ed7c9903775a5fc91d4b426263ebf1"
       ],
       "strategy": "upstream",
-      "reason": "Única alteração ELUS era atualizar pin WAHA, já incorporado com auto-web e precisão sobre prova anterior; preservar demais informações novas."
+      "reason": "Única alteração ELUS era atualizar pin WAHA, já incorporado com auto-web e precisão sobre prova anterior; preservar demais informações novas.",
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
     },
     {
       "path": "tests/unit/waha-engine-config.test.ts",
@@ -42,7 +57,12 @@
         "b3f50806730c217943d88e905fb89c57b68bcf90"
       ],
       "strategy": "upstream",
-      "reason": "As asserções ELUS e upstream são idênticas; só comentário upstream mais preciso. Não remove teste."
+      "reason": "As asserções ELUS e upstream são idênticas; só comentário upstream mais preciso. Não remove teste.",
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
     },
     {
       "path": "lib/ai/par-provedor-modelo.ts",
@@ -58,6 +78,11 @@
           "const AGREGADORES: ReadonlySet<string> = new Set([\"openrouter\", \"requesty\", \"aimlapi\", \"custom\"]);",
           "const AGREGADORES: ReadonlySet<string> = new Set([\"openrouter\", \"requesty\", \"aimlapi\", \"custom\", \"chutes\"]);"
         ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
       ]
     },
     {
@@ -74,6 +99,11 @@
           "const ROTEADORES = new Set([\"openrouter\", \"requesty\", \"aimlapi\", \"custom\"]);",
           "const ROTEADORES = new Set([\"openrouter\", \"requesty\", \"aimlapi\", \"custom\", \"chutes\"]);"
         ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
       ]
     },
     {
@@ -84,7 +114,12 @@
         "07e6b81c09aca753e20f018c658ffd10188a7d81"
       ],
       "strategy": "upstream",
-      "reason": "Upstream incorporou escopo main, contagem única ELUS e espera de revelação."
+      "reason": "Upstream incorporou escopo main, contagem única ELUS e espera de revelação.",
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
     },
     {
       "path": "app/(public)/login/page.tsx",
@@ -108,6 +143,11 @@
           "    </div>\n  );\n}\n",
           "      </div>\n    </ElusLoginExperience>\n  );\n}\n"
         ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
       ]
     },
     {
@@ -132,6 +172,11 @@
           "aria-label={t(\"Filtrar por tag\")}",
           "aria-label={nomeDoFiltroDeTag}"
         ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
       ]
     },
     {
@@ -148,6 +193,11 @@
           "\n};\n\n/**\n * Traduz, ou devolve o próprio texto.",
           "\n  // ELUS360 v1.102.0 — traduções dos painéis de IA e da página pública.\n  \"IA ELUS360 gerenciada\": { es: \"IA ELUS360 gestionada\" },\n  \"Privacidade\": { es: \"Privacidad\" },\n  \"Acessar minha conta\": { es: \"Acceder a mi cuenta\" },\n  \"O CRM que\": { es: \"El CRM que\" },\n  \"trabalha por você.\": { es: \"trabaja por ti.\" },\n  \"Entrar na plataforma\": { es: \"Entrar a la plataforma\" },\n  \"Atendimento centralizado\": { es: \"Atención centralizada\" },\n  \"Conversas e histórico em um só lugar.\": { es: \"Conversaciones e historial en un solo lugar.\" },\n  \"Atendimento e qualificação com transferência para pessoas.\": { es: \"Atención y calificación con transferencia a personas.\" },\n  \"Acompanhe oportunidades e clientes.\": { es: \"Haz seguimiento de oportunidades y clientes.\" },\n  \"Agenda integrada\": { es: \"Agenda integrada\" },\n  \"Organize compromissos da operação.\": { es: \"Organiza las citas de la operación.\" },\n  \"Acesso ao Elus\": { es: \"Acceso a Elus\" },\n  \"Integrações com o Google\": { es: \"Integraciones con Google\" },\n  \"Informações legais\": { es: \"Información legal\" },\n  \"Não foi possível consultar as permissões.\": { es: \"No se pudieron consultar los permisos.\" },\n  \"Falha de conexão ao consultar permissões.\": { es: \"Error de conexión al consultar los permisos.\" },\n  \"Não foi possível atualizar as permissões.\": { es: \"No se pudieron actualizar los permisos.\" },\n  \"Permissões salvas para esta empresa.\": { es: \"Permisos guardados para esta empresa.\" },\n  \"Falha de conexão ao salvar.\": { es: \"Error de conexión al guardar.\" },\n  \"Autonomia técnica de IA\": { es: \"Autonomía técnica de IA\" },\n  \"A plataforma gerencia a IA por padrão. Libere apenas as escolhas técnicas que esta empresa pode modificar. Desligar uma permissão não exclui chaves ou versões já publicadas.\": { es: \"La plataforma gestiona la IA de forma predeterminada. Habilita únicamente las opciones técnicas que esta empresa puede modificar. Desactivar un permiso no elimina claves ni versiones ya publicadas.\" },\n  \"Carregando permissões…\": { es: \"Cargando permisos…\" },\n  \"Falha ao consultar a IA da empresa.\": { es: \"Error al consultar la IA de la empresa.\" },\n  \"Falha de conexão.\": { es: \"Error de conexión.\" },\n  \"Padrão salvo. Agentes publicados e configurações próprias foram preservados.\": { es: \"Configuración predeterminada guardada. Se conservaron los agentes publicados y las configuraciones propias.\" },\n  \"IA fornecida pela plataforma\": { es: \"IA proporcionada por la plataforma\" },\n  \"Defina provedor, modelo e credencial padrão desta empresa. Agentes já publicados não serão alterados.\": { es: \"Define el proveedor, modelo y credencial predeterminados de esta empresa. Los agentes ya publicados no se modificarán.\" },\n  \"Organização selecionada:\": { es: \"Organización seleccionada:\" },\n  \"Consultando configuração…\": { es: \"Consultando configuración…\" },\n  \"Provedor padrão\": { es: \"Proveedor predeterminado\" },\n  \"Escolha o provedor\": { es: \"Elige el proveedor\" },\n  \"Escolha o modelo\": { es: \"Elige el modelo\" },\n  \"Identificador exato do modelo\": { es: \"Identificador exacto del modelo\" },\n  \"Credencial da organização\": { es: \"Credencial de la organización\" },\n  \"Escolha a credencial\": { es: \"Elige la credencial\" },\n  \"Chave da instalação (se disponível)\": { es: \"Clave de la instalación (si está disponible)\" },\n  \"Nenhuma credencial personalizada validada para esta empresa. Cadastre-a no fluxo de credenciais autorizado antes de ativar.\": { es: \"No hay ninguna credencial personalizada validada para esta empresa. Regístrala mediante el flujo autorizado de credenciales antes de activar.\" },\n  \"agentes publicados\": { es: \"agentes publicados\" },\n  \"configurações próprias preservadas\": { es: \"configuraciones propias conservadas\" },\n  \"Ativar padrão\": { es: \"Activar configuración predeterminada\" },\n  \"Empresa inválida.\": { es: \"Empresa no válida.\" },\n  // ELUS360: textos próprios da IA gerenciada e catálogo Chutes.ai.\n  \"A IA ELUS360 desta empresa precisa ser configurada pelo administrador da plataforma.\": { es: \"La IA ELUS360 de esta empresa debe ser configurada por el administrador de la plataforma.\" },\n  \"A IA ELUS360 desta empresa precisa ser validada pelo administrador da plataforma.\": { es: \"La IA ELUS360 de esta empresa debe ser validada por el administrador de la plataforma.\" },\n  \"Inteligência artificial ELUS360\": { es: \"Inteligencia artificial ELUS360\" },\n  \"Configurada e gerenciada pela plataforma.\": { es: \"Configurada y gestionada por la plataforma.\" },\n  \"IA incluída pela instalação ELUS 360 ou credencial própria da empresa, com catálogo OpenAI-compatível de modelos.\": { es: \"IA incluida en la instalación ELUS 360 o credencial propia de la empresa, con un catálogo de modelos compatible con OpenAI.\" },\n};\n\n/**\n * Traduz, ou devolve o próprio texto."
         ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
       ]
     },
     {
@@ -180,6 +230,11 @@
           "  // Cria agent kind='mcp_agent' + v1 draft. Compensa rollback se versão falhar.\n  const { data: agentRow, error: agentErr } = await admin\n    .from(\"ai_agents\")\n    .insert({\n      organization_id: activeOrg.orgId,\n      name: parsed.data.name,\n      description: parsed.data.description ?? null,\n      model: parsed.data.version.model,\n      system_prompt: parsed.data.version.system_prompt,\n      kind: \"mcp_agent\",\n      priority: parsed.data.priority,\n      is_active: false,\n      is_default: false,\n      created_by: authUser.id,\n    })\n    .select(\"id\")\n    .single();\n\n  if (agentErr || !agentRow) {\n    // Nome repetido na organização (#3952): o índice `ai_agents_name_unique` é\n    // `(organization_id, name)`. A tela marca o campo de nome com a frase, então\n    // a Action devolve o CÓDIGO e não a mensagem: quem traduz é o cliente, que\n    // sabe o idioma de quem está logado (`useT`), e o toast genérico não é o\n    // lugar de um erro que mora num campo.\n    if (ehNomeDeAgenteRepetido(agentErr)) {\n      return { ok: false, error: CODIGO_NOME_DE_AGENTE_EM_USO };\n    }\n    return { ok: false, error: \"internal_error\", message: agentErr?.message };\n  }\n\n  const v = parsed.data.version;\n  const { error: versionErr } = await admin.from(\"ai_agent_versions\").insert({\n    organization_id: activeOrg.orgId,\n    agent_id: agentRow.id,\n    version_number: 1,\n    system_prompt: v.system_prompt,\n    provider: v.provider,\n    model: v.model,\n    credential_id: v.credential_id,\n    tool_ids: v.tool_ids,\n    trigger_config: v.trigger_config ?? undefined,\n    channel_session_id: v.channel_session_id,\n    max_steps: v.max_steps,\n    token_budget: v.token_budget,\n    cost_budget_cents: v.cost_budget_cents,\n    history_message_window: v.history_message_window,\n    history_token_window: v.history_token_window,\n    handoff_keywords: v.handoff_keywords,\n    handoff_tool_enabled: v.handoff_tool_enabled,\n    handoff_legal_enabled: v.handoff_legal_enabled,\n    image_vision_enabled: v.image_vision_enabled,\n    proposal_ai_draft_enabled: v.proposal_ai_draft_enabled,\n    cases_enabled: v.cases_enabled,\n    split_messages: v.split_messages,\n    split_max_chars: v.split_max_chars,\n    inbound_debounce_ms: v.inbound_debounce_ms ?? null,\n    reply_min_interval_ms: v.reply_min_interval_ms ?? null,\n    followup: v.followup,\n    voz_enabled: v.voz_enabled,\n    voz_quando: v.voz_quando,\n    // O corpo ACEITAVA estes cinco e o INSERT os descartava: criar o assistente\n    // pela tela com papel Operador, escopo de funil ou material marcado produzia\n    // uma versão com tudo no default do banco — desligado e vazio.\n    operator_enabled: v.operator_enabled,\n    operator_model: v.operator_model,\n    operator_tool_ids: v.operator_tool_ids,\n    pipeline_ids: v.pipeline_ids,\n    knowledge_source_ids: v.knowledge_source_ids,\n    skill_names: v.skill_names,\n    status: \"draft\",\n    created_by: authUser.id,\n  });\n\n  if (versionErr) {\n    // Compensação — archiva o agent recém criado para evitar lixo.\n    await admin\n      .from(\"ai_agents\")\n      .update({ archived_at: new Date().toISOString() })\n      .eq(\"id\", agentRow.id)\n      .eq(\"organization_id\", activeOrg.orgId);\n    return { ok: false, error: \"internal_error\", message: versionErr.message };\n  }\n\n",
           "  // A autorização técnica é reavaliada no banco sob lock.\n  // Uma recusa de MFA do Superadmin mantém seu código próprio: não vira false.\n  let platformBypass = false;\n  if (podeGerenciarIaDaPlataforma(authUser)) {\n    const autorizado = await escritaDeAdminOuRecusa();\n    if (!autorizado.ok) return { ok: false, error: autorizado.error };\n    platformBypass = true;\n  }\n\n  // O mesmo RPC protegido da API REST cria agente e versão atomicamente.\n  const { mcpAgentDraftRecords } = await import(\"@/lib/ai/agents/create-draft\");\n  const records = mcpAgentDraftRecords(\n    { orgId: activeOrg.orgId, userId: authUser.id }, parsed.data,\n  );\n  const { data: created, error: createError } = await admin.rpc(\n    \"fn_elus_ai_agent_create_guarded\",\n    {\n      p_org: activeOrg.orgId,\n      // A RPC 9901 proíbe organization_id/agent_id/version_number/status no\n      // payload: ela própria deriva essas colunas sob lock da organização.\n      // Espalhar records.agent/version inteiros enviaria metadados internos e\n      // provocaria 42501 antes da criação (sem qualquer linha persistida).\n      p_agent: {\n        id: records.agent.id,\n        name: records.agent.name,\n        description: records.agent.description,\n        model: records.agent.model,\n        system_prompt: records.agent.system_prompt,\n        kind: \"mcp_agent\",\n        priority: records.agent.priority,\n        is_active: false,\n        is_default: false,\n        created_by: authUser.id,\n      },\n      p_version: {\n        ...parsed.data.version,\n        id: records.version.id,\n        created_by: authUser.id,\n      },\n      p_platform_bypass: platformBypass,\n    },\n  );\n  if (ehNomeDeAgenteRepetido(createError)) return { ok: false, error: CODIGO_NOME_DE_AGENTE_EM_USO };\n  if (createError || !created || typeof created !== \"object\" || Array.isArray(created)) {\n    return { ok: false, error: \"internal_error\" };\n  }\n  if (\"error\" in created) {\n    return { ok: false, error:\n      created.error === \"forbidden_platform_ai\" ? \"forbidden_platform_ai\" : \"configuracao_ia_indisponivel\",\n    };\n  }\n  const agentRow = created.agent;\n  if (!agentRow || typeof agentRow !== \"object\" || !(\"id\" in agentRow)) {\n    return { ok: false, error: \"internal_error\" };\n  }\n\n"
         ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
       ]
     },
     {
@@ -190,7 +245,12 @@
         "7868db88f5aea9f5b37c49d5b957d2031b2b7601"
       ],
       "strategy": "upstream",
-      "reason": "Pin WAHA e variáveis NOWEB ELUS já incorporados; preserva eventos de chamadas e persistência de mídia upstream."
+      "reason": "Pin WAHA e variáveis NOWEB ELUS já incorporados; preserva eventos de chamadas e persistência de mídia upstream.",
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
     },
     {
       "path": "docker-compose.yml",
@@ -200,7 +260,12 @@
         "e36c246ac25a3a1d5aa26ea149ad52c36ce21bf5"
       ],
       "strategy": "upstream",
-      "reason": "Variáveis NOWEB ELUS já incorporadas; mantém autenticação SHA512 e novos eventos/mídia."
+      "reason": "Variáveis NOWEB ELUS já incorporadas; mantém autenticação SHA512 e novos eventos/mídia.",
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
     },
     {
       "path": "docker-compose.prod.yml",
@@ -236,6 +301,11 @@
           "  # nunca build-only (doutrina de packaging, invariante 1). `build:` fica ao\n  # lado só como escape.",
           "  # nunca build-only. ELUS360 exige imagem publicada, sem fallback local."
         ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
       ]
     },
     {
@@ -264,6 +334,11 @@
           "supabase/migrations/20261106170000_9903_elus_agent_version_columns.sql",
           "7d6af15a5306912fe3b1fe595ff277a56a7afbb6"
         ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
       ]
     },
     {
@@ -296,6 +371,11 @@
           "run: bash .agents/skills/deskcomm-operacao/scripts/conferir-mapa.sh --ci",
           "run: bash .agents/skills/elus360-operacao/scripts/conferir-mapa.sh --ci"
         ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
       ]
     },
     {
@@ -320,6 +400,11 @@
           "      - if: matrix.parte == 8\n        name: Semear funil de nascimento",
           "      # ELUS360: somente no ambiente isolado do E2E; guarda de superadmin.\n      - if: matrix.parte != 4\n        name: Preparar identidade de superadmin descartável\n        run: pnpm exec tsx scripts/seed-e2e-system-update.ts\n\n      - if: matrix.parte == 8\n        name: Semear funil de nascimento"
         ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
       ]
     },
     {
@@ -348,6 +433,11 @@
           "const VERSION_COLUMNS =\n  \"id, organization_id, agent_id, version_number, system_prompt, provider, model, credential_id, tool_ids, trigger_config, channel_session_id, max_steps, token_budget, cost_budget_cents, history_message_window, history_token_window, handoff_keywords, handoff_tool_enabled, handoff_legal_enabled, proposal_ai_draft_enabled, cases_enabled, split_messages, split_max_chars, followup, voz_enabled, voz_quando, operator_enabled, operator_model, operator_tool_ids, status, published_at, superseded_at, created_at, created_by,pipeline_ids,knowledge_source_ids,skill_names,image_vision_enabled,provisioning_origin,inbound_debounce_ms,reply_min_interval_ms\";\n\n",
           ""
         ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
       ]
     },
     {
@@ -420,6 +510,11 @@
           "            {/* Provider + credential + model */}\n            <Card className=\"space-y-3 p-4\">\n              <h3 className=\"text-sm font-medium\">{t(\"A inteligência que ele usa\")}</h3>\n              <div className=\"space-y-1\">\n                <Label htmlFor=\"provider\">{t(\"Empresa de inteligência artificial\")}</Label>\n                <Select\n                  value={form.provider}\n                  onValueChange={(v) => changeProvider(v as Provider)}\n                  disabled={disabled}\n                >\n                  <SelectTrigger id=\"provider\">\n                    <SelectValue />\n                  </SelectTrigger>\n                  <SelectContent>\n                    {/*\n                    Derivado de PROVEDORES, nunca escrito à mão: esta lista tinha\n                    três itens fixos enquanto o sistema executava quatro, e a\n                    OpenRouter — a opção [1] do instalador — não aparecia. Um\n                    agente publicado nela abria com o campo em BRANCO, porque\n                    nenhum item casava com o valor, e o primeiro save silencioso\n                    trocava o provedor do dono por outro.\n                  */}\n                    {/*\n                    Só o que a instalação oferece — mais o provedor já gravado,\n                    para o campo não abrir em branco (o mesmo defeito acima); a\n                    gravação é que recusa um desligado.\n                  */}\n                    {PROVEDORES.filter(\n                      (p) =>\n                        (props.provedoresOferecidos ?? SEM_A_ASSINATURA).includes(p.id) ||\n                        p.id === form.provider,\n                    ).map((p) => (\n                      <SelectItem key={p.id} value={p.id}>\n                        {p.rotulo}\n                      </SelectItem>\n                    ))}\n                  </SelectContent>\n                </Select>\n              </div>\n\n              <ModelPicker\n                provider={form.provider}\n                value={form.model}\n                onChange={(modelId) => patch({ model: modelId })}\n                disabled={disabled}\n                id=\"model\"\n              />\n              {validation.model ? (\n                <p className=\"text-xs text-destructive\">{validation.model}</p>\n              ) : null}\n\n              <CredentialPicker\n                provider={form.provider}\n                credentials={props.credentials}\n                value={form.credential_id}\n                onChange={(id) => patch({ credential_id: id })}\n                disabled={disabled}\n                id=\"credential_id\"\n                instalacaoTemChave={(props.provedoresDaInstalacao ?? []).includes(form.provider)}\n              />\n              {validation.credential_id ? (\n                <p className=\"text-xs text-destructive\">{validation.credential_id}</p>\n              ) : null}\n              {cred && credSt && credSt !== \"validated\" ? (\n                <p className=\"text-xs text-amber-600 dark:text-amber-400\">\n                  {t(\"Credencial selecionada está com status\")} {t(STATUS_LABEL[credSt])}\n                  {t(\". Publish bloqueado até validar.\")}\n                </p>\n              ) : null}\n            </Card>\n\n",
           "            {/* Controles concedidos pelo Superadmin; segurança real permanece no backend. */}\n            {podeVerConfiguracaoTecnica ? <Card className=\"space-y-3 p-4\">\n              <h3 className=\"text-sm font-medium\">{t(\"A inteligência que ele usa\")}</h3>\n              {autonomia.provider ? <div className=\"space-y-1\">\n                <Label htmlFor=\"provider\">{t(\"Empresa de inteligência artificial\")}</Label>\n                <Select\n                  value={form.provider}\n                  onValueChange={(v) => changeProvider(v as Provider)}\n                  disabled={disabled}\n                >\n                  <SelectTrigger id=\"provider\">\n                    <SelectValue />\n                  </SelectTrigger>\n                  <SelectContent>\n                    {/*\n                      Derivado de PROVEDORES, nunca escrito à mão: esta lista tinha\n                      três itens fixos enquanto o sistema executava quatro, e a\n                      OpenRouter — a opção [1] do instalador — não aparecia. Um\n                      agente publicado nela abria com o campo em BRANCO, porque\n                      nenhum item casava com o valor, e o primeiro save silencioso\n                      trocava o provedor do dono por outro.\n                    */}\n                    {/*\n                      Só o que a instalação oferece — mais o provedor já gravado,\n                      para o campo não abrir em branco (o mesmo defeito acima); a\n                      gravação é que recusa um desligado.\n                    */}\n                    {PROVEDORES.filter(\n                      (p) =>\n                        (props.provedoresOferecidos ?? SEM_A_ASSINATURA).includes(p.id) ||\n                        p.id === form.provider,\n                    ).map((p) => (\n                      <SelectItem key={p.id} value={p.id}>\n                        {p.rotulo}\n                      </SelectItem>\n                    ))}\n                  </SelectContent>\n                </Select>\n              </div> : null}\n\n              {autonomia.model ? <ModelPicker\n                provider={form.provider}\n                value={form.model}\n                onChange={(modelId) => patch({ model: modelId })}\n                disabled={disabled}\n                id=\"model\"\n              /> : null}\n              {autonomia.model && validation.model ? (\n                <p className=\"text-xs text-destructive\">{validation.model}</p>\n              ) : null}\n\n              {autonomia.credentials ? <CredentialPicker\n                provider={form.provider}\n                credentials={props.credentials}\n                value={form.credential_id}\n                onChange={(id) => patch({ credential_id: id })}\n                disabled={disabled}\n                id=\"credential_id\"\n                instalacaoTemChave={(props.provedoresDaInstalacao ?? []).includes(form.provider)}\n              /> : null}\n              {autonomia.credentials && validation.credential_id ? (\n                <p className=\"text-xs text-destructive\">{validation.credential_id}</p>\n              ) : null}\n              {autonomia.credentials && cred && credSt && credSt !== \"validated\" ? (\n                <p className=\"text-xs text-amber-600 dark:text-amber-400\">\n                  {t(\"Credencial selecionada está com status\")} {t(STATUS_LABEL[credSt])}\n                  {t(\". Publish bloqueado até validar.\")}\n                </p>\n              ) : null}\n            </Card> : <Card className=\"p-4\" data-testid=\"elus-ia-gerenciada\">\n              <h3 className=\"text-sm font-medium\">{t(\"Inteligência artificial ELUS360\")}</h3>\n              <p className=\"text-xs text-muted-foreground\">{t(\"Configurada e gerenciada pela plataforma.\")}</p>\n            </Card>}\n\n"
         ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
       ]
     },
     {
@@ -448,6 +543,11 @@
           "<VersionHistory agentId={props.agent.id} versions={props.versions} readOnly={props.readOnly} />",
           "<VersionHistory agentId={props.agent.id} versions={props.versions} readOnly={props.readOnly} mostrarProvedor={props.autonomiaTecnica?.provider === true} mostrarModelo={props.autonomiaTecnica?.model === true} />"
         ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
       ]
     },
     {
@@ -458,7 +558,12 @@
         "ee757c4deaee4fd0d0d3401e65fa3435c9d33f5d"
       ],
       "strategy": "upstream",
-      "reason": "Upstream incorpora proteção equivalente contra atualização de estado após desmontagem."
+      "reason": "Upstream incorpora proteção equivalente contra atualização de estado após desmontagem.",
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
     },
     {
       "path": "lib/ai/runtime/agent.ts",
@@ -482,6 +587,11 @@
           "    // AI/ML API: o mesmo transporte contido do registry",
           "    case \"chutes\":\n      return createOpenAI({ apiKey, baseURL: CHUTES_ENDPOINT, fetch: fetchDoProvedor(CHUTES_ENDPOINT) }).chat(modelId);\n    // AI/ML API: o mesmo transporte contido do registry"
         ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
       ]
     },
     {
@@ -514,6 +624,11 @@
           "O `update.sh` **confere o espaço livre antes de qualquer escrita** e recusa a atualização\nquando a conta não fecha — nada é parado, nada é baixado, a versão atual segue no ar, e o\n`agent.sh` lê o código de saída como \"esta atualização nunca começou\". O mínimo é o maior\nentre:\n\n- `DESKCOMM_ESPACO_MINIMO_MB` (piso, padrão **1024** — só decide quando não há como medir as imagens);\n- o tamanho das imagens em uso **mais** o do último backup, com 20% de folga.\n\nA mensagem da recusa traz os dois números e o que libera espaço sem apagar dado. Três\najustes no `.env` mudam o comportamento:\n\n| Variável | Padrão | Para quê |\n|---|---|---|\n| `DESKCOMM_ESPACO_MINIMO_MB` | `1024` | piso, em MB, quando o tamanho das imagens não pode ser medido |\n| `BACKUP_KEEP` | `14` | quantos backups **por tipo** (db, waha, storage) a retenção guarda |\n| `DESKCOMM_PODA_IMAGENS` | `1` | `0` desliga a poda ao fim da atualização |\n\nDepois de uma atualização **saudável**, o `update.sh` roda uma poda conservadora:\n`docker image prune -f` com `--filter dangling=true --filter until=168h` (só camadas sem\ntag com mais de 7 dias) e, uma a uma, as versões antigas das imagens **deste** produto —\nnunca a versão atual, nunca a da volta (`.deskcomm-env-antes-do-update`), nunca uma imagem\nque um contêiner usa, nunca canal móvel (`stable`) e nunca imagem de terceiros. Falha da\npoda é aviso: a atualização já está concluída.\n\n",
           "O DeskcommCRM v1.137.0 inclui pré-voo de espaço em disco e retenção de backups. No ELUS360, a atualização continua condicionada à prova da release, das imagens e da capacidade de rollback. A poda automática de imagens não está homologada para este fork; preserve as imagens e digests necessários à volta.\n\n"
         ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
       ]
     },
     {
@@ -530,6 +645,11 @@
           "# Uma instalação antiga não muda a regra de arquitetura",
           "for arch in aarch64 arm64; do\n  imagem_waha=\"$(cd \"$TMP\" && env FAKE_ARCH=\"$arch\" PATH=\"$TMP/bin:$PATH\" \\\n    bash -c '. \"$1\"; imagem_waha_padrao_para_host' _ \"$COMMON\")\"\n  if [ \"$imagem_waha\" != 'devlikeapro/waha:noweb-arm-2026.10.1' ]; then\n    printf '✗ ARM64 (%s) escolheu WAHA inesperado: %s\\n' \"$arch\" \"$imagem_waha\"; fail=1\n  else\n    printf '✓ ARM64 (%s) escolhe WAHA NOWEB ARM64 pinado\\n' \"$arch\"\n  fi\ndone\n\nimagem_waha=\"$(cd \"$TMP\" && env FAKE_ARCH=x86_64 PATH=\"$TMP/bin:$PATH\" \\\n  bash -c '. \"$1\"; imagem_waha_padrao_para_host' _ \"$COMMON\")\"\nif [ \"$imagem_waha\" != 'devlikeapro/waha:latest-2026.10.1' ]; then\n  printf '✗ x86_64 escolheu WAHA inesperado: %s\\n' \"$imagem_waha\"; fail=1\nelse\n  printf '✓ x86_64 mantém o WAHA NOWEB pinado atual\\n'\nfi\n# Uma instalação antiga não muda a regra de arquitetura"
         ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
       ]
     },
     {
@@ -546,6 +666,11 @@
           "grep -Fq \"OCI $IMG_NS/elus360:1.102.0 linux/arm64\" \"$TMP/probes\" || { echo '✗ OCI ARM64 não sondado'; exit 1; }",
           "grep -Fq \"OCI $IMG_NS/elus360:1.102.0 linux/arm64\" \"$TMP/probes\" || { echo '✗ OCI ARM64 não sondado'; exit 1; }\ngrep -Fq 'OCI devlikeapro/waha:noweb-arm-2026.10.1 linux/arm64' \"$TMP/probes\"\ntest \"$WAHA_IMAGE\" = devlikeapro/waha:latest-2026.7.2\nWAHA_IMAGE=devlikeapro/waha:noweb-arm-2026.7.2\n: > \"$TMP/probes\"\nok 'pin ARM64 antigo do kit migra só na sonda ARM64' preflight_plataforma_atualizacao v1.102.0 linux/arm64\ngrep -Fq 'OCI devlikeapro/waha:noweb-arm-2026.10.1 linux/arm64' \"$TMP/probes\"\n! grep -Fq '2026.7.2' \"$TMP/probes\" || { echo '✗ a sonda ARM64 mediu o pin antigo'; exit 1; }\ntest \"$WAHA_IMAGE\" = devlikeapro/waha:noweb-arm-2026.7.2"
         ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
       ]
     },
     {
@@ -556,7 +681,12 @@
         "0d7ff4301c8e671c568ebda55004680d5d4cf0fd"
       ],
       "strategy": "ours",
-      "reason": "Testes ELUS comprovam quatro imagens e plataforma nativa; não reincorporar expectativa upstream de build automático em RISC-V. Casos WAHA novos preservados na suíte de preflight."
+      "reason": "Testes ELUS comprovam quatro imagens e plataforma nativa; não reincorporar expectativa upstream de build automático em RISC-V. Casos WAHA novos preservados na suíte de preflight.",
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
     },
     {
       "path": "hostgator-setup-kit/_common.sh",
@@ -676,6 +806,11 @@
           "  local waha_efetivo=\"${WAHA_IMAGE:-$waha_atual}\"",
           "  reexportar_pull_policies \"$envfile\"\n  local waha_efetivo=\"${WAHA_IMAGE:-$waha_atual}\""
         ]
+      ],
+      "modes": [
+        "100755",
+        "100644",
+        "100755"
       ]
     },
     {
@@ -732,6 +867,11 @@
           "# `dc pull` falha se alguma das três imagens ainda não existir no registro\n# (quatro com o profile `telefonia`, que liga o voice-agent) — o\n# que acontece numa instalação atualizando para a primeira versão publicada\n# depois desta mudança, ou se um run de publicação quebrou. Worker, scheduler e\n# voz têm `build:` ao lado do `image:`, e o Compose os constrói sozinho em\n# QUALQUER falha de pull (medido — não só na de arquitetura): pior que puxar,\n# melhor que não atualizar. O `app` fica SEM `build:` de propósito (#1060): se a\n# imagem dele não veio, o `up -d` logo abaixo FALHA e quem decide é o portão\n# `build_local_permitido` — construir aqui ou recusar, conforme o registro\n# responde ou não.\n# Uma falha depois do DDL não autoriza build no host: o trap recupera\n# o checkpoint de imagens anterior sem fingir reversão do schema.\nif ! build_local_pedido && ! dc pull; then\n  c_red \"ELUS_DISTRIBUTION_NO_GO: pull incompleto; build automático proibido.\"\n  exit 1\nfi\n",
           "# As imagens já foram baixadas com o CRM no ar; não há fallback automático.\n"
         ]
+      ],
+      "modes": [
+        "100755",
+        "100755",
+        "100755"
       ]
     },
     {
@@ -768,6 +908,11 @@
           "if [ -f \"$DIAG3\" ] && grep -qiE",
           "PULL_LINHA=\"$(grep -nE ' pull( |$)' \"$DOCKER_LOG\" | head -1 | cut -d: -f1)\"\nSTOP_LINHA=\"$(grep -nE ' stop( |$)' \"$DOCKER_LOG\" | head -1 | cut -d: -f1)\"\nif [ -n \"$PULL_LINHA\" ] && [ -n \"$STOP_LINHA\" ] && [ \"$PULL_LINHA\" -lt \"$STOP_LINHA\" ]; then\n  ok \"download da release antecedeu a parada do CRM\"\nelse\n  nao \"ordem download/parada\" \"pull antes de stop\" \"pull=$PULL_LINHA stop=$STOP_LINHA\"\nfi\nif [ -f \"$DIAG3\" ] && grep -qiE"
         ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
       ]
     },
     {
@@ -824,6 +969,11 @@
           "  echo \"vigia-da-volta: os sete pontos da vigília estão de acordo.\"\n",
           "  echo \"vigia-da-volta: os dez pontos da vigília estão de acordo.\"\n"
         ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
       ]
     }
   ],

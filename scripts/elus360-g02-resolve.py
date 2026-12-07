@@ -147,8 +147,11 @@ def main():
         stages = before.get(path, {})
         if set(stages) != {1, 2, 3} or [stages[i][1] for i in (1, 2, 3)] != x["stages"]:
             raise ValueError("stage pin mismatch: " + path)
-        if len({stages[i][0] for i in (1, 2, 3)}) != 1 or stages[3][0] != "100644":
+        expected_modes = x["modes"]
+        if [stages[i][0] for i in (1, 2, 3)] != expected_modes or any(mode not in ("100644", "100755") for mode in expected_modes):
             raise ValueError("unexpected file mode: " + path)
+        # Preserve the reviewed fork mode; _common.sh is sourced, update.sh executable.
+        selected_mode = expected_modes[1]
         if x["strategy"] == "baseline_forward":
             if path != "supabase/baseline.sql":
                 raise ValueError("baseline strategy out of scope")
@@ -158,7 +161,7 @@ def main():
             result = resolve(x["strategy"], ours, upstream, x.get("edits")).encode("utf-8")
         if re.search(rb"^(<<<<<<< |=======\r?$|>>>>>>> )", result, re.M):
             raise ValueError("conflict markers remain: " + path)
-        prepared.append((x, result))
+        prepared.append((x, selected_mode, result))
     upstream_prepared = []
     extra = c.get("upstream_edits", [])
     if len(extra) != len(UPSTREAM_PATHS) or {x["path"] for x in extra} != UPSTREAM_PATHS:
@@ -209,7 +212,7 @@ def main():
     # Validate the entire reviewed batch before mutating even the disposable index.
     report = []
     root = Path(oid("rev-parse", "--show-toplevel"))
-    for x, result in prepared:
+    for x, selected_mode, result in prepared:
         path = root / x["path"]
         if path.is_symlink() or not path.is_file():
             raise ValueError("unsafe worktree path")
@@ -218,7 +221,10 @@ def main():
         blob = oid("rev-parse", ":" + x["path"])
         if blob != oid("hash-object", "--", x["path"]):
             raise ValueError("staged blob mismatch")
-        report.append({**x, "resolved_blob": blob})
+        git("update-index", "--chmod=" + ("+x" if selected_mode == "100755" else "-x"), "--", x["path"])
+        if oid("ls-files", "-s", "--", x["path"]) != selected_mode + " " + blob + " 0\t" + x["path"]:
+            raise ValueError("staged mode mismatch: " + x["path"])
+        report.append({**x, "resolved_blob": blob, "resolved_mode": selected_mode})
     adapted = []
     for x, result in upstream_prepared:
         path = root / x["path"]
