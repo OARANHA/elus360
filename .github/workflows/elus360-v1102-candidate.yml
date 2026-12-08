@@ -192,7 +192,9 @@ jobs:
   db-clean:
     name: PostgreSQL disposable baseline, RLS and idempotency
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    # Duas execucoes cortadas aos 35 min no run 48125415869, durante invariantes.
+    # Mesmo teto da matriz invariants-majors (ci.yml); cobertura integral preservada.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
