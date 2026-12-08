@@ -134,6 +134,13 @@ case "${1:-}" in
     [ "${2:-}" = "--tags" ] && [ "${3:-}" = "--quiet" ] && [ "${4:-}" = origin ] || exit 93
     "$REAL_GIT" rev-parse --verify refs/tags/v1.102.0 >/dev/null || exit 94 ;;
   checkout)
+    # O updater já fez enter_project: a marca fica na raiz da instalação.
+    # Provar a ordem NO MOMENTO do checkout, não só a existência posterior.
+    if [ ! -f "$(dirname "$PWD")/marca-backup" ]; then
+      printf 'checkout antes do backup: %s\n' "$PWD" >> "$GIT_CHECKOUT_LOG"
+      printf 'mock git: checkout antes do backup\n' >&2
+      exit 97
+    fi
     printf '%s\n' "$*" >> "$GIT_CHECKOUT_LOG"
     printf 'mock git: interrompido após backup; não alterar código/banco\n' >&2
     exit 98 ;;
@@ -279,14 +286,31 @@ check "e procurado NO KIT" \
 check "o kit anunciou o backup feito" grep -q "✓ backup feito" "$OUT3"
 
 # O checkout falso termina DEPOIS do backup, antes de alterar código ou banco.
-# RC=1 é esperado desse corte controlado; RC=3 indica preflight incompleto.
-for c in "$RC1" "$RC2" "$RC3"; do
-  check "simulação chegou ao checkout após backup (RC=1, não RC=3)" test "$c" -eq 1
+# O contrato integrado usa refuse (RC=3) também para checkout recusado:
+# o agente não deve tentar rollback/reiniciar serviços que não foram alterados.
+# RC=3 sozinho não prova que chegamos ao checkout (preflight também recusa).
+for caso in 1 2 3; do
+  case "$caso" in
+    1) c="$RC1"; out="$OUT1" ;;
+    2) c="$RC2"; out="$OUT2" ;;
+    3) c="$RC3"; out="$OUT3" ;;
+  esac
+  check "layout $caso: checkout recusado com RC=3 (sem rollback indevido)" test "$c" -eq 3
+  check "layout $caso: chegou ao corte controlado após backup" \
+    grep -Fq "mock git: interrompido após backup; não alterar código/banco" "$out"
+  check "layout $caso: motivo específico da recusa chegou à saída" \
+    grep -Fq "Não consegui trocar para a versão v1.102.0" "$out"
 done
+check "nenhum checkout antecedeu o backup" nao_contem "checkout antes do backup" "$GIT_CHECKOUT_LOG"
 check "checkout apenas depois do backup nos três layouts" \
   bash -c '[ "$(grep -c "^checkout " "$1")" -eq 3 ]' _ "$GIT_CHECKOUT_LOG"
 check "nenhum serviço foi parado" \
   bash -c '! grep -E "^(stop |compose .* stop )" "$1"' _ "$DOCKER_LOG"
+check "nenhum baseline foi aplicado" nao_contem '/b\.sql' "$DOCKER_LOG"
+for raiz in "$R1" "$R2" "$R3"; do
+  check "checkout local permaneceu no topo anterior" \
+    test "$("$REAL_GIT" -C "$raiz/deskcommcrm" log -1 --format=%s)" = "topo da main"
+done
 
 # Duas regressões negativas: não burlar os gates oficiais para alcançar o backup.
 rm -f "$R3/marca-backup"
