@@ -348,7 +348,7 @@ armar_marca() {  # armar_marca <segundos atrás> <versão de origem>
 }
 rodar_agente() {  # rodar_agente <modo de saúde: ok|down|proxy>
   printf '%s\n' "${1:-ok}" > "$DUB/saude"
-  ( cd "$AG" && env -i PATH="$WORK/bin:$PATH" HOME="$WORK" \
+  ( cd "$AG" && env -i PATH="$WORK/bin:$PATH" HOME="$WORK" REAL_GIT="$REAL_GIT" \
       CHAMADAS_LOG="$CHAMADAS_LOG" POSTS_LOG="$POSTS_LOG" DUB="$DUB" \
       DOCKER_LOG="$DOCKER_LOG" FAKE_CRONTAB="$FAKE_CRONTAB" \
       bash hostgator-setup-kit/agent.sh ) > "$WORK/agente-saida.txt" 2>&1

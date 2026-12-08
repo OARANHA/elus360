@@ -91,7 +91,7 @@ function bancoFake(erroForcado?: ErroDoBanco) {
   return {
     porChave,
     insercoes,
-    // O handler agora faz criação transacional pelo RPC, nunca INSERT direto.
+    // Criação de agente com versão usa RPC; voz tem cadastro desativado sem versão.
     rpc: async (name: string, args: {
       p_org: string;
       p_agent: Record<string, unknown>;
@@ -123,6 +123,40 @@ function bancoFake(erroForcado?: ErroDoBanco) {
       };
     },
     from: (tabela: string) => {
+      if (tabela === "ai_agents") {
+        // Única escrita direta admitida aqui: cadastro de voz desativado,
+        // sem escolha técnica nem criação de versão. O tenant vem da sessão.
+        return {
+          insert: (payload: Record<string, unknown>) => {
+            expect(payload).toMatchObject({ channel: "voice", kind: "rag_bot", is_active: false, is_default: false });
+            expect([ORG, ORG_VIZINHA]).toContain(payload.organization_id);
+            for (const key of ["provider", "model", "credential_id", "operator_model", "version", "published_version_id"]) {
+              expect(payload).not.toHaveProperty(key);
+            }
+            insercoes.push({ tabela, payload });
+            return {
+              select: () => ({
+                single: async () => {
+                  if (erroForcado) return { data: null, error: erroForcado };
+                  const chave = `${payload.organization_id}|${payload.name}`;
+                  if (porChave.has(chave)) return {
+                    data: null,
+                    error: {
+                      code: "23505",
+                      message: 'duplicate key value violates unique constraint "ai_agents_name_unique"',
+                      details: `Key (organization_id, name)=(${chave}) already exists.`,
+                      hint: null,
+                    },
+                  };
+                  const id = `agente-${++seq}`;
+                  porChave.set(chave, id);
+                  return { data: { ...payload, id }, error: null };
+                },
+              }),
+            };
+          },
+        };
+      }
       if (tabela !== "organizations") throw new Error("Escrita/leitura direta inesperada: " + tabela);
       const cadeia = {
         select: () => cadeia,
@@ -318,6 +352,11 @@ describe("POST /api/v1/ai/agents — criação por canal", () => {
     { ...voz, channel: "outro" },
     { ...CORPO, channel: "voice" },
     { ...voz, organization_id: ORG_VIZINHA },
+    { ...voz, is_active: true },
+    { ...voz, provider: "chutes" },
+    { ...voz, model: "custom-model" },
+    { ...voz, credential_id: ORG },
+    { ...voz, operator_model: "custom-model" },
   ])("recusa payload incompatível antes de gravar (%j)", async (corpo) => {
     const banco = bancoFake();
     deps.admin.mockReturnValue(banco);

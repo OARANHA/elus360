@@ -392,7 +392,7 @@ const saveDraftShape = {
     .min(1)
     .max(5)
     .describe("One or more assistants. The same edit is applied to each, each in its OWN draft."),
-  novo_prompt: z.string().min(10).max(PROMPT_MAX).optional().describe("The WHOLE new instructions text. Excludes substituicoes/anexar_ao_final."),
+  novo_prompt: z.string().min(10).max(PROMPT_MAX).optional().describe("Full instructions; excludes substituicoes/anexar_ao_final."),
   substituicoes: z.array(substituicaoShape).min(1).max(20).optional().describe("Targeted find/replace edits, applied in order."),
   anexar_ao_final: z.string().min(1).max(5000).optional().describe("Text appended at the end of the instructions."),
   configuracoes: z

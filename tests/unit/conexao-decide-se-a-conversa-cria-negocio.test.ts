@@ -284,16 +284,23 @@ describe("#4670 · o que NÃO podia mudar", () => {
     const migration = readFileSync(join(process.cwd(), "supabase", "migrations", arquivo), "utf8");
     expect(migration).toMatch(declaracao);
 
-    // O espelho só pode ficar FORA da janela do invariante `lgpd-alcanca-fichas-fundidas`
-    // (entre a cascata da 9243 e a VARREDURA anon): aquele trecho é comparado por
-    // igualdade contra a migration da 9243.
+    // O invariante da 9243 compara funções e bloco de dados separadamente.
+    // A varredura de ACL foi movida ao fim do baseline ELUS; não delimita
+    // mais nenhum dos dois blocos. Use os limites efetivos do invariante.
     const baseline = readFileSync(join(process.cwd(), "supabase", "baseline.sql"), "utf8");
     expect(baseline).toMatch(declaracao);
-    const janelaInicio = baseline.indexOf("-- ---- anonimizar alcança as fichas fundidas: a cascata (migration 9243)");
-    const janelaFim = baseline.indexOf("-- ---- VARREDURA anon:");
+    const inicioFuncoes = baseline.indexOf("-- ---- anonimizar alcança as fichas fundidas: a cascata (migration 9243)");
+    const fimFuncoes = baseline.indexOf("-- ---- Criador provisório sai na entrega", inicioFuncoes);
+    const inicioDados = baseline.indexOf("do $fichas_absorvidas$");
+    const fimDados = baseline.indexOf("$fichas_absorvidas$;", inicioDados + "do $fichas_absorvidas$".length);
+    expect(inicioFuncoes, "início das funções 9243").toBeGreaterThan(-1);
+    expect(fimFuncoes, "fim das funções 9243").toBeGreaterThan(inicioFuncoes);
+    expect(inicioDados, "início do bloco de dados 9243").toBeGreaterThan(-1);
+    expect(fimDados, "fim do bloco de dados 9243").toBeGreaterThan(inicioDados);
     const posicao = baseline.indexOf("add column if not exists conversa_nova_cria_negocio");
     expect(posicao, "o espelho tem de estar no baseline").toBeGreaterThan(-1);
-    expect(posicao < janelaInicio || posicao > janelaFim, "espelho FORA da janela do invariante").toBe(true);
+    expect(posicao < inicioFuncoes || posicao >= fimFuncoes, "espelho FORA das funções 9243").toBe(true);
+    expect(posicao < inicioDados || posicao > fimDados, "espelho FORA do bloco de dados 9243").toBe(true);
   });
 
   it("a criação à mão não conhece a chave: `crm_create_lead` e o botão da tela seguem iguais", () => {
