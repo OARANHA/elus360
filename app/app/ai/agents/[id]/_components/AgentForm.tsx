@@ -912,7 +912,8 @@ export function AgentForm(props: Props) {
   // ---------------------------------------------------------------------
   // Validação (espelha versionCreateSchema, no client; server revalida).
   // ---------------------------------------------------------------------
-  const validation = React.useMemo(() => {
+  // Validação pura derivada do formulário; deixe o React Compiler memoizar.
+  const validation = (() => {
     const errors: Record<string, string> = {};
     // As mensagens abaixo aparecem embaixo do campo ANTES de a pessoa tentar
     // salvar, então são escritas como INSTRUÇÃO ("dê um nome") e não como
@@ -976,7 +977,7 @@ export function AgentForm(props: Props) {
       }
     }
     return errors;
-  }, [form, t, autonomia.model, autonomia.credentials, autonomia.provider, props.provedoresDaInstalacao]);
+  })();
 
   const isValid = Object.keys(validation).length === 0;
 
