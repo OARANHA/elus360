@@ -19,8 +19,8 @@
 #   (c) trava LIVRE → toma o cadeado, segue, e o cadeado está livre de novo na
 #       saída — inclusive quando a execução sai pelo caminho de erro/trap.
 #
-# Nada aqui toca a máquina de quem roda: `docker` e `crontab` são dublês, o
-# repositório é descartável e o `flock` é o de verdade (é ele que está sob
+# Nada aqui toca a máquina de quem roda: `docker`, `crontab` e `curl` são dublês,
+# o Git usa um remoto local descartável e o `flock` é o de verdade (é ele que está sob
 # prova). O update é cortado no backup de propósito: o que se mede é a ordem
 # cadeado → backup → código → banco, não o banco em si.
 set -uo pipefail
@@ -31,6 +31,8 @@ export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t.t GIT_COMMITTER_NAME=t GIT_COMMITT
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 KIT="$REPO_ROOT/hostgator-setup-kit"
+NS="$(sed -n 's/^IMG_NS="\(.*\)"$/\1/p' "$KIT/_common.sh" | head -1)"
+[ -n "$NS" ] || { echo "fixture: IMG_NS ausente"; exit 1; }
 WORK="$(mktemp -d)"
 HOLDER=""
 trap '[ -n "$HOLDER" ] && kill "$HOLDER" 2>/dev/null; rm -rf "$WORK"' EXIT
@@ -50,6 +52,8 @@ cat > "$WORK/bin/docker" <<'STUB'
 printf '%s\n' "$*" >> "$DOCKER_LOG"
 case " $* " in
   *" buildx version "*)     printf 'github.com/docker/buildx v0.0.0\n' ;;
+  *" imagetools inspect --raw "*) printf '{"schemaVersion":2,"config":{"digest":"sha256:aaa"}}\n' ;;
+  *" imagetools inspect --format "*) printf 'linux/amd64\n' ;;
   *" imagetools inspect "*) printf 'Digest: sha256:aaa\n' ;;
   *" image inspect "*)      printf 'x@sha256:aaa\n' ;;
 esac
@@ -61,6 +65,22 @@ cat > "$WORK/bin/crontab" <<'STUB'
 [ "${1:-}" = "-" ] && { cat > "$FAKE_CRONTAB"; exit 0; }
 exit 0
 STUB
+# A procedência e o preflight OCI do ELUS360 continuam reais; só a API
+# externa é simulada. Qualquer URL inesperada falha, sem acesso à rede.
+cat > "$WORK/bin/curl" <<'STUB'
+#!/usr/bin/env bash
+url=""
+for a in "$@"; do case "$a" in https://*) url="$a" ;; esac; done
+case "$url" in
+  https://api.github.com/repos/OARANHA/elus360/releases/tags/v1.1.0)
+    printf '{\n "tag_name":"v1.1.0",\n "draft":false,\n "prerelease":false,\n "published_at":"2026-01-01T00:00:00Z"\n}\n' ;;
+  https://api.github.com/repos/OARANHA/elus360/compare/main...v1.1.0)
+    printf '{\n "status":"identical"\n}\n' ;;
+  https://ghcr.io/token\?scope=*) printf '{"token":"fixture-only"}\n' ;;
+  https://ghcr.io/v2/*/manifests/*) printf '200' ;;
+  *) exit 90 ;;
+esac
+STUB
 # `uname -m` responde x86_64: o `_common.sh` recusa todo `update.sh` que não roda
 # em amd64 antes de qualquer trabalho, e aqui quem está sob prova é o cadeado.
 REAL_UNAME="$(command -v uname)"
@@ -69,7 +89,9 @@ cat > "$WORK/bin/uname" <<STUB
 [ "\$*" = "-m" ] && { printf 'x86_64\n'; exit 0; }
 exec "$REAL_UNAME" "\$@"
 STUB
-chmod +x "$WORK/bin/docker" "$WORK/bin/crontab" "$WORK/bin/uname"
+chmod +x "$WORK/bin/docker" "$WORK/bin/crontab" "$WORK/bin/uname" "$WORK/bin/curl"
+# Mesmo que o redirecionamento Git falhe, nenhum transporte externo é permitido.
+export GIT_ALLOW_PROTOCOL=file
 export DOCKER_LOG="$WORK/docker.log" FAKE_CRONTAB="$WORK/crontab.txt"
 export PATH="$WORK/bin:$PATH"
 
@@ -93,22 +115,34 @@ printf 'services:\n  app:\n    image: \${APP_IMAGE:-x}\n' > "$PROJ/docker-compos
 printf 'services:\n  app:\n    pull_policy: never\n    build:\n      context: .\n' > "$PROJ/docker-compose.build.yml"
 printf 'select 1;\n' > "$PROJ/supabase/baseline.sql"
 cat > "$PROJ/.env" <<ENV
-APP_IMAGE=ghcr.io/exemplo/deskcommcrm:0.9.0
+APP_IMAGE=${NS}/elus360:0.9.0
+WORKER_IMAGE=${NS}/elus360-worker:0.9.0
+SCHEDULER_IMAGE=${NS}/elus360-scheduler:0.9.0
+VOICE_AGENT_IMAGE=${NS}/elus360-voice-agent:0.9.0
+COMPOSE_PROJECT_NAME=deskcommcrm
 SUPABASE_DB_URL=postgresql://x/y
 NEXT_PUBLIC_APP_URL=https://crm.exemplo.com.br
 INTERNAL_SECRET=segredo
 NUVEMSHOP_OAUTH_ENCRYPTION_KEY=chave
 ENV
 chmod 600 "$PROJ/.env"
-printf '.env*\n' > "$PROJ/.gitignore"
+printf '.env*\n.update.lock\n.deskcomm-update-diagnostico.log\n' > "$PROJ/.gitignore"
 
 cd "$PROJ" || exit 1
-git init --quiet
-git add -A
-git commit --quiet -m "v0.9.0"
-git tag v0.9.0
-echo nova > nova.txt; git add -A; git commit --quiet -m "v1.1.0"; git tag v1.1.0
-git checkout --quiet v0.9.0
+git init --quiet -b main || exit 1
+git add -A && git commit --quiet -m "v0.9.0" && git tag v0.9.0 || exit 1
+echo nova > nova.txt
+git add -A && git commit --quiet -m "v1.1.0" && git tag v1.1.0 || exit 1
+# A URL que o produto valida é a oficial; apenas o transporte Git deste
+# repositório temporário é reescrito para um espelho local com refs reais.
+ORIGIN=https://github.com/OARANHA/elus360.git
+git clone --bare --quiet "$PROJ" "$WORK/origin.git" || exit 1
+git remote add origin "$ORIGIN" || exit 1
+git config --local url."file://$WORK/origin.git".insteadOf "$ORIGIN" || exit 1
+[ "$(git config --get remote.origin.url)" = "$ORIGIN" ] || exit 1
+[ "$(git ls-remote --tags --refs "$ORIGIN" refs/tags/v1.1.0 | awk '{print $1}')" = "$(git rev-parse refs/tags/v1.1.0)" ] || exit 1
+git fetch --tags --quiet origin || exit 1
+git checkout --quiet v0.9.0 || exit 1
 
 LOCK="$PROJ/.update.lock"
 DIAG="$PROJ/.deskcomm-update-diagnostico.log"
@@ -123,6 +157,11 @@ recomecar() {  # zera os rastros entre os casos
 }
 msg_trava() { grep -qi "atualização em andamento pelo painel" "$OUT"; }
 msg_backup() { grep -q "backup preventivo falhou" "$OUT"; }
+# O gate de ownership antecede a trava no ELUS360. Aceitar SOMENTE a
+# consulta read-only exata de labels; qualquer outra chamada Docker falha.
+so_consultou_dono() {
+  [ ! -s "$DOCKER_LOG" ] || ! grep -Fxv 'ps -a --filter label=com.docker.compose.project=deskcommcrm --format {{.Label "com.docker.compose.project.working_dir"}}' "$DOCKER_LOG"
+}
 
 # Segura o cadeado num processo de VERDADE (não no mesmo shell do teste: o
 # cadeado é por descritor de arquivo, e o teste também precisa de um fd livre).
@@ -164,13 +203,17 @@ STUB
 # ── (a) Trava ocupada: sai sem backup e sem banco, e diz por quê ─────────────
 echo "── (a) trava ocupada por outro processo (o painel atualizando)"
 recomecar
+cp .env "$WORK/env-antes" || exit 1
 segurar_trava
 executar bash hostgator-setup-kit/update.sh --to v1.1.0
 soltar_trava
 check "sai com rc 0 (não é erro: outra atualização está fazendo o trabalho)" test "$RC" -eq 0
 check "diz que já há uma atualização em andamento pelo painel" msg_trava
 check "não rodou o backup" test ! -f "$BACKUP_LOG"
-check "não chamou o docker nenhuma vez (nada de banco, nada de contêiner)" test ! -s "$DOCKER_LOG"
+check "Docker no máximo consultou ownership (nada de banco, pull ou contêiner)" so_consultou_dono
+check "não instalou cron" test ! -e "$FAKE_CRONTAB"
+check "não alterou .env" cmp -s .env "$WORK/env-antes"
+check "não trocou o checkout" test "$(git describe --tags --exact-match HEAD)" = v0.9.0
 check "não deixou diagnóstico pela metade" test ! -e "$DIAG"
 
 # ── (b) Trava herdada (agent.sh): segue e não trava contra o pai ─────────────
@@ -201,9 +244,12 @@ executar bash hostgator-setup-kit/update.sh --to v1.1.0
 soltar_trava
 check "recusa de novo (o cadeado não vazou entre as execuções)" msg_trava
 check "sem backup nesta segunda recusa" test ! -f "$BACKUP_LOG"
+check "segunda recusa também não toca Docker além de ownership" so_consultou_dono
 
 if [ "$FAILS" -ne 0 ]; then
   printf '\n%d prova(s) falharam\n' "$FAILS"
+  printf 'Última saída do updater (fixture):\n'
+  tail -n 30 "$OUT"
   exit 1
 fi
 printf '\n✓ todas as provas passaram\n'
