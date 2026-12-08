@@ -12,6 +12,9 @@ import re
 import subprocess
 from pathlib import Path
 
+TARGET_CONFIG = Path("config/elus360-upgrade-target.json")
+RENAME_CONFIG = Path("config/elus360-upgrade-migration-renames.json")
+
 OFFICIAL_TAG = 'v1.108.0'
 OFFICIAL_SHA = '0b60c5abaace17922ae645399a6a6183a5f5c357'
 BASELINE = Path('supabase/baseline.sql')
@@ -71,9 +74,109 @@ def verify_security(sql: bytes):
         fail('ACL sweep must be the final executable block')
 
 
+def migration_tree(commit: str) -> dict[str, str]:
+    tree = {}
+    for entry in git('ls-tree', '-r', '-z', commit, '--', 'supabase/migrations/').split(b'\0'):
+        if not entry:
+            continue
+        meta, path = entry.decode().split('\t', 1)
+        mode, kind, blob = meta.split()
+        if mode != '100644' or kind != 'blob' or path in tree:
+            fail('unexpected migration tree entry: ' + path)
+        tree[path] = blob
+    return tree
+
+
+def verify_materialized_target():
+    """Verify the actual integrated HEAD, not the historical clean-base report."""
+    target = json.loads(TARGET_CONFIG.read_text())
+    tag, actual = target['release'], target['expected_sha']
+    base, ancestor = target['base_head'], target['expected_merge_base']
+    if target['schema_version'] != 1 or not re.fullmatch(r'v\d+\.\d+\.\d+', tag):
+        fail('invalid upgrade target')
+    if not all(re.fullmatch(r'[0-9a-f]{40}', sha) for sha in (actual, base, ancestor)):
+        fail('invalid upgrade pins')
+    ref = 'refs/tags/' + tag
+    advertised = dict(line.split('\t')[::-1] for line in git(
+        'ls-remote', '--tags', 'https://github.com/melgarafael/DeskcommCRM.git',
+        ref, ref + '^{}').decode().splitlines())
+    if advertised.get(ref + '^{}', advertised.get(ref)) != actual:
+        fail('published upstream tag differs from target SHA')
+    for commit in (actual, base):
+        git('merge-base', '--is-ancestor', commit, 'HEAD')
+    if git('merge-base', base, actual).decode().strip() != ancestor:
+        fail('materialized ancestry differs from target')
+    manifest = json.loads(Path('config/elus360-g02-resolutions.json').read_text())
+    if (manifest['base_head'], manifest['target_sha'], manifest['merge_base']) != (base, actual, ancestor):
+        fail('resolution manifest pins do not match target')
+    entries = [e for e in manifest['resolutions'] if e['path'] == str(BASELINE)]
+    if len(entries) != 1 or entries[0]['strategy'] != 'baseline_forward':
+        fail('baseline resolution not uniquely identified')
+    pins = entries[0]['migrations']
+    if [p for p, _ in pins] != MIGRATIONS:
+        fail('unexpected ELUS migration chain')
+    official = git('show', f'{actual}:{BASELINE}')
+    if git('rev-parse', f'{actual}:{BASELINE}').decode().strip() != entries[0]['stages'][2]:
+        fail('official baseline blob differs from resolution pin')
+    official_tree, base_tree, current_tree = (migration_tree(c) for c in (actual, base, 'HEAD'))
+    expected = dict(official_tree)
+    custom = []
+    for path, blob in pins:
+        if path in expected or base_tree.get(path) != blob or current_tree.get(path) != blob:
+            fail('ELUS migration not byte-exact to the base: ' + path)
+        expected[path] = blob
+        custom.append(Path(path).read_bytes())
+    # A collision with an already distributed ELUS timestamp is resolved ONLY
+    # by renaming a new upstream file, preserving its SQL blob and sequence.
+    mapping = json.loads(RENAME_CONFIG.read_text())
+    if mapping['schema_version'] != 1 or mapping['target_sha'] != actual:
+        fail('migration rename manifest target mismatch')
+    canonical = re.compile(r'supabase/migrations/(\d{14})_(\d{4}_.+\.sql)')
+    renamed = {}
+    for item in mapping['renames']:
+        old, new, blob = item['from'], item['to'], item['blob']
+        a, b = canonical.fullmatch(old), canonical.fullmatch(new)
+        if (not a or not b or a[2] != b[2] or a[1] == b[1] or old in renamed or
+            old in base_tree or new in expected or official_tree.get(old) != blob or
+            not any(Path(p).name.startswith(a[1] + '_') for p, _ in pins)):
+            fail('unjustified upstream migration rename: ' + old)
+        expected[new] = expected.pop(old)
+        renamed[old] = new
+    order = [renamed.get(p, p) for p in sorted(official_tree)]
+    if order != sorted(order):
+        fail('upstream migration order changed')
+    if current_tree != expected:
+        fail('migration tree differs from official source + pinned ELUS chain + declared renames')
+    timestamps = []
+    numbers = []
+    for path in current_tree:
+        match = canonical.fullmatch(path)
+        if match:
+            timestamps.append(match[1])
+            numbers.append(match[2][:4])
+        elif path not in official_tree:
+            fail('unrecognized custom migration name: ' + path)
+    if len(timestamps) != len(set(timestamps)) or len(numbers) != len(set(numbers)):
+        fail('duplicate migration timestamp or number')
+    committed = BASELINE.read_bytes()
+    if committed != reconcile(official, custom):
+        fail('baseline differs from pinned upstream + byte-exact ELUS migrations + final ACL sweep')
+    verify_security(committed)
+    print(json.dumps({
+        'stage': 'ELUS_UPGRADE_SQL_SOURCE_PARITY_PASSED_NOT_APPLIED',
+        'official_commit': actual, 'release': tag, 'head': git('rev-parse', 'HEAD').decode().strip(),
+        'baseline_bytes': len(committed), 'baseline_sha256': hashlib.sha256(committed).hexdigest(),
+        'official_migrations': len(official_tree), 'elus_migrations': len(pins),
+        'renamed_migrations': len(renamed), 'final_acl_sweep': True,
+    }, indent=2))
+
+
 def main():
     if git('status', '--porcelain').strip():
         fail('checkout dirty; cannot attest source')
+    if TARGET_CONFIG.is_file():
+        verify_materialized_target()
+        return
     # Source the published official tag; reject a re-tag or unexpected SHA.
     git('fetch', '--no-tags', '--depth=1', 'https://github.com/melgarafael/DeskcommCRM.git',
         f'+refs/tags/{OFFICIAL_TAG}:refs/elus-v1108-official')

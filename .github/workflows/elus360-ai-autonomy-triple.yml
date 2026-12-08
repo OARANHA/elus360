@@ -15,6 +15,8 @@ on:
       - "lib/ai/credenciais/**"
       - "app/api/v1/ai/**"
       - "app/app/ai/agents/[id]/_actions.ts"
+      - "lib/ai/agents/edicao.ts"
+      - "lib/mcp/tools/agentes.ts"
       - "app/api/v1/admin/tenants/**/ai-permissions/**"
       - "tests/unit/elus360-*.test.ts"
       - "tests/unit/versao-do-agente-referencias-da-org.test.ts"

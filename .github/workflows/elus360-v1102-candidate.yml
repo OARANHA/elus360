@@ -34,10 +34,22 @@ jobs:
           python3 - <<'PY'
           import json
           from pathlib import Path
-          report = json.loads(Path("docs/elus360/upgrade-v1102-candidate.json").read_text())
-          assert report["target_commit"] == "4b5815721710c9b1e99078322593838fda1ee740"
-          assert not report["unresolved"], report["unresolved"]
-          print("manifest_unresolved=0 source_sha=" + report["target_commit"])
+          target = Path("config/elus360-upgrade-target.json")
+          if target.is_file():
+              # A etapa anterior já comprovou tag oficial, ancestralidade, paridade SQL e migrations.
+              config = json.loads(target.read_text())
+              report = json.loads(Path("config/elus360-g02-resolutions.json").read_text())
+              assert report["target_sha"] == config["expected_sha"]
+              assert report["base_head"] == config["base_head"]
+              assert report["merge_base"] == config["expected_merge_base"]
+              paths = [entry["path"] for entry in report["resolutions"]]
+              assert len(paths) == 30 and len(set(paths)) == len(paths)
+              print("materialized_resolution_manifest source_sha=" + report["target_sha"])
+          else:
+              report = json.loads(Path("docs/elus360/upgrade-v1102-candidate.json").read_text())
+              assert report["target_commit"] == "4b5815721710c9b1e99078322593838fda1ee740"
+              assert not report["unresolved"], report["unresolved"]
+              print("manifest_unresolved=0 source_sha=" + report["target_commit"])
           PY
       - name: Confirm validation never changed the working tree
         run: test -z "$(git status --porcelain)"

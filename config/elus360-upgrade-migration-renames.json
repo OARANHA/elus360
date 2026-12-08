@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "target_sha": "09c81836aa343507c7018544730660bd82515a6e",
+  "renames": [
+    {
+      "from": "supabase/migrations/20261106140000_9222_materiais_da_empresa.sql",
+      "to": "supabase/migrations/20261106135959_9222_materiais_da_empresa.sql",
+      "blob": "01c3a5a78635f9e8b7d78a672f497848d4f2143b",
+      "reason": "Preservar timestamp histórico ELUS 9901; manter ordem upstream e SQL byte-exato."
+    }
+  ]
+}
