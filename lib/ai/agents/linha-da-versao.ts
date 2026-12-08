@@ -74,7 +74,7 @@ export function linhaDoRascunhoClonado(src: LinhaDaVersao): Record<string, unkno
     operator_enabled: src.operator_enabled,
     operator_model: src.operator_model,
     operator_tool_ids: src.operator_tool_ids,
-    pipeline_ids: src.pipeline_ids,
+    pipeline_ids: src.pipeline_ids ?? [],
     knowledge_source_ids: src.knowledge_source_ids ?? [],
     skill_names: src.skill_names ?? null,
     split_messages: src.split_messages,

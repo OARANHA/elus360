@@ -54,6 +54,7 @@ const MEDIDO: readonly LinhaMedida[] = [
   { id: "openai-assinatura", pais: "US", sede: "US", paisDeclarado: null, fonte: null },
   { id: "google", pais: "US", sede: "US", paisDeclarado: null, fonte: null },
   { id: "openrouter", pais: "US", sede: "US", paisDeclarado: null, fonte: null },
+  { id: "chutes", pais: "US", sede: "US", paisDeclarado: null, fonte: null },
   {
     id: "deepseek",
     pais: "CN",
@@ -74,13 +75,14 @@ const MEDIDO: readonly LinhaMedida[] = [
 /** O catálogo inteiro, como a cláusula 9 o lê: conversa + decisão + serviço. */
 const CATALOGO = [...PROVEDORES, ...PROVEDORES_DE_DECISAO, ...PROVEDORES_DE_SERVICO];
 
-/** Os seis que a cláusula tratava como declarantes sem que tivessem declarado. */
+/** Provedores com sede registrada e sem país único de processamento declarado. */
 const COM_SEDE_NO_CATALOGO = [
   "anthropic",
   "openai",
   "openai-assinatura",
   "google",
   "openrouter",
+  "chutes",
   "typesafe",
 ] as const;
 
@@ -99,7 +101,7 @@ describe("catálogo — sede e declaração são campos diferentes (#4588)", () 
     expect(tabela).toEqual(MEDIDO);
   });
 
-  it("nenhum dos seis provedores da sede tem país declarado no catálogo", () => {
+  it("nenhum dos sete provedores da sede tem país declarado no catálogo", () => {
     for (const id of COM_SEDE_NO_CATALOGO) {
       const p = CATALOGO.find((provedor) => provedor.id === id);
       expect(p, `${id} sumiu do catálogo`).toBeDefined();
@@ -190,9 +192,9 @@ describe("cláusula 9 — quem declarou aparece com fonte e data", () => {
 
     expect(texto.match(/declaração do provedor/g)).toHaveLength(1);
     expect(texto).toContain("DeepSeek (China — declaração do provedor, consultada em 12/11/2026)");
-    // As seis sedes aparecem como sede, e a frase do defeito não volta em
+    // As sete sedes aparecem como sede, e a frase do defeito não volta em
     // nenhuma forma.
-    expect(texto.match(/sede nos Estados Unidos/g)).toHaveLength(6);
+    expect(texto.match(/sede nos Estados Unidos/g)).toHaveLength(7);
     expect(texto).not.toContain("conforme a declaração de cada provedor");
   });
 

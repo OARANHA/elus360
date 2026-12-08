@@ -362,8 +362,8 @@ export async function reverterParaVersao(
 
   const escopo = await validarEscopoDaVersao(admin, orgId, {
     provider: src.provider, credential_id: src.credential_id,
-    channel_session_id: src.channel_session_id, pipeline_ids: src.pipeline_ids,
-    knowledge_source_ids: src.knowledge_source_ids, skill_names: src.skill_names,
+    channel_session_id: src.channel_session_id, pipeline_ids: src.pipeline_ids ?? [],
+    knowledge_source_ids: src.knowledge_source_ids ?? [], skill_names: src.skill_names,
   });
   if (!escopo.ok) {
     return { ok: false, error: codigoDoEscopo(escopo), message: mensagemDoEscopo(escopo) };
