@@ -219,19 +219,6 @@ subir_para_ler_o_par() {
 # Fica junto do par VAPID, ANTES das saídas de "nada a atualizar": aquelas saem
 # do script sem passar pelo `up -d`, e a conversão precisa ter acontecido.
 migrar_consentimento_de_telemetria .env
-subir_para_ler_o_par() {
-  [ -n "$PAR_VAPID_CRIADO" ] || return 0
-  PAR_VAPID_CRIADO=""
-  # `never`: recriar para ler o .env, nunca trocar de imagem. Com tag de canal
-  # (`always`) o compose baixaria o topo do canal antes de recriar — app novo sem
-  # o baseline, logo antes de uma recusa que diz que nada mudou.
-  if ( export APP_PULL_POLICY=never WORKER_PULL_POLICY=never; dc up -d --no-deps app worker ) >/dev/null 2>&1; then
-    PAR_LIGADO_AGORA=1
-    c_grn "$(t "✓ app e worker reiniciados para ligar os avisos com o app fechado")"
-  else
-    c_ylw "$(t "⚠ Criei as chaves dos avisos com o app fechado, mas não consegui reiniciar o app e o worker. Os avisos ligam quando eles reiniciarem, o que acontece sozinho na próxima atualização.")"
-  fi
-}
 
 # ── 1. Tem atualização mesmo? ────────────────────────────────────────────────
 step "Procurando atualizações"
