@@ -165,6 +165,11 @@ STUB
 cat > "$TMP/bin/curl" <<'STUB'
 #!/usr/bin/env bash
 case "$*" in
+  *api.github.com/repos/OARANHA/elus360/releases/tags/v1.122.0*)
+    printf '{\n "tag_name":"v1.122.0",\n "draft":false,\n "prerelease":false,\n "published_at":"2026-11-07T00:00:00Z"\n}\n' ;;
+  *api.github.com/repos/OARANHA/elus360/compare/main...v1.122.0*)
+    printf '{\n "status":"identical"\n}\n' ;;
+  *api.github.com/*) exit 90 ;;
   *ghcr.io/token*) printf '%s' '{"token":"teste"}' ;;
   *ghcr.io/v2/*)   printf 200 ;;
   */api/v1/health*) printf '{"data":{}}' ;;
@@ -173,6 +178,7 @@ esac
 STUB
 chmod +x "$TMP/bin/docker" "$TMP/bin/crontab" "$TMP/bin/curl"
 export PATH="$TMP/bin:$PATH"
+export GIT_ALLOW_PROTOCOL=file
 unset DOCKER_LOG FAKE_STORE FAKE_CRONTAB 2>/dev/null || true
 
 # ── Fixture ──────────────────────────────────────────────────────────────────
@@ -194,13 +200,13 @@ montar_fixture() {
   # baseline" seria verdade por vacuidade.
   printf 'select 1;\n' > "$proj/supabase/baseline.sql"
   cat > "$proj/.env" <<ENV
-APP_IMAGE=$ns/deskcommcrm:$atual
+APP_IMAGE=$ns/elus360:$atual
 APP_PULL_POLICY=$policy
-WORKER_IMAGE=$ns/deskcomm-worker:$atual
+WORKER_IMAGE=$ns/elus360-worker:$atual
 WORKER_PULL_POLICY=$policy
-SCHEDULER_IMAGE=$ns/deskcomm-scheduler:$atual
+SCHEDULER_IMAGE=$ns/elus360-scheduler:$atual
 SCHEDULER_PULL_POLICY=$policy
-VOICE_AGENT_IMAGE=$ns/deskcomm-voice-agent:$atual
+VOICE_AGENT_IMAGE=$ns/elus360-voice-agent:$atual
 VOICE_AGENT_PULL_POLICY=$policy
 SUPABASE_DB_URL=postgresql://x/y
 NEXT_PUBLIC_APP_URL=https://crm.exemplo.com.br
@@ -213,16 +219,23 @@ ENV
   printf '.env\n' > "$proj/.gitignore"
   (
     cd "$proj" || exit 1
-    git init --quiet
-    git add -A
-    git commit --quiet -m "$atual"
-    git tag "v$atual"
-    printf 'topo\n' > topo.txt
-    git add -A
-    git commit --quiet -m "topo"
-    git tag "v$alvo"
-    git checkout --quiet "v$atual"
-  ) >/dev/null 2>&1
+    git init --quiet || exit 1
+    git add -A || exit 1
+    git commit --quiet -m "$atual" || exit 1
+    git tag "v$atual" || exit 1
+    if [ "$atual" != "$alvo" ]; then
+      printf 'topo\n' > topo.txt
+      git add topo.txt || exit 1
+      git commit --quiet -m "topo" || exit 1
+      git tag "v$alvo" || exit 1
+    fi
+    # Reutiliza o espelho local já comprovado pela fixture da trava.
+    origin=https://github.com/OARANHA/elus360.git
+    git clone --bare --quiet "$proj" "$raiz/origin.git" || exit 1
+    git remote add origin "$origin" || exit 1
+    git config --local url."file://$raiz/origin.git".insteadOf "$origin" || exit 1
+    git checkout --quiet "v$atual" || exit 1
+  ) || { echo 'FATAL: não consegui preparar o Git descartável' >&2; exit 1; }
 }
 
 # rodar_kit <proj> <saida> <log do docker> <comando do kit> [args...]
@@ -256,11 +269,11 @@ caso_a1() {  # caso_a1 <kit> <raiz> → as provas são contadas nos contadores g
   # A política do pull é a do download antecipado (#5580), e não a do `.env`:
   # o que se mede é que ela NÃO é o `never` herdado.
   afirmar "A1 · o app foi BAIXADO na versão alvo (policy diferente de never)" \
-    grep -qE 'pull  app +[^ ]*deskcommcrm:1\.122\.0 +policy=(missing|always) +→ BAIXADA' "$log"
+    grep -qE 'pull  app +[^ ]*elus360:1\.122\.0 +policy=(missing|always) +→ BAIXADA' "$log"
   negar "A1 · o app NÃO foi pulado (Skipped)" \
     grep -qE 'pull  app .*→ SKIPPED' "$log"
   afirmar "A1 · o .env ficou coerente com o que foi puxado (APP_IMAGE=1.122.0)" \
-    grep -qxE "APP_IMAGE=[^=]*deskcommcrm:1\.122\.0" "$proj/.env"
+    grep -qxE "APP_IMAGE=[^=]*elus360:1\.122\.0" "$proj/.env"
   afirmar "A1 · o .env ficou coerente com o pull (APP_PULL_POLICY=missing)" \
     grep -qx "APP_PULL_POLICY=missing" "$proj/.env"
   afirmar "A1 · worker e scheduler também vieram (o sandbox mede o todo)" \
@@ -297,7 +310,7 @@ caso_a2() {
   afirmar "A2 · o never do operador continua no .env" \
     grep -qx "APP_PULL_POLICY=never" "$proj/.env"
   afirmar "A2 · e a imagem do operador não foi trocada" \
-    grep -qxE "APP_IMAGE=[^=]*deskcommcrm:1\.122\.0" "$proj/.env"
+    grep -qxE "APP_IMAGE=[^=]*elus360:1\.122\.0" "$proj/.env"
 
   [ "$PROVAS" -gt "$inicio" ] && [ "$FALHAS" -eq "$inicio_falhas" ]
 }
@@ -342,7 +355,11 @@ if [ "$SABOTAGEM" != "0" ]; then
   if ( caso_a1 "$TMP/kit-sem-always" "$TMP/s1a1" ); then
     nao "A4 · A1 caiu sem o always" "A1 passou — a cerca de A1 não mede o conserto"
   else
-    ok "A4 · A1 caiu sem o always (o teste mede o conserto)"
+    if grep -qE 'pull  app .*policy=never +→ SKIPPED' "$TMP/s1a1/docker.log"; then
+      ok "A4 · A1 caiu com o app efetivamente pulado sem o always"
+    else
+      nao "A4 · A1 caiu pelo motivo correto" "não comprovou o SKIPPED por never"
+    fi
   fi
   if ( caso_a2 "$TMP/kit-sem-always" "$TMP/s1a2" ); then
     ok "A4 · A2 continua passando sem o always (a sabotagem não virou 'sempre puxa')"

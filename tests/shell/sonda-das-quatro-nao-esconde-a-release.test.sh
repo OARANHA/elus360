@@ -34,22 +34,33 @@ check() {  # check <descrição> <comando...>
 mkdir -p "$WORK/bin"
 cat > "$WORK/bin/docker" <<'SHIM'
 #!/usr/bin/env bash
-ref="${!#}"   # o alvo é sempre o último argumento
-for r in $EXISTEM; do
-  [ "$r" = "$ref" ] && exit 0
-done
-exit 1
+[ "$#" -ge 4 ] && [ "$1 $2 $3" = 'buildx imagetools inspect' ] || exit 90
+ref="${!#}"
+case " ${EXISTEM:-} " in *" $ref "*) ;; *) exit 1 ;; esac
+arch=amd64
+[ "$ref" != "${OCI_INCOMPATIVEL:-}" ] || arch=arm64
+case "${4:-}" in
+  --raw) printf '{"schemaVersion":2,"manifests":[{"platform":{"os":"linux","architecture":"%s"}}]}' "$arch" ;;
+  --format) printf 'linux/%s\n' "$arch" ;;
+  *) [ "$#" -eq 4 ] || exit 90 ;;
+esac
 SHIM
-chmod +x "$WORK/bin/docker"
+# O alvo sob prova é Linux AMD64, independente do host da suíte.
+REAL_UNAME="$(command -v uname)"
+cat > "$WORK/bin/uname" <<SHIM
+#!/usr/bin/env bash
+case "\${1:-}" in -s) echo Linux ;; -m) echo x86_64 ;; *) exec "$REAL_UNAME" "\$@" ;; esac
+SHIM
+chmod +x "$WORK/bin/docker" "$WORK/bin/uname"
 
 # O namespace vem de `_common.sh` (fonte única): escrevê-lo à mão aqui deixaria a
 # catraca de `tests/unit/namespace-das-imagens.test.ts` vermelha — e, pior, um
 # namespace errado ficaria verde nos dois lugares.
-NS="$(bash -c 'source "$0/_common.sh" >/dev/null 2>&1; printf "%s" "$IMG_NS"' "$KIT_DIR")"
-APP="$NS/deskcommcrm"; WORKER="$NS/deskcomm-worker"; SCHED="$NS/deskcomm-scheduler"; VOZ="$NS/deskcomm-voice-agent"
+read -r APP WORKER SCHED VOZ <<<"$(bash -c 'source "$0/_common.sh" >/dev/null 2>&1; printf "%s %s %s %s" "$IMG_APP" "$IMG_WORKER" "$IMG_SCHEDULER" "$IMG_VOICE_AGENT"' "$KIT_DIR")"
+[ -n "$APP" ] && [ -n "$WORKER" ] && [ -n "$SCHED" ] && [ -n "$VOZ" ] || exit 1
 
 veredito() {  # veredito <referências que existem> <alvo> [instalada]
-  PATH="$WORK/bin:$PATH" EXISTEM="$1" bash -c '
+  PATH="$WORK/bin:$PATH" EXISTEM="$1" OCI_INCOMPATIVEL="${4:-}" bash -c '
     source "$0/_common.sh" >/dev/null 2>&1
     veredito_das_imagens_da_release "$1" "${2:-}"
     printf "|%s" "${IMAGENS_SEM_RESPOSTA# }"
@@ -64,19 +75,19 @@ check 'nada é listado como sem resposta' test -z "${R#*|}"
 echo '── 2. Uma imagem realmente ausente (a instalada responde): esconde e diz qual'
 R="$(veredito "$APP:1.109.0 $SCHED:1.109.0 $VOZ:1.109.0 $WORKER:1.108.0" 1.109.0 1.108.0)"
 check 'veredito é "incompleta"' test "${R%%|*}" = "incompleta"
-check 'o log sabe qual imagem faltou' grep -qF 'deskcomm-worker:ausente' <<<"$R"
+check 'o log sabe qual imagem faltou' grep -qF "${WORKER##*/}:ausente" <<<"$R"
 
 echo '── 3. Registro fora (nem a instalada responde): NÃO esconde a release'
 R="$(veredito "" 1.109.0 1.108.0)"
 check 'veredito é "indisponivel" (anuncia), não "incompleta"' test "${R%%|*}" = "indisponivel"
 check 'nada é chamado de ausente sem prova' bash -c '! grep -qF ":ausente" <<<"$1"' _ "$R"
-check 'e o motivo registrado é "indeterminado"' grep -qF 'deskcommcrm:indeterminado' <<<"$R"
+check 'e o motivo registrado é "indeterminado"' grep -qF "${APP##*/}:indeterminado" <<<"$R"
 
 echo '── 4. Uma provada ausente e outra sem resposta: esconde, e diz as duas'
 R="$(veredito "$APP:1.109.0 $SCHED:1.109.0 $WORKER:1.108.0" 1.109.0 1.108.0)"
 check 'veredito é "incompleta"' test "${R%%|*}" = "incompleta"
-check 'lista a ausente' grep -qF 'deskcomm-worker:ausente' <<<"$R"
-check 'lista a indeterminada' grep -qF 'deskcomm-voice-agent:indeterminado' <<<"$R"
+check 'lista a ausente' grep -qF "${WORKER##*/}:ausente" <<<"$R"
+check 'lista a indeterminada' grep -qF "${VOZ##*/}:indeterminado" <<<"$R"
 
 echo '── 5. Sem versão instalada não há controle: anuncia (comportamento de sempre)'
 R="$(veredito "$APP:1.109.0" 1.109.0)"
@@ -94,7 +105,12 @@ L="$(PATH="$WORK/bin:$PATH" EXISTEM="$APP:1.109.0 $SCHED:1.109.0 $VOZ:1.109.0 $W
     printf "%s|%s" "$VEREDITO_IMAGENS" "$SEM_RESPOSTA"
   ' "$KIT_DIR")"
 check 'veredito é "incompleta"' test "${L%%|*}" = "incompleta"
-check 'a linha de log leva a imagem ausente' grep -qF 'deskcomm-worker:ausente' <<<"${L#*|}"
+check 'a linha de log leva a imagem ausente' grep -qF "${WORKER##*/}:ausente" <<<"${L#*|}"
+
+echo '── 7. Imagem existente, mas sem Linux AMD64: não oferece atualização incompatível'
+R="$(veredito "$APP:1.109.0 $WORKER:1.109.0 $SCHED:1.109.0 $VOZ:1.109.0 $WORKER:1.108.0" 1.109.0 1.108.0 "$WORKER:1.109.0")"
+check 'imagem incompatível não vira prontas' test "${R%%|*}" = "incompleta"
+check 'a imagem incompatível aparece no diagnóstico' grep -qF "${WORKER##*/}:ausente" <<<"$R"
 
 echo
 if [ "$FAILS" -gt 0 ]; then

@@ -92,16 +92,16 @@ PROJ="$WORK/proj"
 mkdir -p "$PROJ/backups"
 : > "$PROJ/docker-compose.prod.yml"
 cat > "$PROJ/.env" <<ENV
-APP_IMAGE="$NS/deskcommcrm:1.115.0"
-WORKER_IMAGE="$NS/deskcomm-worker:1.115.0"
-SCHEDULER_IMAGE="$NS/deskcomm-scheduler:1.115.0"
-VOICE_AGENT_IMAGE="$NS/deskcomm-voice-agent:1.115.0"
+APP_IMAGE="$NS/elus360:1.115.0"
+WORKER_IMAGE="$NS/elus360-worker:1.115.0"
+SCHEDULER_IMAGE="$NS/elus360-scheduler:1.115.0"
+VOICE_AGENT_IMAGE="$NS/elus360-voice-agent:1.115.0"
 ENV
 
 # A "volta": a versão que o update anterior deixou no snapshot. É ela que a
 # poda tem de preservar junto com a atual.
 cat > "$PROJ/.deskcomm-env-antes-do-update" <<ENV
-APP_IMAGE="$NS/deskcommcrm:1.114.0"
+APP_IMAGE="$NS/elus360:1.114.0"
 ENV
 
 runner() {  # runner <arquivo> : fonte das funções, com o projeto como cwd
@@ -141,10 +141,12 @@ linha_espaco="$(grep -n 'checar_espaco_para_atualizacao' "$KIT_DIR/update.sh" | 
 linha_backup="$(grep -n 'bash "\$KIT_DIR/backup.sh"' "$KIT_DIR/update.sh" | head -n 1 | cut -d: -f1)"
 # Desde a #5580 o download mora em `baixar_imagens_da_versao`, chamada no passo
 # 3.5 (antes da pausa do banco).
-linha_pull="$(grep -n '^baixar_imagens_da_versao \.env' "$KIT_DIR/update.sh" | head -n 1 | cut -d: -f1)"
+linha_pull="$(grep -n '^if ! baixar_imagens_da_versao \.env' "$KIT_DIR/update.sh" | head -n 1 | cut -d: -f1)"
 check "o download foi encontrado no update.sh (a régua não é vácua)" [ -n "$linha_pull" ]
 check "a checagem de espaço vem antes do backup" [ "${linha_espaco:-0}" -lt "${linha_backup:-0}" ]
 check "a checagem de espaço vem antes do pull" [ "${linha_espaco:-0}" -lt "${linha_pull:-0}" ]
+check "o updater não aciona poda automática (rollback preservado)" \
+  bash -c '! grep -qE "^[[:space:]]*podar_imagens_nao_usadas([[:space:]]|$)" "$1"' _ "$KIT_DIR/update.sh"
 
 # ── 2. Espaço suficiente: segue ─────────────────────────────────────────────
 printf '\n▶ 2. Espaço suficiente segue\n'
@@ -225,15 +227,15 @@ printf '\n▶ 4. Poda conservadora de imagens\n'
 : > "$DOCKER_LOG"
 export FAKE_IMAGE_LIST="$WORK/imagens.txt"
 cat > "$FAKE_IMAGE_LIST" <<LIST
-$NS/deskcommcrm:1.108.0
-$NS/deskcommcrm:1.110.0
-$NS/deskcommcrm:1.114.0
-$NS/deskcommcrm:1.115.0
-$NS/deskcommcrm:stable
-$NS/deskcomm-worker:1.108.0
-$NS/deskcomm-worker:1.115.0
+$NS/elus360:1.108.0
+$NS/elus360:1.110.0
+$NS/elus360:1.114.0
+$NS/elus360:1.115.0
+$NS/elus360:stable
+$NS/elus360-worker:1.108.0
+$NS/elus360-worker:1.115.0
 LIST
-export FAKE_IMAGE_USED="$NS/deskcomm-worker:1.108.0"
+export FAKE_IMAGE_USED="$NS/elus360-worker:1.108.0"
 
 poda="$WORK/poda.sh"
 runner "$poda"
@@ -251,12 +253,12 @@ check "NUNCA com --all" nao_tem "$DOCKER_LOG" "--all"
 check "nunca docker system prune" nao_tem "$DOCKER_LOG" "system prune"
 check "uma chamada só de prune (sem laço)" [ "$(grep -c 'image prune' "$DOCKER_LOG")" -eq 1 ]
 
-check "removeu a versão antiga do app" tem "$DOCKER_LOG" "image rm $NS/deskcommcrm:1.108.0"
-check "removeu a outra versão antiga" tem "$DOCKER_LOG" "image rm $NS/deskcommcrm:1.110.0"
-check "preservou a versão ATUAL" nao_tem "$DOCKER_LOG" "rm $NS/deskcommcrm:1.115.0"
-check "preservou a versão da VOLTA" nao_tem "$DOCKER_LOG" "rm $NS/deskcommcrm:1.114.0"
-check "preservou o canal móvel stable" nao_tem "$DOCKER_LOG" "rm $NS/deskcommcrm:stable"
-check "preservou imagem usada por contêiner parado" nao_tem "$DOCKER_LOG" "rm $NS/deskcomm-worker:1.108.0"
+check "removeu a versão antiga do app" tem "$DOCKER_LOG" "image rm $NS/elus360:1.108.0"
+check "removeu a outra versão antiga" tem "$DOCKER_LOG" "image rm $NS/elus360:1.110.0"
+check "preservou a versão ATUAL" nao_tem "$DOCKER_LOG" "rm $NS/elus360:1.115.0"
+check "preservou a versão da VOLTA" nao_tem "$DOCKER_LOG" "rm $NS/elus360:1.114.0"
+check "preservou o canal móvel stable" nao_tem "$DOCKER_LOG" "rm $NS/elus360:stable"
+check "preservou imagem usada por contêiner parado" nao_tem "$DOCKER_LOG" "rm $NS/elus360-worker:1.108.0"
 check "não tocou em imagem de terceiros" nao_tem "$DOCKER_LOG" "image rm devlikeapro"
 check "a saída diz o que foi removido" tem <(printf '%s' "$saida") "imagem antiga removida"
 
@@ -265,7 +267,7 @@ printf '\n▶ 4b. Falha da poda não aborta\n'
 saida="$(FAKE_PRUNE_FAIL=1 bash "$poda" 2>&1)"; rc=$?
 check "RC 0 mesmo com a poda falhando" [ "$rc" -eq 0 ]
 check "o aviso aparece para o operador" tem <(printf '%s' "$saida") "poda de camadas soltas não rodou"
-check "e a poda das nossas imagens segue" tem "$DOCKER_LOG" "image rm $NS/deskcommcrm:1.108.0"
+check "e a poda das nossas imagens segue" tem "$DOCKER_LOG" "image rm $NS/elus360:1.108.0"
 
 printf '\n▶ 4c. Poda desligável pelo .env\n'
 : > "$DOCKER_LOG"

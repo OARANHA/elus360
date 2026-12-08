@@ -1,40 +1,9 @@
 #!/usr/bin/env bash
-# ── #5196: o build IMPLÍCITO do `up -d` carrega a identidade da release ─────
-#
-# O DEFEITO: quando o `dc pull` do `update.sh` falha (queda transitória de CDN
-# do GHCR, `read: connection reset by peer`), o preflight já confirmou que as
-# imagens da release existem. O `up -d` então constrói `worker`, `scheduler` e
-# `voice-agent` pelo bloco `build:` inline do `docker-compose.prod.yml` e grava
-# essas imagens SOB A TAG OFICIAL da release (medido no compose: `image:` +
-# `build:` juntos → constrói em qualquer falha de pull).
-#
-# O que saía errado desses três blocos: nenhum `args: APP_VERSION` e nenhum
-# label `org.opencontainers.image.revision`. A imagem ficava com
-# `APP_VERSION=dev` (o default do Dockerfile) e sem revisão, e o `_runtime.sh`
-# — que lê exatamente esse label — gravava `source_verified: false` e
-# `RUNTIME_CONFIRMED=false` para sempre, porque a tag já existia no disco e o
-# `*_PULL_POLICY=missing` nunca mais puxava a oficial.
-#
-# O QUE ESTE ARQUIVO PROVA (lendo os arquivos, sem docker nenhum):
-#
-#   1. os TRÊS blocos `build:` de produção passam `APP_VERSION` como argumento
-#      e o label de revisão;
-#   2. o `app` CONTINUA sem `build:` (invariante #1060 — é a falta dele que faz
-#      o `up -d` falhar e entrega a decisão ao portão `build_local_permitido`);
-#   3. o `update.sh` exporta `APP_VERSION` (e a revisão, quando conhecida)
-#      ANTES de `subir_o_parque`, que é o `up -d` que constrói;
-#   4. antes de aceitar o build local, o `update.sh` tenta o `dc pull` UMA vez
-#      mais — a queda transitória deixa de virar imagem construída aqui;
-#   5. a revisão só é carimbada com a árvore LIMPA (`revisao_da_arvore_limpa`,
-#      executada num repositório descartável com o `.gitignore` real): remendo
-#      ou arquivo novo deixam o label vazio, e as marcas do kit não sujam;
-#   6. o `diagnostico.sh` segue chamando de "construída aqui" a imagem que tem
-#      `revision` mas não o `version` do CI (executado com um `docker` dublê).
-#
-# NÃO prova nada sobre uma VPS de verdade: nenhum contêiner sobe, nenhum pull
-# acontece. A falha de CDN real e o efeito na tela não foram medidos aqui.
-#
-#   bash tests/shell/build-implicito-carrega-identidade.test.sh
+# #5196: identidade de imagens e recuperação de pull no contrato ELUS360.
+# O upstream permitia build implícito dos três serviços; o fork distribui as
+# quatro imagens publicadas e proíbe fallback automático no updater.
+# Provar o contrato do fork, manter retry antes da manutenção, a prova da
+# árvore limpa e o diagnóstico de instalações legadas. Sem Docker real.
 set -uo pipefail
 # Dentro de um hook do git estas variáveis apontam para o repositório de quem
 # chamou, e o repositório descartável do passo 5 as herdaria.
@@ -52,82 +21,51 @@ check() {  # check <descrição> <comando de verificação...>
   if "${@:2}"; then printf '  ✓ %s\n' "$1"; else printf '  ✗ %s\n' "$1"; FAILS=$((FAILS + 1)); fi
 }
 
-# O bloco `build:` do serviço, e só ele: o `image:`/`pull_policy:` do mesmo
-# serviço ficam de fora, e o `build:` de outro serviço também. Bloco = o que
-# vem depois de `    build:` até a próxima chave de 4 espaços (as chaves do
-# serviço moram nesse nível; o que é do build mora em 6).
-bloco_build() {  # bloco_build <serviço> → imprime as linhas do build:
+# Exigir presença dos serviços e de image:, não apenas ausência de build.
+servico_tem_imagem() {
   awk -v svc="$1" '
-    /^  [A-Za-z0-9_.-]+:$/ { dentro = ($0 == "  " svc ":") ; dentro_build = 0 ; next }
-    dentro && /^    build:$/ { dentro_build = 1 ; next }
-    dentro_build && /^    [^ ]/ { dentro_build = 0 }
-    dentro_build { print }
-  ' "$COMPOSE"
-}
-
-# A linha do `build:` do serviço existe? (prova de que o extrator não devolve
-# vazio por acidente de formatação — sem isto, "não tem APP_VERSION" passaria
-# vacuamente num bloco que o awk nem achou)
-tem_bloco_build() { [ -n "$(bloco_build "$1")" ]; }
-servico_tem_build() {  # servico_tem_build <serviço> → 0 se o serviço TEM bloco build:
-  awk -v svc="$1" '
-    /^  [A-Za-z0-9_.-]+:$/ { dentro = ($0 == "  " svc ":") ; next }
-    dentro && /^    build:$/ { achou = 1 }
+    /^  [A-Za-z0-9_.-]+:$/ { dentro = ($0 == "  " svc ":"); next }
+    dentro && /^    image:[[:space:]]*[^[:space:]]/ { achou = 1 }
     END { exit(achou ? 0 : 1) }
   ' "$COMPOSE"
 }
-
-echo "── 1. Os três blocos build: de produção carregam a identidade da release"
-for svc in worker scheduler voice-agent; do
-  check "$svc: o bloco build: existe no docker-compose.prod.yml" tem_bloco_build "$svc"
-  check "$svc: passa APP_VERSION como argumento de build (não fica o 'dev' do Dockerfile)" \
-    grep -qE '^[[:space:]]+APP_VERSION:[[:space:]]*\$\{APP_VERSION:-dev\}' <(bloco_build "$svc")
-  check "$svc: carimba org.opencontainers.image.revision (é o que o _runtime.sh lê)" \
-    grep -qE '^[[:space:]]+org\.opencontainers\.image\.revision:[[:space:]]*\$\{APP_REVISION:-\}' <(bloco_build "$svc")
+servico_tem_build() {
+  awk -v svc="$1" '
+    /^  [A-Za-z0-9_.-]+:$/ { dentro = ($0 == "  " svc ":"); next }
+    dentro && /^    build:/ { achou = 1 }
+    END { exit(achou ? 0 : 1) }
+  ' "$COMPOSE"
+}
+echo "── 1. Quatro imagens publicadas; nenhum build no compose de produção"
+for svc in app worker scheduler voice-agent; do
+  check "$svc: serviço tem image:" servico_tem_imagem "$svc"
+  check "$svc: não tem build: em produção" eval '! servico_tem_build "$svc"'
 done
-
-echo
-echo "── 2. O app continua SEM build: (invariante #1060)"
-check "app: não há 'build:' no serviço app" eval '! servico_tem_build app'
-check "o portão build_local_permitido segue no update.sh (não foi mexido)" \
-  grep -q 'if ! build_local_permitido "\$VERSAO_ALVO"' "$UPDATE"
-
-echo
-echo "── 3. update.sh: o export da versão vem ANTES do up -d que constrói"
-linha_subir="$(grep -nE '^if ! subir_o_parque; then' "$UPDATE" | head -1 | cut -d: -f1)"
-linha_version="$(grep -nE '^export APP_VERSION=' "$UPDATE" | head -1 | cut -d: -f1)"
-linha_revision="$(grep -nE '^export APP_REVISION=' "$UPDATE" | head -1 | cut -d: -f1)"
-export_antes_do_up() {
-  [ -n "$linha_subir" ] && [ -n "$linha_version" ] && [ "$linha_version" -lt "$linha_subir" ]
-}
-revision_antes_do_up() {
-  [ -n "$linha_subir" ] && [ -n "$linha_revision" ] && [ "$linha_revision" -lt "$linha_subir" ]
-}
-check "'if ! subir_o_parque; then' existe (é o up -d do fallback)" test -n "$linha_subir"
-check "export APP_VERSION= existe" test -n "$linha_version"
-check "export APP_REVISION= existe" test -n "$linha_revision"
-check "APP_VERSION é exportado ANTES de subir_o_parque" export_antes_do_up
-check "APP_REVISION é exportado ANTES de subir_o_parque" revision_antes_do_up
-check "a versão exportada é a da release alvo (\$VERSAO_ALVO)" \
-  grep -qE '^export APP_VERSION="\$VERSAO_ALVO"' "$UPDATE"
-
-echo
-echo "── 4. update.sh: retry único do dc pull antes de cair no build local"
-# Desde a #5580 o download (e a retentativa) mora em `baixar_imagens_da_versao`
-# (_common.sh), chamada pelo update.sh ANTES da pausa. A régua lê o corpo da
-# função — do cabeçalho até o `}` que a fecha na coluna 0.
+echo "── 2. Entrypoints não permitem override de build"
+for script in install.sh update.sh; do
+  cat > "$WORK/$script" <<'SH'
+#!/usr/bin/env bash
+source "$1/_common.sh"
+! build_local_pedido
+SH
+  check "$script: DESKCOMM_BUILD_LOCAL=1 não libera build" \
+    env DESKCOMM_BUILD_LOCAL=1 bash "$WORK/$script" "$KIT"
+done
+check "subir_o_parque usa --no-build" grep -q 'dc up -d --no-build' "$KIT/_common.sh"
+echo "── 3. Download antes de manutenção e pins persistidos"
+linha_pull="$(grep -nE '^if ! baixar_imagens_da_versao \.env' "$UPDATE" | head -1 | cut -d: -f1)"
+linha_pausa="$(grep -nE '^[[:space:]]+pausar_o_que_fala_com_o_banco$' "$UPDATE" | head -1 | cut -d: -f1)"
+linha_pins="$(grep -nE '^gravar_imagens \.env' "$UPDATE" | head -1 | cut -d: -f1)"
+ordem() { [ -n "$linha_pull" ] && [ -n "$linha_pausa" ] && [ -n "$linha_pins" ] && [ "$linha_pull" -lt "$linha_pausa" ] && [ "$linha_pull" -lt "$linha_pins" ]; }
+check "pull antes de parar serviços e gravar pins" ordem
+check "pull incompleto recusa sem build automático" grep -qF 'refuse "ELUS_DISTRIBUTION_NO_GO: pull incompleto; build automático proibido.' "$UPDATE"
+echo "── 4. Retry único do pull"
 CORPO_PULL="$(awk '/^baixar_imagens_da_versao\(\) \{/{f=1} f{print} f && /^\}$/{exit}' "$KIT/_common.sh")"
-check "o update.sh chama baixar_imagens_da_versao" grep -qE '^baixar_imagens_da_versao \.env' "$UPDATE"
 pull_chamadas="$(printf '%s\n' "$CORPO_PULL" | grep -cE '^[[:space:]]*(if )?!?[[:space:]]*dc pull( |;|$)')"
-check "há 2 chamadas de 'dc pull' (a primeira e a retentativa), medidas: ${pull_chamadas}" \
-  test "$pull_chamadas" -ge 2
-check "a mensagem diz que houve retry antes do build local" \
-  bash -c 'printf "%s\n" "$1" | grep -qi "tentar.*uma vez mais\|segunda tentativa"' _ "$CORPO_PULL"
-
+check "duas chamadas de dc pull, sem laço" test "$pull_chamadas" -eq 2
+check "a mensagem identifica a retentativa" grep -qi 'tentar.*uma vez mais\|segunda tentativa' <<<"$CORPO_PULL"
 echo
 echo "── 5. A revisão só é carimbada com a árvore limpa"
-check "o update.sh tira APP_REVISION de revisao_da_arvore_limpa (e não do ambiente)" \
-  grep -qE '^export APP_REVISION="\$\(revisao_da_arvore_limpa "\$PROJECT_DIR"\)"$' "$UPDATE"
 # Um repositório descartável com o `.gitignore` REAL: é ele que decide se as
 # marcas que o kit grava na pasta do projeto sujam a árvore ou não.
 ARV="$WORK/arvore"
@@ -199,7 +137,7 @@ check "construída aqui com o label de revisão VAZIO: afetada, exit 1" diag_e "
 
 echo
 if [ "$FAILS" -eq 0 ]; then
-  echo "OK — o build implícito carrega versão e revisão, e o pull é retentado."
+  echo "OK — distribuição sem build automático, retry e identidade verificados."
 else
   echo "FALHOU — $FAILS prova(s)."
 fi
