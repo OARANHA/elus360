@@ -38,6 +38,33 @@ permissions|permission denied|operation not permitted
 postgres|database system is starting up|password authentication failed|could not open file|FATAL:|PANIC:
 PATTERNS
 }
+kit_supavisor_probe() {
+  local id="$1" image hard rc=0 fixed_rc=0
+  image="$(docker inspect --format '{{.Image}}' "$id" 2>"$work/pooler-image.log")" || return 0
+  [[ "$image" =~ ^sha256:[a-f0-9]{64}$ ]] || return 0
+  # Same local image, no credentials, network, host mounts or build.
+  if docker run --rm --pull never --network none --entrypoint /bin/sh "$image" -c 'ulimit -Hn' >"$work/pooler-limit.log" 2>&1; then
+    hard="$(cat "$work/pooler-limit.log")"
+    [[ "$hard" =~ ^[0-9]{1,12}$ || "$hard" = unlimited ]] || hard=unknown
+    printf 'ELUS_KIT_POOLER_NOFILE_HARD value=%s\n' "$hard"
+  fi
+  docker run --rm --pull never --network none "$image" /bin/true >"$work/pooler-entrypoint.log" 2>&1 || rc=$?
+  printf 'ELUS_KIT_POOLER_ENTRYPOINT rc=%s\n' "$rc"
+  if [ "$rc" -ne 0 ] && grep -Eiq 'ulimit.*(cannot modify limit|operation not permitted|permission denied)' "$work/pooler-entrypoint.log"; then
+    printf 'ELUS_KIT_POOLER_SIGNATURE nofile\n'
+    docker run --rm --pull never --network none --ulimit nofile=100000:100000 "$image" /bin/true >"$work/pooler-counterproof.log" 2>&1 || fixed_rc=$?
+    printf 'ELUS_KIT_POOLER_COUNTERPROOF nofile_100000 rc=%s\n' "$fixed_rc"
+  fi
+  if grep -Eiq '42501|insufficient_privilege|permission denied for schema _supavisor' "$work/container.log"; then
+    printf 'ELUS_KIT_POOLER_SIGNATURE sql_privilege\n'
+  fi
+  if grep -Eiq 'pooler\.exs.*(permission denied|operation not permitted)|(permission denied|operation not permitted).*pooler\.exs' "$work/container.log"; then
+    printf 'ELUS_KIT_POOLER_SIGNATURE pooler_file\n'
+  fi
+  if grep -Eiq 'ulimit.*(cannot modify limit|operation not permitted|permission denied)' "$work/container.log"; then
+    printf 'ELUS_KIT_POOLER_SIGNATURE native_nofile\n'
+  fi
+}
 kit_supabase_failure_state() {
   # O clone canonico chama-se install; _common.sh deriva install-supabase.
   # Somente no runner descartavel ja validado; nenhuma operacao de escrita.
@@ -71,6 +98,7 @@ kit_supabase_failure_state() {
       # Nem o texto do healthcheck nem logs podem sair do runner.
       docker logs --tail 100 "$id" >"$work/container.log" 2>&1 || true
       kit_failure_categories "$svc" "$work/container.log"
+      if [ "$svc" = supavisor ]; then kit_supavisor_probe "$id" || true; fi
     fi
   done < "$work/supabase-ids"
   printf 'ELUS_KIT_SUPABASE_CONTAINERS count=%s\n' "$count"
