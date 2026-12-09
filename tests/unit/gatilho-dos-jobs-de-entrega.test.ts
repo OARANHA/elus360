@@ -289,10 +289,14 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
       "Um skipped não comprova recuperação nem autoriza publicar ou implantar.",
   },
   "elus360-homologacao-integrada.yml::laboratorio": {
-    condicao: "github.repository == 'OARANHA/elus360'",
+    condicao:
+      "github.repository == 'OARANHA/elus360' && " +
+      "((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || " +
+      "(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))",
     efeito:
-      "Executa o upgrade de imagens da v1.102.0 para a v1.108.1 com Supabase local, " +
-      "WAHA e Redis em runner descartável; sem ele não há prova integrada do upgrade.",
+      "Executa o upgrade de imagens publicadas da v1.108.4 para a v1.137.0 com Supabase local, " +
+      "WAHA e Redis em runner descartável, somente em PR interna do fork ou dispatch em main. " +
+      "Sem execução com sucesso não há prova integrada do upgrade; skipped não autoriza produção.",
   },
   "build-elus360.yml::verify-distribution": {
     condicao: "github.repository == 'OARANHA/elus360' && github.event_name == 'pull_request'",
