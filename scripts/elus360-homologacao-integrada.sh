@@ -5,10 +5,18 @@ set -Eeuo pipefail
 cd "$(dirname "$0")/.."
 
 no_go() { printf 'ELUS_INTEGRATED_NO_GO: %s\n' "$1" >&2; exit 3; }
-release=v1.108.4
-previous=v1.102.0
-release_sha=14c4cb0d893a92d14cb4695ef8b7f251ee1856b1
-previous_sha=2f7f99196183df40524daf2e24203d2a3b35676d
+release=v1.137.0
+previous=v1.108.4
+release_sha=37f869d784ef2b5a3882b562347627dceffca4de
+previous_sha=14c4cb0d893a92d14cb4695ef8b7f251ee1856b1
+# A limpeza e o SQL so podem rodar no runner hospedado e descartavel.
+[ "${GITHUB_ACTIONS:-}" = true ] && [ "${RUNNER_ENVIRONMENT:-}" = github-hosted ] || no_go 'runner GitHub hospedado obrigatorio'
+[ "${GITHUB_REPOSITORY:-}" = OARANHA/elus360 ] || no_go 'repositorio diferente do fork'
+[ "$(uname -s)" = Linux ] && [ "$(uname -m)" = x86_64 ] || no_go 'runner deve ser Linux AMD64'
+for x in ELUS360_SUPABASE_URL ELUS360_SUPABASE_SERVICE_ROLE_KEY ELUS360_PORTAINER_API_KEY SUPABASE_DB_ADMIN_URL; do
+  [ -z "$(printenv "$x" 2>/dev/null || true)" ] || no_go 'segredo operacional inesperado no runner'
+done
+for x in .env .env.local .env.production .env.e2e; do [ ! -e "$x" ] || no_go 'arquivo de configuracao operacional presente'; done
 source hostgator-setup-kit/_common.sh
 ns="$IMG_NS"
 net=elus-hml
@@ -25,49 +33,54 @@ cleanup() {
   supabase stop --no-backup >/dev/null 2>&1 || true
   rm -f "$env_file" "$sql_log" "$db_file"
 }
-trap cleanup EXIT
-
-[ "$GITHUB_REPOSITORY" = OARANHA/elus360 ] || no_go 'repositorio diferente do fork'
-[ "$(uname -s)" = Linux ] && [ "$(uname -m)" = x86_64 ] || no_go 'runner deve ser Linux AMD64'
-for x in ELUS360_SUPABASE_URL ELUS360_SUPABASE_SERVICE_ROLE_KEY ELUS360_PORTAINER_API_KEY SUPABASE_DB_ADMIN_URL; do
-  [ -z "$(printenv "$x" 2>/dev/null || true)" ] || no_go 'segredo operacional inesperado no runner'
-done
-for x in .env .env.local .env.production; do [ ! -e "$x" ] || no_go 'arquivo de configuracao operacional presente'; done
-[ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$release_sha" ] ||
-  no_go 'main mudou; o teste deve fixar release publicada antes da proxima alteracao'
-git fetch --no-tags origin "refs/tags/$previous:refs/tags/$previous" "refs/tags/$release:refs/tags/$release" >/dev/null
+# Validar a proveniencia antes de iniciar ou limpar qualquer container.
+git fetch --no-tags origin "refs/heads/main:refs/remotes/origin/main" "refs/tags/$previous:refs/tags/$previous" "refs/tags/$release:refs/tags/$release" >/dev/null
 [ "$(git rev-list -n1 "$previous")" = "$previous_sha" ] || no_go 'tag anterior divergente'
 [ "$(git rev-list -n1 "$release")" = "$release_sha" ] || no_go 'tag alvo divergente'
+git merge-base --is-ancestor "$release_sha" refs/remotes/origin/main || no_go 'release fora de main'
+git merge-base --is-ancestor "$previous_sha" "$release_sha" || no_go 'release anterior fora da ancestralidade'
+# O laboratorio pode evoluir; codigo do kit, fixture e baseline devem ser os da release.
+git diff --exit-code "$release_sha" -- hostgator-setup-kit/_common.sh scripts/gerar-env-e2e.sh supabase/baseline.sql supabase/config.toml >/dev/null || no_go 'arquivos de runtime diferem da release publicada'
 
-# Token efemero de contents:read, nao inclui credenciais de producao.
 [ -n "${GH_TOKEN:-}" ] || no_go 'token de leitura do GitHub ausente no laboratorio'
-notes="$(curl --fail --silent --show-error --retry 2 \
-  -H "Authorization: Bearer $GH_TOKEN" \
-  -H 'Accept: application/vnd.github+json' \
-  -H 'X-GitHub-Api-Version: 2022-11-28' \
-  "https://api.github.com/repos/OARANHA/elus360/releases/tags/$release")" ||
-  no_go 'release oficial indisponivel (API autenticada)'
-printf '%s' "$notes" | jq -e --arg t "$release" --arg s "$release_sha" \
-  '.tag_name == $t and .target_commitish == $s and .draft == false and .prerelease == false and (.published_at != null)' >/dev/null ||
-  no_go 'release nao publicada ou fora do SHA fixado'
-body="$(printf '%s' "$notes" | jq -r '.body')"
-image_app="$ns/elus360:1.108.4@sha256:0216da6665e0deca30b91539e67a2e30a41ac533d2f18431ce7f114cbec2b061"
-image_worker="$ns/elus360-worker:1.108.4@sha256:1636037cf4ec1d244811f62e2012d5c60b30582cc01e315978904743f27598db"
-image_scheduler="$ns/elus360-scheduler:1.108.4@sha256:cea98a6429da09b55b7b314eb24e13a88895bd1da15305d5001978520aee53e9"
-image_voice="$ns/elus360-voice-agent:1.108.4@sha256:4d21f5f79a1845629d4412bf9a327bcc9cbc2057dae3f6615f0797ab027699f4"
-for ref in "$image_app" "$image_worker" "$image_scheduler" "$image_voice"; do
-  printf '%s\n' "$body" | grep -Fxq "$ref" || no_go 'digest nao coincide com release oficial'
-done
-old_app="$ns/elus360:1.102.0@sha256:2d5c8d8582e304b7496e8a113a60912aa0002b9c03bd6237530fc23cc728d3d6"
-old_worker="$ns/elus360-worker:1.102.0@sha256:adc3ab66b62b9e2cbb55735b1e6df5c8c1befc7693ff461f7ea24a7374f4e0df"
-old_scheduler="$ns/elus360-scheduler:1.102.0@sha256:a379a8d7ebb1511dbf0411ccd1b1d200b64c8a18d877293c473f30a883d78f34"
-
-# Imagens de distribuicao: pull por digest, nunca build local nem :stable.
-for ref in "$old_app" "$old_worker" "$old_scheduler" "$image_app" "$image_worker" "$image_scheduler" "$image_voice"; do
-  docker pull --quiet "$ref" >/dev/null || no_go 'imagem de release indisponivel'
-  [ "$(docker image inspect "$ref" --format '{{.Architecture}}')" = amd64 ] ||
-    no_go 'imagem sem arquitetura AMD64'
-done
+verify_release() {
+  local tag="$1" sha="$2" notes
+  notes="$(curl --fail --silent --show-error --retry 2 \
+    -H "Authorization: Bearer $GH_TOKEN" \
+    -H 'Accept: application/vnd.github+json' \
+    -H 'X-GitHub-Api-Version: 2022-11-28' \
+    "https://api.github.com/repos/OARANHA/elus360/releases/tags/$tag")" ||
+    no_go 'release oficial indisponivel (API autenticada)'
+  printf '%s' "$notes" | jq -e --arg t "$tag" --arg s "$sha" \
+    '.tag_name == $t and .target_commitish == $s and .draft == false and .prerelease == false and (.published_at != null)' >/dev/null ||
+    no_go 'release nao publicada ou fora do SHA fixado'
+  printf '%s' "$notes" | jq -r '.body'
+}
+image_app="$ns/elus360:1.137.0@sha256:872c70040a0e339933a746c9fbfd89a02a5eb4c2f096294eae3522c7acdd0fce"
+image_worker="$ns/elus360-worker:1.137.0@sha256:08377e0567ed12a5eba9678151b6c7bfeedabbf2024c66da761c0bfb3e0c3232"
+image_scheduler="$ns/elus360-scheduler:1.137.0@sha256:4dc7b09859b6c53abc1ddf71b51225d0af0b66890c15d13e0860ddda46913325"
+image_voice="$ns/elus360-voice-agent:1.137.0@sha256:c6e40a63f75d7117926cb066610cc36d511d00484a35d128a8a64c41fa56e241"
+old_app="$ns/elus360:1.108.4@sha256:0216da6665e0deca30b91539e67a2e30a41ac533d2f18431ce7f114cbec2b061"
+old_worker="$ns/elus360-worker:1.108.4@sha256:1636037cf4ec1d244811f62e2012d5c60b30582cc01e315978904743f27598db"
+old_scheduler="$ns/elus360-scheduler:1.108.4@sha256:cea98a6429da09b55b7b314eb24e13a88895bd1da15305d5001978520aee53e9"
+old_voice="$ns/elus360-voice-agent:1.108.4@sha256:4d21f5f79a1845629d4412bf9a327bcc9cbc2057dae3f6615f0797ab027699f4"
+verify_images() {
+  local tag="$1" sha="$2" body ref
+  shift 2
+  body="$(verify_release "$tag" "$sha")"
+  for ref in "$@"; do
+    printf '%s\n' "$body" | grep -Fxq "$ref" || no_go 'digest nao coincide com release oficial'
+    docker pull --quiet "$ref" >/dev/null || no_go 'imagem publica de release indisponivel'
+    [ "$(docker image inspect "$ref" --format '{{.Os}}/{{.Architecture}}')" = linux/amd64 ] || no_go 'imagem fora de linux/amd64'
+    [ "$(docker image inspect "$ref" --format '{{index .Config.Labels "org.opencontainers.image.source"}}')" = "https://github.com/OARANHA/elus360" ] || no_go 'source OCI divergente'
+    [ "$(docker image inspect "$ref" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$sha" ] || no_go 'revision OCI divergente'
+    docker run --rm --network none --entrypoint /bin/sh "$ref" -c 'test -d /app || test -f /usr/local/bin/entrypoint.sh' || no_go 'smoke de shell falhou'
+  done
+}
+verify_images "$previous" "$previous_sha" "$old_app" "$old_worker" "$old_scheduler" "$old_voice"
+verify_images "$release" "$release_sha" "$image_app" "$image_worker" "$image_scheduler" "$image_voice"
+echo "ELUS_HML_OCI_OK $previous_sha $release_sha"
+trap cleanup EXIT
 
 # O stack real do Supabase e criado no runner, sem migrations em cadeia.
 mv supabase/migrations "$RUNNER_TEMP/migrations-original"
@@ -173,6 +186,7 @@ assert_services() {
 
 start_services "$old_app" "$old_worker" "$old_scheduler"
 assert_services "$previous_sha"
+echo "ELUS_HML_PREVIOUS_HEALTH_OK $previous_sha"
 stop_services
 
 # A mesma funcao canonica do upgrade reexecuta baseline sobre o banco do runner.
@@ -188,22 +202,25 @@ psql "$db" -X -At -v ON_ERROR_STOP=1 -c \
 
 start_services "$image_app" "$image_worker" "$image_scheduler"
 assert_services "$release_sha"
+echo "ELUS_HML_UPGRADE_HEALTH_OK $release_sha"
 stop_services
 
 # Apenas rollback de imagens, sem prometer reversao de DDL:
 start_services "$old_app" "$old_worker" "$old_scheduler"
 assert_services "$previous_sha"
+echo "ELUS_HML_IMAGE_ROLLBACK_OK $previous_sha"
 stop_services
 
 cat >> "$GITHUB_STEP_SUMMARY" <<EOF
 ### ELUS360 homologacao integrada — laboratorio
 - Codigo/fixture: apenas runner efemero; sem segredo, banco ou VPS de producao.
-- Release anterior: v1.102.0 com app/worker/scheduler reais e health SHA validado.
+- Release anterior: $previous com app/worker/scheduler reais e health SHA validado.
+- Quatro imagens de cada release: pull por digest, OCI source/revision, linux/amd64 e smoke de shell.
 - Supabase local: Auth, PostgREST e Postgres; baseline anterior aplicado.
 - Redis, SRH e WAHA Core: processos reais e app confirmou health healthy.
-- Upgrade: baseline 1.108.4 via reconciliador canonico; fixture preservada e RLS checada.
-- Release nova: app/worker/scheduler publicados rodaram e health confirmou SHA 14c4cb0d893a92d14cb4695ef8b7f251ee1856b1.
+- Upgrade: baseline $release via reconciliador canonico; fixture preservada e RLS checada.
+- Release nova: app/worker/scheduler publicados rodaram e health confirmou SHA $release_sha.
 - Rollback: imagem anterior voltou a responder sem reverter schema; nao comprova rollback DDL.
-- NAO COMPROVADO: backup recuperavel do Supabase produtivo, WAHA Plus/autenticacao real, RLS entre tenants com usuario, integracoes de clientes.
+- NAO COMPROVADO: install.sh/update.sh completos, runtime de voz (apenas smoke da imagem), rollback de schema, backup recuperavel do Supabase produtivo, WAHA Plus/autenticacao real, RLS entre tenants com usuario, integracoes de clientes.
 - Nenhuma promocao stable, DDL de producao ou Portainer alterado.
 EOF
