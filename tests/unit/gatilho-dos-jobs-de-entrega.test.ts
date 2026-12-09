@@ -289,7 +289,7 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
       "Um skipped não comprova recuperação nem autoriza publicar ou implantar.",
   },
   "elus360-homologacao-kit-candidato.yml::kit-candidato": {
-    condicao: "github.repository == 'OARANHA/elus360' && github.event.pull_request.head.repo.full_name == github.repository",
+    condicao: "github.repository == 'OARANHA/elus360' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/elus360-ghcr-oci-20261209'",
     efeito:
       "Prova a correção OCI em instalação real descartável, sem publicar nem homologar a tag original. " +
       "Um job pulado não comprova o candidato.",
