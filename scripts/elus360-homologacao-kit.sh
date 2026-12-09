@@ -20,6 +20,61 @@ work="$(mktemp -d "$RUNNER_TEMP/elus-kit.XXXXXX")"
 chmod 700 "$work"
 # Logs e credenciais sinteticas ficam somente no runner efemero; nao publicar artefatos.
 # O runner e descartado pelo GitHub. Nao apagar bind mounts de containers ativos.
+# Emitir apenas categorias constantes e metadados de estado, nunca logs brutos.
+kit_failure_categories() {
+  local scope="$1" file="$2" label pattern
+  while IFS='|' read -r label pattern; do
+    if grep -Eiq -- "$pattern" "$file"; then
+      printf 'ELUS_KIT_CAUSE_HINT scope=%s category=%s\n' "$scope" "$label"
+    fi
+  done <<'PATTERNS'
+registry|failed to resolve reference|pull access denied|toomanyrequests|too many requests|manifest unknown|unauthorized:|denied: requested access|failed to fetch anonymous token
+network|context deadline exceeded|i/o timeout|TLS handshake timeout|no such host|connection refused|connection reset by peer
+compose_config|invalid compose project|validating .*compose|additional property|undefined service|invalid interpolation|failed to parse|unsupported config option
+health|is unhealthy|healthcheck failed|dependency failed to start|container .* exited
+bind|port is already allocated|address already in use|error mounting|invalid mount config|bind source path does not exist
+resources|no space left on device|out of memory|cannot allocate memory
+permissions|permission denied|operation not permitted
+postgres|database system is starting up|password authentication failed|could not open file|FATAL:|PANIC:
+PATTERNS
+}
+kit_supabase_failure_state() {
+  # O clone canonico chama-se install; _common.sh deriva install-supabase.
+  # Somente no runner descartavel ja validado; nenhuma operacao de escrita.
+  local id svc status health exit_code oom count=0 rc=0
+  local project=install-supabase
+  kit_failure_categories install "$work/install.log"
+  if [ -f "$work/install/.runtime/supabase/.env" ]; then
+    (cd "$work/install/.runtime/supabase" && env -i PATH="$PATH" HOME="$HOME" COMPOSE_PROJECT_NAME="$project" docker compose config --quiet) >"$work/compose-config.log" 2>&1 || rc=$?
+    printf 'ELUS_KIT_COMPOSE_CONFIG rc=%s\n' "$rc"
+    kit_failure_categories compose_config "$work/compose-config.log"
+  fi
+  if ! docker ps -aq --filter "label=com.docker.compose.project=$project" >"$work/supabase-ids" 2>"$work/docker-ps.log"; then
+    printf 'ELUS_KIT_DOCKER_QUERY_FAILED\n'
+    kit_failure_categories docker_ps "$work/docker-ps.log"
+    return 0
+  fi
+  while IFS= read -r id; do
+    [[ "$id" =~ ^[a-f0-9]{12,64}$ ]] || continue
+    count=$((count + 1))
+    if ! read -r svc status health exit_code oom < <(docker inspect --format '{{index .Config.Labels "com.docker.compose.service"}} {{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}} {{.State.ExitCode}} {{.State.OOMKilled}}' "$id" 2>"$work/inspect.log"); then
+      printf 'ELUS_KIT_CONTAINER_INSPECT_FAILED\n'
+      continue
+    fi
+    case "$svc" in studio|api-gw|auth|rest|realtime|storage|imgproxy|meta|functions|db|supavisor) ;; *) svc=other;; esac
+    case "$status" in created|running|paused|restarting|removing|exited|dead) ;; *) status=unknown;; esac
+    case "$health" in starting|healthy|unhealthy|none) ;; *) health=unknown;; esac
+    [[ "$exit_code" =~ ^[0-9]{1,3}$ ]] || exit_code=unknown
+    case "$oom" in true|false) ;; *) oom=unknown;; esac
+    printf 'ELUS_KIT_CONTAINER service=%s state=%s health=%s exit=%s oom=%s\n' "$svc" "$status" "$health" "$exit_code" "$oom"
+    if [ "$status" != running ] || [ "$health" = unhealthy ] || [ "$health" = starting ]; then
+      # Nem o texto do healthcheck nem logs podem sair do runner.
+      docker logs --tail 100 "$id" >"$work/container.log" 2>&1 || true
+      kit_failure_categories "$svc" "$work/container.log"
+    fi
+  done < "$work/supabase-ids"
+  printf 'ELUS_KIT_SUPABASE_CONTAINERS count=%s\n' "$count"
+}
 run_native() {
   local step="$1" rc=0 marker
   shift
@@ -34,6 +89,9 @@ run_native() {
     for marker in 'Conferindo Supabase' 'Preparando o Supabase self-hosted' 'Subindo o Supabase local' 'Configurando o CRM sem perguntas adicionais' 'Banco de dados e domínio' 'Aguardando o app ficar saudável'; do
       if grep -Fq "$marker" "$work/$step.log"; then printf 'ELUS_KIT_PHASE_REACHED %s\n' "$marker"; fi
     done
+    if [ "$step" = install ] && grep -Fq 'Subindo o Supabase local' "$work/$step.log"; then
+      kit_supabase_failure_state || true
+    fi
     no_go "$step falhou; log privado descartado com o runner"
   fi
   printf 'ELUS_KIT_STEP_OK %s\n' "$step"
