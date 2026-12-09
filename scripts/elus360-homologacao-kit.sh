@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# Exercita os entrypoints CANONICOS da release, nao reimplementa instalacao.
+set -Eeuo pipefail
+no_go() { printf 'ELUS_KIT_NO_GO: %s\n' "$1" >&2; exit 3; }
+[ "${GITHUB_ACTIONS:-}" = true ] && [ "${RUNNER_ENVIRONMENT:-}" = github-hosted ] ||
+  no_go 'runner GitHub hospedado obrigatorio'
+[ "${GITHUB_REPOSITORY:-}" = OARANHA/elus360 ] || no_go 'repositorio incorreto'
+[ "$(uname -s)/$(uname -m)" = Linux/x86_64 ] || no_go 'Linux AMD64 obrigatorio'
+[ "$(docker context inspect --format '{{.Endpoints.docker.Host}}')" = unix:///var/run/docker.sock ] ||
+  no_go 'Docker nao e local'
+[ -z "$(docker ps -aq)" ] || no_go 'runner ja possui containers'
+[ -d "${RUNNER_TEMP:?}" ] || no_go 'temp ausente'
+for x in ELUS360_SUPABASE_URL ELUS360_SUPABASE_SERVICE_ROLE_KEY ELUS360_PORTAINER_API_KEY SUPABASE_DB_ADMIN_URL SUPABASE_ACCESS_TOKEN DOCKER_HOST DOCKER_CONTEXT; do
+  [ -z "$(printenv "$x" 2>/dev/null || true)" ] || no_go 'configuracao operacional inesperada'
+done
+release=v1.137.0
+sha=37f869d784ef2b5a3882b562347627dceffca4de
+domain=elus-kit.test
+work="$(mktemp -d "$RUNNER_TEMP/elus-kit.XXXXXX")"
+chmod 700 "$work"
+# Logs e credenciais sinteticas ficam somente no runner efemero; nao publicar artefatos.
+trap 'rm -rf -- "$work"' EXIT
+run_native() {
+  local step="$1"
+  shift
+  if ! env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 "$@" >"$work/$step.log" 2>&1; then
+    # Nao imprimir log bruto: os entrypoints podem conter credenciais locais.
+    for marker in ELUS_DISTRIBUTION_NO_GO 'backup preventivo falhou' 'app não respondeu' 'Supabase nao' 'no space left on device' 'manifest unknown' 'connection refused'; do
+      if grep -Fq "$marker" "$work/$step.log"; then printf 'ELUS_KIT_DIAGNOSTIC %s\n' "$marker"; fi
+    done
+    no_go "$step falhou; log privado descartado com o runner"
+  fi
+  printf 'ELUS_KIT_STEP_OK %s\n' "$step"
+}
+# O instalador escolhe a latest oficial. Recusar antes de instalar se ela mudou.
+latest="$(curl -fsSL --max-time 30 https://api.github.com/repos/OARANHA/elus360/releases/latest)"
+jq -e --arg t "$release" --arg s "$sha" '.tag_name == $t and .target_commitish == $s and .draft == false and .prerelease == false' <<<"$latest" >/dev/null ||
+  no_go 'latest oficial mudou'
+run_native clone git clone --depth 1 --branch "$release" https://github.com/OARANHA/elus360.git "$work/install"
+cd "$work/install"
+[ "$(git rev-parse HEAD)" = "$sha" ] && [ "$(git remote get-url origin)" = https://github.com/OARANHA/elus360.git ] ||
+  no_go 'checkout da release incorreto'
+[ -z "$(git status --porcelain)" ] && [ ! -e .env ] && [ ! -e .runtime ] ||
+  no_go 'checkout nao esta limpo'
+printf 'ELUS_KIT_RESOURCES\n'
+df -h "$work"
+# Contrato server-only ja existente: o dominio .test nao tem TLS publico.
+# Nao alterar o kit/Caddy, nao desabilitar verificacao TLS, nao usar chaves externas.
+(umask 077; printf 'SUPABASE_SERVER_URL=http://supabase-envoy:8000\n' > .env)
+run_native install bash hostgator-setup-kit/install-single-server.sh --domain "$domain"
+[ "$(git rev-parse HEAD)" = "$sha" ] || no_go 'instalador escolheu outra release'
+# Usar o compose e as conexoes do kit, nao recriar sua topologia.
+source hostgator-setup-kit/_common.sh
+enter_project
+[ "$SINGLE_SERVER" = 1 ] && [ "$DOMAIN" = "$domain" ] &&
+  [ "$NEXT_PUBLIC_SUPABASE_URL" = "https://$domain" ] &&
+  [ "$SUPABASE_SERVER_URL" = http://supabase-envoy:8000 ] &&
+  [[ "$SUPABASE_INTERNAL_URL" =~ ^http://127\.0\.0\.1:[0-9]+$ ]] &&
+  [[ "$SUPABASE_DB_URL" == *@supabase-db:5432/postgres ]] &&
+  [ "$SENTRY_DSN" = off ] || no_go 'configuracao nao isolada'
+assert_health() {
+  local role id actual ref
+  for role in app worker scheduler; do
+    id="$(dc ps -q "$role")"
+    [ -n "$id" ] && [ "$(docker inspect --format '{{.State.Running}}' "$id")" = true ] ||
+      no_go "$role nao esta rodando"
+    case "$role" in
+      app) ref='ghcr.io/oaranha/elus360:1.137.0@sha256:872c70040a0e339933a746c9fbfd89a02a5eb4c2f096294eae3522c7acdd0fce';;
+      worker) ref='ghcr.io/oaranha/elus360-worker:1.137.0@sha256:08377e0567ed12a5eba9678151b6c7bfeedabbf2024c66da761c0bfb3e0c3232';;
+      scheduler) ref='ghcr.io/oaranha/elus360-scheduler:1.137.0@sha256:4dc7b09859b6c53abc1ddf71b51225d0af0b66890c15d13e0860ddda46913325';;
+    esac
+    actual="$(docker inspect --format '{{.Image}}' "$id")"
+    [ "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$actual")" = "$sha" ] ||
+      no_go "$role revision incorreta"
+    docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$actual" |
+      grep -Fx "${ref%%:*}@${ref#*@}" >/dev/null ||
+      no_go "$role digest incorreto"
+  done
+  # Health funcional, nao apenas socket; e auth real pelo gateway local.
+  dc exec -T app node -e 'fetch("http://127.0.0.1:3000/api/v1/health").then(async r=>{const j=await r.json();process.exit(r.ok&&j.data?.status==="healthy"&&j.data?.version===process.argv[1]?0:1)}).catch(()=>process.exit(1))' "$sha" ||
+    no_go 'health app ou SHA divergente'
+  dc exec -T worker node -e 'fetch("http://127.0.0.1:8787/healthz").then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))' ||
+    no_go 'health worker falhou'
+  jq -n --arg email "$OWNER_EMAIL" --arg password "$OWNER_PASSWORD" '{email:$email,password:$password}' |
+    curl -fsS --max-time 20 -H "apikey: $NEXT_PUBLIC_SUPABASE_ANON_KEY" -H 'Content-Type: application/json' \
+      --data-binary @- "$SUPABASE_INTERNAL_URL/auth/v1/token?grant_type=password" >"$work/auth.json" ||
+    no_go 'login Auth local falhou'
+  jq -e --arg email "$OWNER_EMAIL" '.user.email == $email and (.access_token | type == "string" and length > 0)' "$work/auth.json" >/dev/null ||
+    no_go 'Auth nao emitiu sessao do dono'
+  rm -f "$work/auth.json"
+}
+psql_local() {
+  dc_supabase exec -T db psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 "$@"
+}
+assert_health
+echo "ELUS_KIT_INSTALL_OK $sha"
+# Fixture usa o schema real e a organizacao criada pelo instalador.
+psql_local -q <<'SQL'
+insert into public.contacts (id,organization_id,name)
+select '33333333-0000-4000-8000-000000000013', id, 'elus-kit-fixture'
+from public.organizations where slug='minha-empresa';
+SQL
+assert_fixture() {
+  [ "$(psql_local -Atc "select name from public.contacts where id='33333333-0000-4000-8000-000000000013'")" = elus-kit-fixture ] ||
+    no_go 'fixture ausente'
+}
+assert_fixture
+# O instalador sempre escolhe latest; refazer a MESMA release exercita update.sh
+# completo, com backup e reconciliacao, mas nao substitui upgrade entre versoes.
+run_native update bash hostgator-setup-kit/update.sh --to "$release" --force
+load_env .env
+assert_health
+assert_fixture
+shopt -s nullglob
+dumps=(backups/db-*.sql.gz)
+[ "${#dumps[@]}" -gt 0 ] || no_go 'update nao produziu backup'
+dump="${dumps[-1]}"
+gzip -t "$dump" || no_go 'backup corrompido'
+gzip -dc "$dump" | grep -F 'elus-kit-fixture' >/dev/null ||
+  no_go 'fixture nao consta no backup preventivo'
+storage="backups/storage-${dump#backups/db-}"
+storage="${storage%.sql.gz}.tgz"
+[ -s "$storage" ] && tar -tzf "$storage" >/dev/null ||
+  no_go 'snapshot Storage ausente ou invalido'
+echo "ELUS_KIT_UPDATE_BACKUP_OK $sha"
+cat >> "$GITHUB_STEP_SUMMARY" <<EOF
+### Kit oficial $release
+- install-single-server.sh -> install.sh reais; checkout da tag, Supabase self-hosted, app/worker/scheduler, health SHA e Auth local.
+- update.sh --to $release --force real: backup preventivo, fixture preservada e snapshot Storage legivel.
+- Sem build local, sem producao e sem credenciais externas.
+- Limites: dominio reservado .test, transporte server-only privado; HTTPS publico, login de navegador, runtime de voz, restore integral e upgrade entre releases pelo entrypoint nao comprovados por este job.
+EOF
