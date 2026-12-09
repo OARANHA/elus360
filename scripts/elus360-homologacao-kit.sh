@@ -6,20 +6,20 @@ no_go() { printf 'ELUS_KIT_NO_GO: %s\n' "$1" >&2; exit 3; }
   no_go 'runner GitHub hospedado obrigatorio'
 [ "${GITHUB_REPOSITORY:-}" = OARANHA/elus360 ] || no_go 'repositorio incorreto'
 [ "$(uname -s)/$(uname -m)" = Linux/x86_64 ] || no_go 'Linux AMD64 obrigatorio'
+for x in ELUS360_SUPABASE_URL ELUS360_SUPABASE_SERVICE_ROLE_KEY ELUS360_PORTAINER_API_KEY SUPABASE_DB_ADMIN_URL SUPABASE_ACCESS_TOKEN DOCKER_HOST DOCKER_CONTEXT; do
+  [ -z "$(printenv "$x" 2>/dev/null || true)" ] || no_go 'configuracao operacional inesperada'
+done
 [ "$(docker context inspect --format '{{.Endpoints.docker.Host}}')" = unix:///var/run/docker.sock ] ||
   no_go 'Docker nao e local'
 [ -z "$(docker ps -aq)" ] || no_go 'runner ja possui containers'
 [ -d "${RUNNER_TEMP:?}" ] || no_go 'temp ausente'
-for x in ELUS360_SUPABASE_URL ELUS360_SUPABASE_SERVICE_ROLE_KEY ELUS360_PORTAINER_API_KEY SUPABASE_DB_ADMIN_URL SUPABASE_ACCESS_TOKEN DOCKER_HOST DOCKER_CONTEXT; do
-  [ -z "$(printenv "$x" 2>/dev/null || true)" ] || no_go 'configuracao operacional inesperada'
-done
 release=v1.137.0
 sha=37f869d784ef2b5a3882b562347627dceffca4de
 domain=elus-kit.test
 work="$(mktemp -d "$RUNNER_TEMP/elus-kit.XXXXXX")"
 chmod 700 "$work"
 # Logs e credenciais sinteticas ficam somente no runner efemero; nao publicar artefatos.
-trap 'rm -rf -- "$work"' EXIT
+# O runner e descartado pelo GitHub. Nao apagar bind mounts de containers ativos.
 run_native() {
   local step="$1"
   shift
