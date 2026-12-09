@@ -282,6 +282,12 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
     condicao: "github.repository == 'OARANHA/elus360' && github.ref == 'refs/heads/main'",
     efeito: "Confere artefatos e restore em runner efêmero pós-release; pular o gate não comprova homologação.",
   },
+  "elus360-candidate-recovery.yml::recovery": {
+    condicao: "github.repository == 'OARANHA/elus360' && github.event.pull_request.number == 50 && github.event.pull_request.head.repo.full_name == github.repository",
+    efeito:
+      "Prova backup, upgrade entre baselines, isolamento e restore em PostgreSQL descartável somente na PR50 interna. " +
+      "Um skipped não comprova recuperação nem autoriza publicar ou implantar.",
+  },
   "elus360-homologacao-integrada.yml::laboratorio": {
     condicao: "github.repository == 'OARANHA/elus360'",
     efeito:
