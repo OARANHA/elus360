@@ -1,3 +1,5 @@
+# Prova causal da correção OCI sobre a tag imutável v1.137.0.
+# Restrita à branch corretiva: não bloqueia releases futuras por uma base antiga.
 name: ELUS360 — instalacao do candidato OCI
 on:
   pull_request:
@@ -11,7 +13,7 @@ permissions:
   packages: read
 jobs:
   kit-candidato:
-    if: github.repository == 'OARANHA/elus360' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.repository == 'OARANHA/elus360' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/elus360-ghcr-oci-20261209'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
