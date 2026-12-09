@@ -139,6 +139,55 @@ df -h "$work"
 # Contrato server-only ja existente: o dominio .test nao tem TLS publico.
 # Nao alterar o kit/Caddy, nao desabilitar verificacao TLS, nao usar chaves externas.
 (umask 077; printf 'SUPABASE_SERVER_URL=http://supabase-envoy:8000\n' > .env)
+# Supavisor 2.9.12 (self-hosted/v0.8.1) exige RLIMIT_NOFILE=100000.
+# Job 148500437001: hard 65536, entrypoint rc=1; com nofile 100000, rc=0.
+# Preparar SOMENTE o Docker do runner hospedado vazio. Nao alterar a tag,
+# os arquivos Compose publicados, o entrypoint, os healthchecks ou a VPS.
+prepare_kit_runner_nofile() {
+  local image=supabase/supavisor:2.9.12
+  local hard cfg=/etc/docker/daemon.json
+  docker pull "$image" >"$work/pooler-preflight.log" 2>&1 ||
+    no_go 'pull da imagem pinada do Supavisor falhou'
+  hard="$(docker run --rm --pull never --network none --entrypoint /bin/sh "$image" -c 'ulimit -Hn' 2>"$work/pooler-preflight.log")" ||
+    no_go 'nao consegui medir nofile no container'
+  if [ "$hard" != unlimited ]; then
+    [[ "$hard" =~ ^[0-9]{1,12}$ ]] || no_go 'limite nofile invalido'
+    if (( 10#$hard < 100000 )); then
+      [ -z "$(docker ps -aq)" ] || no_go 'runner deixou de estar vazio'
+      # Preservar as demais opcoes do daemon, sem imprimir configuracao.
+      if sudo test -f "$cfg"; then
+        sudo cat "$cfg" >"$work/docker-daemon.original.json"
+      else
+        printf '{}\n' >"$work/docker-daemon.original.json"
+      fi
+      jq -e 'if type != "object" then error("invalid daemon config") else . end
+        | .["default-ulimits"].nofile |= ((. // {}) + {
+          Name: "nofile",
+          Soft: ([.Soft // 0, 100000] | max),
+          Hard: ([.Hard // 0, .Soft // 0, 100000] | max)
+        })' "$work/docker-daemon.original.json" >"$work/docker-daemon.candidate.json" ||
+        no_go 'nao consegui preparar configuracao do Docker descartavel'
+      sudo dockerd --validate --config-file "$work/docker-daemon.candidate.json" >"$work/docker-daemon.validate.log" 2>&1 ||
+        no_go 'configuracao candidata do Docker invalida'
+      sudo install -m 0600 "$work/docker-daemon.candidate.json" "$cfg"
+      sudo systemctl restart docker >"$work/docker-daemon.restart.log" 2>&1 ||
+        no_go 'reinicio do Docker descartavel falhou'
+      [ "$(docker context inspect --format '{{.Endpoints.docker.Host}}')" = unix:///var/run/docker.sock ] &&
+        [ -z "$(docker ps -aq)" ] || no_go 'Docker local vazio nao confirmado apos reinicio'
+      echo 'ELUS_KIT_RUNNER_NOFILE_CONFIGURED minimum=100000'
+    fi
+  fi
+  hard="$(docker run --rm --pull never --network none --entrypoint /bin/sh "$image" -c 'ulimit -Hn' 2>"$work/pooler-preflight.log")" ||
+    no_go 'nao consegui confirmar nofile'
+  if [ "$hard" != unlimited ]; then
+    [[ "$hard" =~ ^[0-9]{1,12}$ ]] && (( 10#$hard >= 100000 )) ||
+      no_go 'limite nofile insuficiente apos preflight'
+  fi
+  docker run --rm --pull never --network none "$image" /bin/true >"$work/pooler-preflight.log" 2>&1 ||
+    no_go 'entrypoint nativo do Supavisor ainda falha'
+  printf 'ELUS_KIT_RUNNER_NOFILE_OK hard=%s\n' "$hard"
+}
+prepare_kit_runner_nofile
 run_native install bash hostgator-setup-kit/install-single-server.sh --domain "$domain"
 [ "$(git rev-parse HEAD)" = "$sha" ] || no_go 'instalador escolheu outra release'
 # Usar o compose e as conexoes do kit, nao recriar sua topologia.
@@ -220,5 +269,6 @@ cat >> "$GITHUB_STEP_SUMMARY" <<EOF
 - install-single-server.sh -> install.sh reais; checkout da tag, Supabase self-hosted, app/worker/scheduler, health SHA e Auth local.
 - update.sh --to $release --force real: backup preventivo, fixture preservada e snapshot Storage legivel.
 - Sem build local, sem producao e sem credenciais externas.
+- Pre-requisito do host: Docker com hard nofile >= 100000; configurado somente no runner descartavel quando necessario. Nao certifica instalacao em host com limite inferior.
 - Limites: dominio reservado .test, transporte server-only privado; HTTPS publico, login de navegador, runtime de voz, restore integral e upgrade entre releases pelo entrypoint nao comprovados por este job.
 EOF
