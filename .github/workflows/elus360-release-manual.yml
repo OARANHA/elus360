@@ -78,6 +78,7 @@ jobs:
             read -r name file <<< "$spec"
             docker buildx build --file "$file" --platform linux/amd64 \
               --build-arg "APP_VERSION=$REVISION" \
+              --build-arg "NODE_HEAP_MB=6144" \
               --label "org.opencontainers.image.source=https://github.com/OARANHA/elus360" \
               --label "org.opencontainers.image.revision=$REVISION" \
               --label "org.opencontainers.image.version=$VERSION" \
