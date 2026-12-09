@@ -21,12 +21,18 @@ chmod 700 "$work"
 # Logs e credenciais sinteticas ficam somente no runner efemero; nao publicar artefatos.
 # O runner e descartado pelo GitHub. Nao apagar bind mounts de containers ativos.
 run_native() {
-  local step="$1"
+  local step="$1" rc=0 marker
   shift
-  if ! env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 "$@" >"$work/$step.log" 2>&1; then
-    # Nao imprimir log bruto: os entrypoints podem conter credenciais locais.
-    for marker in ELUS_DISTRIBUTION_NO_GO 'backup preventivo falhou' 'app não respondeu' 'Supabase nao' 'no space left on device' 'manifest unknown' 'connection refused'; do
-      if grep -Fq "$marker" "$work/$step.log"; then printf 'ELUS_KIT_DIAGNOSTIC %s\n' "$marker"; fi
+  env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 "$@" >"$work/$step.log" 2>&1 || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    printf 'ELUS_KIT_NATIVE_EXIT step=%s rc=%s\n' "$step" "$rc"
+    # Emitir somente rotulos constantes, nunca linhas do log nem valores capturados.
+    # Os entrypoints e setup.sh podem imprimir credenciais sinteticas.
+    for marker in ELUS_DISTRIBUTION_NO_GO 'backup preventivo falhou' 'app não respondeu' 'Supabase nao' 'no space left on device' 'manifest unknown' 'connection refused' 'rate limit' 'too many requests' 'permission denied' 'unbound variable' 'Não consegui ler o Compose oficial' 'Compose oficial inválido' 'não oferece linux/amd64' 'O instalador oficial do Supabase falhou' 'SHA-256' 'port is already allocated' 'context deadline exceeded'; do
+      if grep -Fiq "$marker" "$work/$step.log"; then printf 'ELUS_KIT_DIAGNOSTIC %s\n' "$marker"; fi
+    done
+    for marker in 'Conferindo Supabase' 'Preparando o Supabase self-hosted' 'Subindo o Supabase local' 'Configurando o CRM sem perguntas adicionais' 'Banco de dados e domínio' 'Aguardando o app ficar saudável'; do
+      if grep -Fq "$marker" "$work/$step.log"; then printf 'ELUS_KIT_PHASE_REACHED %s\n' "$marker"; fi
     done
     no_go "$step falhou; log privado descartado com o runner"
   fi
@@ -65,9 +71,9 @@ assert_health() {
     [ -n "$id" ] && [ "$(docker inspect --format '{{.State.Running}}' "$id")" = true ] ||
       no_go "$role nao esta rodando"
     case "$role" in
-      app) ref='ghcr.io/oaranha/elus360:1.137.0@sha256:872c70040a0e339933a746c9fbfd89a02a5eb4c2f096294eae3522c7acdd0fce';;
-      worker) ref='ghcr.io/oaranha/elus360-worker:1.137.0@sha256:08377e0567ed12a5eba9678151b6c7bfeedabbf2024c66da761c0bfb3e0c3232';;
-      scheduler) ref='ghcr.io/oaranha/elus360-scheduler:1.137.0@sha256:4dc7b09859b6c53abc1ddf71b51225d0af0b66890c15d13e0860ddda46913325';;
+      app) ref="${IMG_NS}/elus360:1.137.0@sha256:872c70040a0e339933a746c9fbfd89a02a5eb4c2f096294eae3522c7acdd0fce";;
+      worker) ref="${IMG_NS}/elus360-worker:1.137.0@sha256:08377e0567ed12a5eba9678151b6c7bfeedabbf2024c66da761c0bfb3e0c3232";;
+      scheduler) ref="${IMG_NS}/elus360-scheduler:1.137.0@sha256:4dc7b09859b6c53abc1ddf71b51225d0af0b66890c15d13e0860ddda46913325";;
     esac
     actual="$(docker inspect --format '{{.Image}}' "$id")"
     [ "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$actual")" = "$sha" ] ||
