@@ -55,35 +55,84 @@ test("server action cria agente e draft apenas via RPC atômico", () => {
     "bypass só é habilitado após verificação full/MFA e recusa nomeada, antes da RPC");
 });
 
-test("editor de rascunhos usa gates e RPCs transacionais em ambos os caminhos", () => {
+test("UI e MCP delegam rascunhos ao mesmo serviço autorizado, sem escrita direta", () => {
   const source = readFileSync("app/app/ai/agents/[id]/_actions.ts", "utf8");
   const start = source.indexOf("export async function saveAgentDraftAction(");
   const end = source.indexOf("export async function publishAgentAction(", start);
   assert.ok(start >= 0 && end > start, "fronteira da action não encontrada");
   const action = source.slice(start, end);
-  const guard = action.indexOf("await podeAlterarTecnicaDeVersao(");
-  const patch = action.indexOf('admin.rpc("fn_elus_ai_draft_save_guarded"');
-  const create = action.indexOf('"fn_elus_ai_draft_save_guarded"', patch + 1);
-  assert.ok(guard >= 0, "preflight técnico ausente");
-  assert.ok(patch > guard, "PATCH sem preflight");
-  assert.ok(create > patch, "criação deve reutilizar o RPC guardado");
-  assert.doesNotMatch(action, /\.from\("ai_agent_versions"\)\s*\.update\(/);
-  assert.doesNotMatch(action, /\.from\("ai_agent_versions"\)\s*\.insert\(/);
-  assert.match(action, /p_platform_bypass: platformBypass/);
+  const guard = action.indexOf("await ensureAdmin()");
+  const delegate = action.indexOf("await salvarRascunhoDaVersao(admin,");
+  assert.ok(guard >= 0 && delegate > guard, "UI deve autorizar antes de delegar");
+  assert.match(action, /if \(!guard\.ok\) return guard;/);
+  assert.match(action, /orgId: activeOrg\.orgId, agentId, payload/);
+  assert.match(action, /ator: \{ userId: authUser\.id, apiTokenId: null, requestId \}/);
+  assert.doesNotMatch(action, /\.from\("ai_agent_versions"\)\s*\.(?:update|insert)\(/);
+  assert.doesNotMatch(action, /gravarCadastroDoAgente/);
+  const mcp = readFileSync("lib/mcp/tools/agentes.ts", "utf8");
+  assert.match(mcp, /const carregarEdicao = \(\) => import\("@\/lib\/ai\/agents\/edicao"\)/);
+  assert.match(mcp, /return \{ userId: null, apiTokenId: ctx\.apiTokenId, requestId: ctx\.requestId \}/);
+  const call = mcp.indexOf(".salvarRascunhoDaVersao(ctx.supabase,");
+  assert.ok(call >= 0, "MCP sem delegação protegida");
+  const params = mcp.slice(call, mcp.indexOf("});", call) + 3);
+  assert.match(params, /orgId: ctx\.organizationId/);
+  assert.match(params, /ator: ator\(ctx\)/);
+});
+
+test("editor compartilhado exige preflight e RPC transacional em ambos os caminhos", () => {
+  const source = readFileSync("lib/ai/agents/edicao.ts", "utf8");
+  const start = source.indexOf("export async function salvarRascunhoDaVersao(");
+  const end = source.indexOf("function registrarPublicacao(", start);
+  assert.ok(start >= 0 && end > start);
+  const action = source.slice(start, end);
+  const authority = action.indexOf("await autoridadeDaEdicao(ator)");
+  const deny = action.indexOf("if (!autoridade.ok) return autoridade;", authority);
+  const guardPatch = action.indexOf("await podeAlterarTecnicaDeVersao(", deny);
+  const rpcPatch = action.indexOf('admin.rpc("fn_elus_ai_draft_save_guarded"', guardPatch);
+  const guardCreate = action.indexOf("await podeAlterarTecnicaDeVersao(", rpcPatch);
+  const rpcCreate = action.indexOf('admin.rpc("fn_elus_ai_draft_save_guarded"', guardCreate);
+  assert.ok(authority >= 0 && deny > authority && guardPatch > deny && rpcPatch > guardPatch &&
+    guardCreate > rpcPatch && rpcCreate > guardCreate, "cada caminho exige autoridade, preflight e RPC");
+  assert.match(action.slice(guardPatch, rpcPatch), /forbidden_platform_ai/);
+  assert.match(action.slice(guardCreate, rpcCreate), /forbidden_platform_ai/);
+  assert.match(action.slice(rpcPatch, guardCreate), /p_mode: "patch"/);
+  assert.match(action.slice(rpcCreate), /p_mode: "create"/);
+  assert.equal((action.match(/p_platform_bypass: autoridade\.platformBypass/g) ?? []).length, 2);
+  assert.equal((action.match(/p_agent_patch: cadastroPatch/g) ?? []).length, 2);
+  assert.doesNotMatch(action, /\.from\("ai_agent_versions"\)\s*\.(?:update|insert)\(/);
+  assert.doesNotMatch(action, /gravarCadastroDoAgente/);
+  assert.match(action, /\.eq\("id", rascunhoVigente\.id\)\.eq\("agent_id", agentId\)\.eq\("organization_id", orgId\)/);
+  const a = source.slice(source.indexOf("async function autoridadeDaEdicao("), source.indexOf("async function referenciaTecnica("));
+  assert.match(a, /return \{ ok: true, via: "token", platformBypass: false \}/);
+  assert.match(a, /if \(!user \|\| user\.id !== ator\.userId\) return \{ ok: false, error: "unauthenticated" \}/);
+  assert.match(a, /if \(!podeGerenciarIaDaPlataforma\(user\)\) return \{ ok: true, via: "session", platformBypass: false \}/);
+  assert.match(a, /const permitido = await escritaDeAdminOuRecusa\(\);\s*if \(!permitido\.ok\) return permitido;\s*return \{ ok: true, via: "session", platformBypass: true \}/);
   const helper = readFileSync("lib/auth/escritaDeAdminOuRecusa.ts", "utf8");
   assert.match(helper, /await requirePlatformAdminEscrita\(\)/);
   assert.match(helper, /err instanceof EscritaDePlatformAdminNegada/);
-  const adminGuard = action.indexOf("await escritaDeAdminOuRecusa()");
-  assert.ok(adminGuard >= 0 && adminGuard < patch,
-    "admin full e MFA devem ser avaliados antes do RPC do rascunho");
-  assert.match(action, /podeGerenciarIaDaPlataforma\(authUser\)/);
-  assert.match(action, /p_agent_patch: cadastroPatch/);
-  assert.doesNotMatch(action, /gravarCadastroDoAgente/);
+});
+
+test("reversão também exige escopo, autoridade e criação protegida antes da publicação", () => {
+  const source = readFileSync("lib/ai/agents/edicao.ts", "utf8");
+  const start = source.indexOf("export async function reverterParaVersao(");
+  assert.ok(start >= 0);
+  const action = source.slice(start);
+  const scope = action.indexOf("await validarEscopoDaVersao(");
+  const authority = action.indexOf("await autoridadeDaEdicao(ator)");
+  const guard = action.indexOf("await podeAlterarTecnicaDeVersao(");
+  const rpc = action.indexOf('admin.rpc("fn_elus_ai_version_create_guarded"');
+  const publish = action.indexOf("await publishAgentVersion(");
+  assert.ok(scope >= 0 && authority > scope && guard > authority && rpc > guard && publish > rpc);
+  assert.match(action.slice(guard, rpc), /forbidden_platform_ai/);
+  assert.match(action.slice(rpc, publish), /p_platform_bypass: autoridade\.platformBypass/);
+  assert.doesNotMatch(action, /\.from\("ai_agent_versions"\)\s*\.(?:update|insert)\(/);
 });
 
 test("workflow de governança monitora alterações no editor", () => {
   const workflow = readFileSync(".github/workflows/elus360-ai-autonomy-triple.yml", "utf8");
   assert.match(workflow, /app\/app\/ai\/agents\/\[id\]\/_actions\.ts/);
+  assert.match(workflow, /lib\/ai\/agents\/edicao\.ts/);
+  assert.match(workflow, /lib\/mcp\/tools\/agentes\.ts/);
 });
 
 test("banco descartável testa rollback após erro de cadastro e sucesso conjunto", () => {

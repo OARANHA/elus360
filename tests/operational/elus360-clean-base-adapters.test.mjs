@@ -233,7 +233,18 @@ test('T06-C: entrypoints já compostos preservam opt-in e recusam reaplicar adap
     assert.match(sh,/ELUS_DISTRIBUTION_NO_GO/);
   }
   assert.match(install,/if ! build_local_pedido && ! trio_publicado/);
-  assert.match(update,/if ! build_local_pedido && ! dc pull/);
+  // O updater v1.137 delega o pull antes de alterar banco ou parar o app.
+  const common=readFileSync(new URL('../../hostgator-setup-kit/_common.sh',import.meta.url),'utf8');
+  const preflight=update.indexOf('ELUS_VEREDITO_IMAGENS="$(veredito_das_imagens_da_release');
+  const pull=update.indexOf('if ! baixar_imagens_da_versao .env "$VERSAO_ALVO"; then');
+  const explicitBuild=update.indexOf('if build_local_pedido; then\n  construir_aqui_e_subir "$VERSAO_ALVO"');
+  assert.ok(preflight>=0 && pull>preflight && explicitBuild>pull);
+  assert.match(update.slice(pull,explicitBuild),/pull incompleto; build automático proibido/);
+  const helper=common.slice(common.indexOf('baixar_imagens_da_versao() {'),common.indexOf('# Por que o portão recusou?'));
+  assert.match(helper,/dc pull && exit 0/);
+  assert.match(helper,/if dc pull; then/);
+  assert.match(helper,/exit 1/);
+  assert.doesNotMatch(helper,/dc build|construir_aqui_e_subir/);
   // Evitar dupla adaptação, que criaria portões divergentes sem sinalizar erro.
   assert.throws(()=>composeOptionalInstallEntrypoint(install),/ELUS_ENTRYPOINT_CONTRACT_CHANGED/);
   assert.throws(()=>composeOptionalUpdateEntrypoint(update),/ELUS_ENTRYPOINT_CONTRACT_CHANGED/);

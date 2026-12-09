@@ -1,0 +1,1072 @@
+{
+  "schema_version": 1,
+  "base_head": "88d73108a6e2221b3c1840f1aa1ccb9d470d8343",
+  "target_sha": "09c81836aa343507c7018544730660bd82515a6e",
+  "merge_base": "0b60c5abaace17922ae645399a6a6183a5f5c357",
+  "resolutions": [
+    {
+      "path": ".env.example",
+      "stages": [
+        "e74d2cf665da729e5ca5042879d56ad64cb9c6df",
+        "5d4615b0e2c825d3152feb654de236dc82d0712d",
+        "ee2ca753954197643ad9c5132349b68c3ef8b684"
+      ],
+      "strategy": "env_elus",
+      "reason": "Preservar toda a configuração upstream, inclusive NOWEB/STARTING; reaplicar somente as duas variáveis ELUS vazias e seus comentários.",
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "CLAUDE.md",
+      "stages": [
+        "58bdf20f39a04ff56878987dcf0ab770426aabc4",
+        "157f0b8107b98e5b35deae84a1844aba5c0fedb6",
+        "33282e709e01414c8cb9486cc970b8363ead410d"
+      ],
+      "strategy": "claude_elus",
+      "reason": "Doutrina upstream reorganizada e pin NOWEB convergente; preservar os dez guias ELUS e tornar explícito que integração não autoriza deploy.",
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "docs/SETUP.md",
+      "stages": [
+        "1a17bc45bca1300e4b4efe64048201f26496bb0b",
+        "981e9f6fdb426a702a0cd0cbc77d66f1f0c1808e",
+        "81a2b31868ed7c9903775a5fc91d4b426263ebf1"
+      ],
+      "strategy": "upstream",
+      "reason": "Única alteração ELUS era atualizar pin WAHA, já incorporado com auto-web e precisão sobre prova anterior; preservar demais informações novas.",
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "tests/unit/waha-engine-config.test.ts",
+      "stages": [
+        "d03a316f56209482f3bc7cc92a47e248ec9c755e",
+        "e3aa294e73fc63e312a711669924aa3650d1776d",
+        "b3f50806730c217943d88e905fb89c57b68bcf90"
+      ],
+      "strategy": "upstream",
+      "reason": "As asserções ELUS e upstream são idênticas; só comentário upstream mais preciso. Não remove teste.",
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "lib/ai/par-provedor-modelo.ts",
+      "stages": [
+        "7e01a343fb7366ef60ed850978d7851751faac8f",
+        "f4746ee13240332b14ec47183a8f990cb1613ceb",
+        "4ef5f1ec30608fa44b45df004d46f3eefaae7fb2"
+      ],
+      "strategy": "exact_edits",
+      "reason": "União de agregadores oficiais, incluindo aimlapi, com Chutes ELUS.",
+      "edits": [
+        [
+          "const AGREGADORES: ReadonlySet<string> = new Set([\"openrouter\", \"requesty\", \"aimlapi\", \"custom\"]);",
+          "const AGREGADORES: ReadonlySet<string> = new Set([\"openrouter\", \"requesty\", \"aimlapi\", \"custom\", \"chutes\"]);"
+        ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "lib/agent-engine/edge/llm/capabilities.ts",
+      "stages": [
+        "e5e5873ec048b273fe5adb5cf6dafec4d51ef345",
+        "2741b5e6bce707f92963f23fa98642fa8c0f310e",
+        "f825fc0b35804e661229d84480231a258720b141"
+      ],
+      "strategy": "exact_edits",
+      "reason": "União de agregadores oficiais, incluindo aimlapi, com Chutes ELUS.",
+      "edits": [
+        [
+          "const ROTEADORES = new Set([\"openrouter\", \"requesty\", \"aimlapi\", \"custom\"]);",
+          "const ROTEADORES = new Set([\"openrouter\", \"requesty\", \"aimlapi\", \"custom\", \"chutes\"]);"
+        ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "tests/e2e/meta-lead-submitted-causal.spec.ts",
+      "stages": [
+        "9eb64bcc6891a2422d6797cc34c45f066400ff98",
+        "fff0d49bc03bc5ea7a06eb9e45e48ebb7aba6d3d",
+        "07e6b81c09aca753e20f018c658ffd10188a7d81"
+      ],
+      "strategy": "upstream",
+      "reason": "Upstream incorporou escopo main, contagem única ELUS e espera de revelação.",
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "app/(public)/login/page.tsx",
+      "stages": [
+        "f6d26c8357752d20176c30cf3d1fdb1488d7036e",
+        "5bb48492d80d8fd2c3478461224aff4022c48272",
+        "d15eba1c71c85494b4967b68889ac897da7959cb"
+      ],
+      "strategy": "exact_edits",
+      "reason": "Wrapper visual ELUS sobre login oficial, preservando Suspense/condição GoTrue.",
+      "edits": [
+        [
+          "import Link from \"next/link\";\n",
+          "import Link from \"next/link\";\nimport { ElusLoginExperience } from \"@/components/elus360/auth/ElusLoginExperience\";\n"
+        ],
+        [
+          "  return (\n    <div className=\"space-y-6\">\n",
+          "  return (\n    <ElusLoginExperience nome={marca.nome}>\n      <div className=\"space-y-6\">\n"
+        ],
+        [
+          "    </div>\n  );\n}\n",
+          "      </div>\n    </ElusLoginExperience>\n  );\n}\n"
+        ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "components/inbox/InboxFilters.tsx",
+      "stages": [
+        "27f348a5ef4adc36966dff62f3c21e151745fa31",
+        "547e8bfed4340cb87e5b6b3ceb7d9573021f525c",
+        "97f90fa9b6a1c15e612d3cad64dc15a3f43e39a6"
+      ],
+      "strategy": "exact_edits",
+      "reason": "Preservar nome acessível com texto visível e contagem na nova estrutura.",
+      "edits": [
+        [
+          "  // Os MESMOS filtros que a lista aplicou.",
+          "  // WCAG 2.5.3: nome acessivel inclui o texto visivel (sem tag ou chip + contagem).\n  const tagExibida = etiquetas[0] ?? t(\"Todas as tags\");\n  const nomeDoFiltroDeTag = t(\"Filtrar por tag\") + \": \" + tagExibida +\n    (etiquetas.length > 1 ? \"+\" + (etiquetas.length - 1) : \"\");\n  // Os MESMOS filtros que a lista aplicou."
+        ],
+        [
+          "O gatilho continua com `aria-label=\"Filtrar por tag\"` e a MESMA",
+          "O gatilho preserva a finalidade no prefixo acessivel e a MESMA"
+        ],
+        [
+          "aria-label={t(\"Filtrar por tag\")}",
+          "aria-label={nomeDoFiltroDeTag}"
+        ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "lib/i18n/dicionario.ts",
+      "stages": [
+        "7884118824fb6fb17b420e9038e1ede60dbe33b6",
+        "7bc3524688d6a8f220580f7b98ef3192b75b2c5f",
+        "e3dd61649f715c243ff6a0d496c698928632f440"
+      ],
+      "strategy": "exact_edits",
+      "reason": "47 chaves ELUS aditivas; Salvar permissões já existe com valor idêntico.",
+      "edits": [
+        [
+          "\n};\n\n/**\n * Traduz, ou devolve o próprio texto.",
+          "\n  // ELUS360 v1.102.0 — traduções dos painéis de IA e da página pública.\n  \"IA ELUS360 gerenciada\": { es: \"IA ELUS360 gestionada\" },\n  \"Privacidade\": { es: \"Privacidad\" },\n  \"Acessar minha conta\": { es: \"Acceder a mi cuenta\" },\n  \"O CRM que\": { es: \"El CRM que\" },\n  \"trabalha por você.\": { es: \"trabaja por ti.\" },\n  \"Entrar na plataforma\": { es: \"Entrar a la plataforma\" },\n  \"Atendimento centralizado\": { es: \"Atención centralizada\" },\n  \"Conversas e histórico em um só lugar.\": { es: \"Conversaciones e historial en un solo lugar.\" },\n  \"Atendimento e qualificação com transferência para pessoas.\": { es: \"Atención y calificación con transferencia a personas.\" },\n  \"Acompanhe oportunidades e clientes.\": { es: \"Haz seguimiento de oportunidades y clientes.\" },\n  \"Agenda integrada\": { es: \"Agenda integrada\" },\n  \"Organize compromissos da operação.\": { es: \"Organiza las citas de la operación.\" },\n  \"Acesso ao Elus\": { es: \"Acceso a Elus\" },\n  \"Integrações com o Google\": { es: \"Integraciones con Google\" },\n  \"Informações legais\": { es: \"Información legal\" },\n  \"Não foi possível consultar as permissões.\": { es: \"No se pudieron consultar los permisos.\" },\n  \"Falha de conexão ao consultar permissões.\": { es: \"Error de conexión al consultar los permisos.\" },\n  \"Não foi possível atualizar as permissões.\": { es: \"No se pudieron actualizar los permisos.\" },\n  \"Permissões salvas para esta empresa.\": { es: \"Permisos guardados para esta empresa.\" },\n  \"Falha de conexão ao salvar.\": { es: \"Error de conexión al guardar.\" },\n  \"Autonomia técnica de IA\": { es: \"Autonomía técnica de IA\" },\n  \"A plataforma gerencia a IA por padrão. Libere apenas as escolhas técnicas que esta empresa pode modificar. Desligar uma permissão não exclui chaves ou versões já publicadas.\": { es: \"La plataforma gestiona la IA de forma predeterminada. Habilita únicamente las opciones técnicas que esta empresa puede modificar. Desactivar un permiso no elimina claves ni versiones ya publicadas.\" },\n  \"Carregando permissões…\": { es: \"Cargando permisos…\" },\n  \"Falha ao consultar a IA da empresa.\": { es: \"Error al consultar la IA de la empresa.\" },\n  \"Falha de conexão.\": { es: \"Error de conexión.\" },\n  \"Padrão salvo. Agentes publicados e configurações próprias foram preservados.\": { es: \"Configuración predeterminada guardada. Se conservaron los agentes publicados y las configuraciones propias.\" },\n  \"IA fornecida pela plataforma\": { es: \"IA proporcionada por la plataforma\" },\n  \"Defina provedor, modelo e credencial padrão desta empresa. Agentes já publicados não serão alterados.\": { es: \"Define el proveedor, modelo y credencial predeterminados de esta empresa. Los agentes ya publicados no se modificarán.\" },\n  \"Organização selecionada:\": { es: \"Organización seleccionada:\" },\n  \"Consultando configuração…\": { es: \"Consultando configuración…\" },\n  \"Provedor padrão\": { es: \"Proveedor predeterminado\" },\n  \"Escolha o provedor\": { es: \"Elige el proveedor\" },\n  \"Escolha o modelo\": { es: \"Elige el modelo\" },\n  \"Identificador exato do modelo\": { es: \"Identificador exacto del modelo\" },\n  \"Credencial da organização\": { es: \"Credencial de la organización\" },\n  \"Escolha a credencial\": { es: \"Elige la credencial\" },\n  \"Chave da instalação (se disponível)\": { es: \"Clave de la instalación (si está disponible)\" },\n  \"Nenhuma credencial personalizada validada para esta empresa. Cadastre-a no fluxo de credenciais autorizado antes de ativar.\": { es: \"No hay ninguna credencial personalizada validada para esta empresa. Regístrala mediante el flujo autorizado de credenciales antes de activar.\" },\n  \"agentes publicados\": { es: \"agentes publicados\" },\n  \"configurações próprias preservadas\": { es: \"configuraciones propias conservadas\" },\n  \"Ativar padrão\": { es: \"Activar configuración predeterminada\" },\n  \"Empresa inválida.\": { es: \"Empresa no válida.\" },\n  // ELUS360: textos próprios da IA gerenciada e catálogo Chutes.ai.\n  \"A IA ELUS360 desta empresa precisa ser configurada pelo administrador da plataforma.\": { es: \"La IA ELUS360 de esta empresa debe ser configurada por el administrador de la plataforma.\" },\n  \"A IA ELUS360 desta empresa precisa ser validada pelo administrador da plataforma.\": { es: \"La IA ELUS360 de esta empresa debe ser validada por el administrador de la plataforma.\" },\n  \"Inteligência artificial ELUS360\": { es: \"Inteligencia artificial ELUS360\" },\n  \"Configurada e gerenciada pela plataforma.\": { es: \"Configurada y gestionada por la plataforma.\" },\n  \"IA incluída pela instalação ELUS 360 ou credencial própria da empresa, com catálogo OpenAI-compatível de modelos.\": { es: \"IA incluida en la instalación ELUS 360 o credencial propia de la empresa, con un catálogo de modelos compatible con OpenAI.\" },\n};\n\n/**\n * Traduz, ou devolve o próprio texto."
+        ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "app/app/ai/agents/[id]/_actions.ts",
+      "stages": [
+        "db28b3709d51cd74a8c31f2fb863a62e27a63a05",
+        "34a84764c4397b8d85876beb279c2d65702d4976",
+        "b71c07ddff7fdfb8ff7686e61541fa6d97211cf0"
+      ],
+      "strategy": "exact_edits",
+      "reason": "Preserva novo serviço compartilhado e RPC de criação atômica ELUS, inclui cadastro na transação e recusa nome duplicado sem declarar rascunho salvo.",
+      "edits": [
+        [
+          "  NOME_DE_AGENTE_EM_USO,\n  RASCUNHO_SALVO_NOME_NAO_MUDOU,\n",
+          ""
+        ],
+        [
+          "import { publicarVersao, reverterParaVersao, salvarRascunhoDaVersao } from \"@/lib/ai/agents/edicao\";",
+          "import { publicarVersao, reverterParaVersao, salvarRascunhoDaVersao } from \"@/lib/ai/agents/edicao\";\nimport { podeGerenciarIaDaPlataforma } from \"@/lib/elus360/ai-managed/server\";\nimport { escritaDeAdminOuRecusa } from \"@/lib/auth/escritaDeAdminOuRecusa\";"
+        ],
+        [
+          "/**\n * Grava as colunas de cadastro em `ai_agents` — e só quando alguma mudou.\n *\n * Uma rodada que não mudou nada não é mutação, e auditar todo \"Salvar rascunho\"\n * encheria `api_audit_log` de linha sem efeito. A comparação é contra a linha\n * lida no mesmo request.\n */\nasync function gravarCadastroDoAgente(\n  admin: ReturnType<typeof createAdminClient>,\n  args: {\n    agentId: string;\n    orgId: string;\n    actorUserId: string;\n    requestId: string;\n    atual: { name?: unknown; description?: unknown; priority?: unknown };\n    pedido: { name?: string; description?: string | null; priority?: number };\n  },\n): Promise<{ erro: string; doBanco: unknown } | { mudou: string[] }> {\n  const patch: Record<string, unknown> = {};\n  for (const campo of [\"name\", \"description\", \"priority\"] as const) {\n    const novo = args.pedido[campo];\n    if (novo === undefined) continue;\n    if ((args.atual[campo] ?? null) === (novo ?? null)) continue;\n    patch[campo] = novo ?? null;\n  }\n  if (Object.keys(patch).length === 0) return { mudou: [] };\n\n  // Service role bypassa RLS: o filtro de organização é manual e obrigatório.\n  const { error } = await admin\n    .from(\"ai_agents\")\n    .update({ ...patch, updated_at: new Date().toISOString() })\n    .eq(\"id\", args.agentId)\n    .eq(\"organization_id\", args.orgId);\n  if (error) return { erro: error.message, doBanco: error };\n\n  void audit({\n    action: \"ai_agent.updated\",\n    actorUserId: args.actorUserId,\n    organizationId: args.orgId,\n    resourceType: \"ai_agent\",\n    resourceId: args.agentId,\n    requestId: args.requestId,\n    metadata: { fields: Object.keys(patch) },\n  });\n  return { mudou: Object.keys(patch) };\n}\n\n",
+          ""
+        ],
+        [
+          "  // A regra inteira (agente da organização, escopo, QUAL rascunho recebe a\n  // escrita, PATCH ou INSERT, auditoria) mora em `lib/ai/agents/edicao.ts` — a\n  // mesma que o MCP do CRM usa. Aqui só sobra o que é da tela: o cadastro do\n  // agente (nome, descrição, ordem) e o revalidate.\n  const salvo = await salvarRascunhoDaVersao(admin, {\n    orgId: activeOrg.orgId,\n    agentId,\n    payload,\n    ator: { userId: authUser.id, apiTokenId: null, requestId },\n  });\n  if (!salvo.ok) return salvo;\n  const { agente } = salvo.data;\n\n  if (cadastroParsed?.success) {\n    const r = await gravarCadastroDoAgente(admin, {\n      agentId,\n      orgId: activeOrg.orgId,\n      actorUserId: authUser.id,\n      requestId,\n      atual: agente,\n      pedido: cadastroParsed.data,\n    });\n    // As duas escritas não são atômicas. O desfecho tem de dizer o que\n    // gravou: um toast verde genérico aqui reproduz o defeito com outra cara.\n    if (\"erro\" in r) {\n      if (ehNomeDeAgenteRepetido(r.doBanco)) {\n        // O rascunho FOI salvo — o que não entrou foi o nome do cadastro. Dizer\n        // só \"já existe um agente com esse nome\" faria a pessoa achar que\n        // perdeu o trabalho; dizer só \"o cadastro não\" mandaria procurar\n        // defeito onde há um nome para trocar.\n        return {\n          ok: false,\n          error: CODIGO_NOME_DE_AGENTE_EM_USO,\n          message: `${NOME_DE_AGENTE_EM_USO} ${RASCUNHO_SALVO_NOME_NAO_MUDOU}`,\n        };\n      }\n      return {\n        ok: false,\n        error: \"internal_error\",\n        message: `O rascunho foi salvo, mas o cadastro do agente não: ${r.erro}`,\n      };\n    }\n    if (r.mudou.length > 0) revalidatePath(\"/app/ai/agents\");\n  }\n\n",
+          "  // UI e MCP compartilham a mesma autorização e a RPC transacional ELUS.\n  const salvo = await salvarRascunhoDaVersao(admin, {\n    orgId: activeOrg.orgId, agentId, payload,\n    ator: { userId: authUser.id, apiTokenId: null, requestId },\n    cadastro: cadastroParsed?.success ? cadastroParsed.data : undefined,\n  });\n  if (!salvo.ok) return salvo;\n  if (cadastroParsed?.success) revalidatePath(\"/app/ai/agents\");\n"
+        ],
+        [
+          "  // Cria agent kind='mcp_agent' + v1 draft. Compensa rollback se versão falhar.\n  const { data: agentRow, error: agentErr } = await admin\n    .from(\"ai_agents\")\n    .insert({\n      organization_id: activeOrg.orgId,\n      name: parsed.data.name,\n      description: parsed.data.description ?? null,\n      model: parsed.data.version.model,\n      system_prompt: parsed.data.version.system_prompt,\n      kind: \"mcp_agent\",\n      priority: parsed.data.priority,\n      is_active: false,\n      is_default: false,\n      created_by: authUser.id,\n    })\n    .select(\"id\")\n    .single();\n\n  if (agentErr || !agentRow) {\n    // Nome repetido na organização (#3952): o índice `ai_agents_name_unique` é\n    // `(organization_id, name)`. A tela marca o campo de nome com a frase, então\n    // a Action devolve o CÓDIGO e não a mensagem: quem traduz é o cliente, que\n    // sabe o idioma de quem está logado (`useT`), e o toast genérico não é o\n    // lugar de um erro que mora num campo.\n    if (ehNomeDeAgenteRepetido(agentErr)) {\n      return { ok: false, error: CODIGO_NOME_DE_AGENTE_EM_USO };\n    }\n    return { ok: false, error: \"internal_error\", message: agentErr?.message };\n  }\n\n  const v = parsed.data.version;\n  const { error: versionErr } = await admin.from(\"ai_agent_versions\").insert({\n    organization_id: activeOrg.orgId,\n    agent_id: agentRow.id,\n    version_number: 1,\n    system_prompt: v.system_prompt,\n    provider: v.provider,\n    model: v.model,\n    credential_id: v.credential_id,\n    tool_ids: v.tool_ids,\n    trigger_config: v.trigger_config ?? undefined,\n    channel_session_id: v.channel_session_id,\n    max_steps: v.max_steps,\n    token_budget: v.token_budget,\n    cost_budget_cents: v.cost_budget_cents,\n    history_message_window: v.history_message_window,\n    history_token_window: v.history_token_window,\n    handoff_keywords: v.handoff_keywords,\n    handoff_tool_enabled: v.handoff_tool_enabled,\n    handoff_legal_enabled: v.handoff_legal_enabled,\n    image_vision_enabled: v.image_vision_enabled,\n    proposal_ai_draft_enabled: v.proposal_ai_draft_enabled,\n    cases_enabled: v.cases_enabled,\n    split_messages: v.split_messages,\n    split_max_chars: v.split_max_chars,\n    inbound_debounce_ms: v.inbound_debounce_ms ?? null,\n    reply_min_interval_ms: v.reply_min_interval_ms ?? null,\n    followup: v.followup,\n    voz_enabled: v.voz_enabled,\n    voz_quando: v.voz_quando,\n    // O corpo ACEITAVA estes cinco e o INSERT os descartava: criar o assistente\n    // pela tela com papel Operador, escopo de funil ou material marcado produzia\n    // uma versão com tudo no default do banco — desligado e vazio.\n    operator_enabled: v.operator_enabled,\n    operator_model: v.operator_model,\n    operator_tool_ids: v.operator_tool_ids,\n    pipeline_ids: v.pipeline_ids,\n    knowledge_source_ids: v.knowledge_source_ids,\n    skill_names: v.skill_names,\n    status: \"draft\",\n    created_by: authUser.id,\n  });\n\n  if (versionErr) {\n    // Compensação — archiva o agent recém criado para evitar lixo.\n    await admin\n      .from(\"ai_agents\")\n      .update({ archived_at: new Date().toISOString() })\n      .eq(\"id\", agentRow.id)\n      .eq(\"organization_id\", activeOrg.orgId);\n    return { ok: false, error: \"internal_error\", message: versionErr.message };\n  }\n\n",
+          "  // A autorização técnica é reavaliada no banco sob lock.\n  // Uma recusa de MFA do Superadmin mantém seu código próprio: não vira false.\n  let platformBypass = false;\n  if (podeGerenciarIaDaPlataforma(authUser)) {\n    const autorizado = await escritaDeAdminOuRecusa();\n    if (!autorizado.ok) return { ok: false, error: autorizado.error };\n    platformBypass = true;\n  }\n\n  // O mesmo RPC protegido da API REST cria agente e versão atomicamente.\n  const { mcpAgentDraftRecords } = await import(\"@/lib/ai/agents/create-draft\");\n  const records = mcpAgentDraftRecords(\n    { orgId: activeOrg.orgId, userId: authUser.id }, parsed.data,\n  );\n  const { data: created, error: createError } = await admin.rpc(\n    \"fn_elus_ai_agent_create_guarded\",\n    {\n      p_org: activeOrg.orgId,\n      // A RPC 9901 proíbe organization_id/agent_id/version_number/status no\n      // payload: ela própria deriva essas colunas sob lock da organização.\n      // Espalhar records.agent/version inteiros enviaria metadados internos e\n      // provocaria 42501 antes da criação (sem qualquer linha persistida).\n      p_agent: {\n        id: records.agent.id,\n        name: records.agent.name,\n        description: records.agent.description,\n        model: records.agent.model,\n        system_prompt: records.agent.system_prompt,\n        kind: \"mcp_agent\",\n        priority: records.agent.priority,\n        is_active: false,\n        is_default: false,\n        created_by: authUser.id,\n      },\n      p_version: {\n        ...parsed.data.version,\n        id: records.version.id,\n        created_by: authUser.id,\n      },\n      p_platform_bypass: platformBypass,\n    },\n  );\n  if (ehNomeDeAgenteRepetido(createError)) return { ok: false, error: CODIGO_NOME_DE_AGENTE_EM_USO };\n  if (createError || !created || typeof created !== \"object\" || Array.isArray(created)) {\n    return { ok: false, error: \"internal_error\" };\n  }\n  if (\"error\" in created) {\n    return { ok: false, error:\n      created.error === \"forbidden_platform_ai\" ? \"forbidden_platform_ai\" : \"configuracao_ia_indisponivel\",\n    };\n  }\n  const agentRow = created.agent;\n  if (!agentRow || typeof agentRow !== \"object\" || !(\"id\" in agentRow)) {\n    return { ok: false, error: \"internal_error\" };\n  }\n\n"
+        ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "docker-compose.local.yml",
+      "stages": [
+        "2742cb6870cc5352cb1c0b2c0bb30582392be9e9",
+        "2eb274b15cf2ecf9300201f9bf9414b8420dc7d1",
+        "7868db88f5aea9f5b37c49d5b957d2031b2b7601"
+      ],
+      "strategy": "upstream",
+      "reason": "Pin WAHA e variáveis NOWEB ELUS já incorporados; preserva eventos de chamadas e persistência de mídia upstream.",
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "docker-compose.yml",
+      "stages": [
+        "ca306d9aad74c9404616db60edd460680267b718",
+        "e59a0705e4bf98ba717f1cf34495863b6dcec41e",
+        "e36c246ac25a3a1d5aa26ea149ad52c36ce21bf5"
+      ],
+      "strategy": "upstream",
+      "reason": "Variáveis NOWEB ELUS já incorporadas; mantém autenticação SHA512 e novos eventos/mídia.",
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "docker-compose.prod.yml",
+      "stages": [
+        "6f2be9b3e6c88681ef152239c646c2a649e3ca91",
+        "62a83009842950be39b5b95269c0850486aa71f8",
+        "3e233f5e4f0a5a500ba5c2bf8c4d74564292190c"
+      ],
+      "strategy": "compose_prod",
+      "reason": "Preserva hardening, CPU, WAHA e mídia upstream; quatro defaults herdados do Compose ELUS pinado, sem duplicar namespace, e remoção dos três blocos de build implícito.",
+      "edits": [
+        [
+          "    # SEM `build:` AO LADO, de propósito — e é assim que o portão do update.sh\n    # é consultado. Medido no Compose: com `image:` + `build:` no mesmo bloco,\n    # o `up -d` CONSTRÓI em QUALQUER falha de pull (tag inexistente, registro\n    # fora por DNS, \"no matching manifest\"), seja o `pull_policy` `always`,\n    # `missing` ou sem a chave. Aqui isso seria o pior desfecho possível: o app é\n    # o único build pesado da stack, e o portão `build_local_permitido` (#1955)\n    # — que RECUSA construir quando o registro não responde, depois do apagão de\n    # DNS que virou OOM no `next-build` e o CRM em 502 — só é consultado quando\n    # o `up -d` FALHA. Sem `build:` aqui, a falta da imagem do app é o que faz o\n    # `up -d` falhar e entrega a decisão ao portão; quem o Compose constrói\n    # sozinho é worker, scheduler e voice-agent, cujo build é barato (pnpm\n    # install e apk add) — o escape deles continua.\n    #\n    # Quem QUER construir o app usa o docker-compose.build.yml\n    # (`docker compose -f docker-compose.prod.yml -f docker-compose.build.yml\n    # build`), que passa `APP_VERSION` como argumento — por este `build:` o app\n    # sairia com o `APP_VERSION=dev` que está no Dockerfile.\n    #\n    # `image:` continua obrigatório (invariante 1 da doutrina de packaging):\n    # um serviço build-only é pulado pelo pull e NUNCA é atualizado. Aqui a\n    # imagem continua vindo do registro.\n",
+          "    # Todas as imagens próprias vêm de GHCR ELUS360; nenhum fallback de build na VPS.\n"
+        ],
+        [
+          "    # O `build:` continua abaixo de propósito: com os dois presentes, o Compose\n    # usa a imagem quando ela existe e CONSTRÓI quando não existe (medido). É o\n    # que mantém a mudança aditiva — registry fora do ar, ou versão anterior à\n    # primeira publicação, caem no comportamento antigo em vez de quebrar.\n    #\n",
+          "    # Ausência de imagem é erro de distribuição ELUS, nunca fallback de build.\n    #\n"
+        ],
+        [
+          "    build:\n      context: .\n      dockerfile: Dockerfile.worker\n      # ── A IDENTIDADE DO BUILD QUE O `up -d` FAZ SOZINHO (#5196) ───────────\n      #\n      # Este bloco não é só o escape do operador: quando o `dc pull` do\n      # `update.sh` falha, o `up -d` o executa e grava o resultado SOB A TAG\n      # OFICIAL da release (`${WORKER_IMAGE}`). Sem os dois campos abaixo, essa\n      # imagem saía com `APP_VERSION=dev` — o default do `Dockerfile.worker` —\n      # e SEM `org.opencontainers.image.revision`, que no fluxo oficial é o CI\n      # que carimba. Como o `.env` guarda `WORKER_PULL_POLICY=missing`, a tag\n      # já existia no disco e o Docker nunca mais puxava a oficial: o\n      # `_runtime.sh` lia `revision: null`, gravava `source_verified: false` e\n      # a confirmação de versão do parque ficava travada para sempre.\n      #\n      # O valor de `APP_VERSION` vem do ambiente: o `update.sh` exporta a\n      # versão alvo antes do `up -d` e o `construir_aqui_e_subir` já exportava\n      # a dele. Sem ninguém exportando, `${APP_VERSION:-dev}` mantém o\n      # comportamento antigo (build à mão, sem versão de release).\n      #\n      # `APP_REVISION` é o commit de onde a imagem foi construída. Vazio é\n      # aceito pelo Compose e o label sai vazio — que é o que o `_runtime.sh`\n      # já trata como não-medido (`^[a-f0-9]{40,64}$` não casa com vazio),\n      # exatamente como hoje. NÃO é para o label mentir: quem não sabe a\n      # revisão não carimba uma.\n      args:\n        APP_VERSION: ${APP_VERSION:-dev}\n      labels:\n        org.opencontainers.image.revision: ${APP_REVISION:-}\n",
+          "    # Produção ELUS360: somente imagem prebuildada do CI, sem fallback local.\n"
+        ],
+        [
+          "    build:\n      context: .\n      dockerfile: Dockerfile.scheduler\n      # Mesma identidade do `worker` (#5196, o porquê está lá): o `up -d` de\n      # produção constrói este serviço quando o pull falha, e o que ele\n      # constrói fica sob a tag oficial da release. Sem estes dois, a imagem\n      # saía com `APP_VERSION=dev` e sem revisão, e o `_runtime.sh` marcava\n      # `source_verified: false`.\n      args:\n        APP_VERSION: ${APP_VERSION:-dev}\n      labels:\n        org.opencontainers.image.revision: ${APP_REVISION:-}\n",
+          "    # Produção ELUS360: somente imagem prebuildada do CI, sem fallback local.\n"
+        ],
+        [
+          "    build:\n      context: .\n      dockerfile: Dockerfile.voice-agent\n      # Mesma identidade do `worker` (#5196, o porquê está lá). O\n      # `Dockerfile.voice-agent` também aceita `ARG APP_VERSION`; a revisão vai\n      # como label de imagem.\n      args:\n        APP_VERSION: ${APP_VERSION:-dev}\n      labels:\n        org.opencontainers.image.revision: ${APP_REVISION:-}\n",
+          "    # Produção ELUS360: somente imagem prebuildada do CI, sem fallback local.\n"
+        ],
+        [
+          "  # nunca build-only (doutrina de packaging, invariante 1). `build:` fica ao\n  # lado só como escape.",
+          "  # nunca build-only. ELUS360 exige imagem publicada, sem fallback local."
+        ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "supabase/baseline.sql",
+      "stages": [
+        "e82bf528e36dce1c3f118c645c7e76fe2f93230b",
+        "ca9bdb5a39a12a118f99642c91b5c597b56aa7ed",
+        "99f3120dd9884f5975fef57b79b31f805647df97"
+      ],
+      "strategy": "baseline_forward",
+      "reason": "Reutiliza compositor v1.108 com paridade exata do baseline anterior, quatro migrations imutáveis e varredura anon final. Preserva 9651/9657; sem DDL.",
+      "migrations": [
+        [
+          "supabase/migrations/20261028235959_9900_elus_ai_autonomy_guarded.sql",
+          "b4fd132fdd482c017a823f2baf013b20b2850c2d"
+        ],
+        [
+          "supabase/migrations/20261106140000_9901_elus_ai_agent_create_fields.sql",
+          "b91a939129f637db5f8bbc74019ac9694d335a93"
+        ],
+        [
+          "supabase/migrations/20261106160000_9902_elus_molde_chutes_pt409.sql",
+          "f718675d50b4ae1dc81373b15139acda4767ec13"
+        ],
+        [
+          "supabase/migrations/20261106170000_9903_elus_agent_version_columns.sql",
+          "7d6af15a5306912fe3b1fe595ff277a56a7afbb6"
+        ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "stages": [
+        "feb805850e0c160e3d86eb4cb5c4fbca17411fe3",
+        "37eec6b803c8d1eb6a3cf6db57e3798221644d14",
+        "07860c1ace6e984719e46c67f6fb7c38bf3406be"
+      ],
+      "strategy": "exact_edits",
+      "reason": "Matriz oficial 8 shards + cercas/kit + typecheck, operacional ELUS na parte 9; preserva runner público, teto de memória e skill ELUS; nega roteamento VPS novo.",
+      "edits": [
+        [
+          "    # Executor próprio para trabalho nosso quando EXECUTOR_PROPRIO=ligado; o\n    # porquê e a guarda contra fork: comentário do e2e-parte no e2e.yml.\n    runs-on: ${{ vars.EXECUTOR_PROPRIO == 'ligado' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && 'deskcomm-proprio' || 'ubuntu-latest' }}\n",
+          "    # ELUS360: runner publico isolado, nunca private VPS\n    runs-on: ubuntu-24.04\n"
+        ],
+        [
+          "    # RUNNERS PRÓPRIOS (VPS `deskcomm-vps`, aprovados pelo dono em 12/11/2026).\n    # Por quê: a fila do Actions (teto de jobs simultâneos) segura esta matriz,\n    # que é a perna mais longa do CI. Dois runners numa VPS dedicada\n    # (`vps-devops-1` e `-2`, rótulos `self-hosted, deskcomm-vps`) tiram as duas\n    # majors dessa fila.\n    # A expressão é só ROTEAMENTO: manda para lá push (a `main`) e PR de branch\n    # deste repositório, nunca de bot, e só com a variável de repositório\n    # `RUNNER_PROPRIO=ligado`. Todo o resto — fork, dependabot, dispatch, variável\n    # ausente — fica no `ubuntu-latest`. A TRAVA não mora aqui: num PR de fork o\n    # GitHub roda o ci.yml do fork, que pode reescrever este `runs-on`. Quem\n    # recusa fork e bot é o gancho de entrada no host\n    # (infra/executor-proprio/so-o-que-e-nosso.sh; ver o README de lá).\n    # Dois jobs no MESMO host dividem o daemon Docker e o usuário: porta e nome\n    # de contêiner já são únicos nos scripts (porta do daemon, `$$`), o HOME é\n    # do job (passo abaixo) e a limpeza no fim é `always()` aqui e no gancho de\n    # saída do host (infra/executor-proprio/limpa-depois.sh).\n    # RISCO: se os dois runners caírem, estas pernas ESPERAM na fila (até o\n    # GitHub desistir, ~24h) em vez de falhar — e o check `invariants` espera junto.\n    # COMO DESLIGAR, sem PR: `gh variable set RUNNER_PROPRIO --body desligado`\n    # (vale para os jobs NOVOS; os que já estão na fila do runner próprio têm de\n    # ser cancelados e reexecutados). Para desfazer de vez: `runs-on: ubuntu-latest`\n    # aqui e ajustar tests/unit/executor-proprio-so-roda-o-que-e-nosso.test.ts.\n    runs-on: ${{ vars.RUNNER_PROPRIO == 'ligado' && !endsWith(github.actor, '[bot]') && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('[\"self-hosted\",\"deskcomm-vps\"]') || 'ubuntu-latest' }}\n",
+          "    # ELUS360: runner publico isolado, nunca private VPS\n    runs-on: ubuntu-24.04\n"
+        ],
+        [
+          "      - name: Cercas estruturais\n        if: matrix.parte == 9\n",
+          "      # ELUS360: regressões locais específicas na parte das cercas, não em shard unit.\n      - name: ELUS operational tests (node:test)\n        if: matrix.parte == 9\n        run: pnpm test:operational\n\n      - name: Cercas estruturais\n        if: matrix.parte == 9\n"
+        ],
+        [
+          "          NODE_OPTIONS: --max-old-space-size=8192\n",
+          "          NODE_OPTIONS: --max-old-space-size=12288\n"
+        ],
+        [
+          "run: bash .agents/skills/deskcomm-operacao/scripts/conferir-mapa.sh --ci",
+          "run: bash .agents/skills/elus360-operacao/scripts/conferir-mapa.sh --ci"
+        ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": ".github/workflows/e2e.yml",
+      "stages": [
+        "37aeecfd141afe326c8f984da72ca91dabf00e11",
+        "9148281f27a2bd2ca05ab0c99f8a9b28dd9c63dd",
+        "1c45053dbcf60b05a8be887533f0632131a19ffc"
+      ],
+      "strategy": "exact_edits",
+      "reason": "Mantém matriz e WAHA oficiais; reaplica runner público, guarda LISTEN sem matar processos e seed superadmin fora da parte fresh.",
+      "edits": [
+        [
+          "    # Executor próprio para trabalho NOSSO (push na main, PR de branch deste\n    # repo) quando a variável de repositório EXECUTOR_PROPRIO vale `ligado`;\n    # máquinas do GitHub para todo o resto, fork inclusive. A expressão decide\n    # só para quem não a edita — a guarda que vale contra fork mora na máquina\n    # (infra/executor-proprio/so-o-que-e-nosso.sh). Vigiado por\n    # tests/unit/executor-proprio-so-roda-o-que-e-nosso.test.ts.\n    runs-on: ${{ vars.EXECUTOR_PROPRIO == 'ligado' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && 'deskcomm-proprio' || 'ubuntu-latest' }}\n",
+          "    # ELUS360: runner publico isolado, nunca private VPS\n    runs-on: ubuntu-latest\n"
+        ],
+        [
+          "          mkdir -p supabase/migrations\n          esperas=(0 20 60 120)",
+          "          mkdir -p supabase/migrations\n          # Apenas LISTEN impede o bind de localhost:54322. Uma conexao\n          # ESTAB com porta local efemera 54322 (ex.: 10.x.x.x:54322)\n          # nao prova servidor ocupando a porta no loopback. Run 44261952661.\n          # Aguardar ate 60s se houver listener, sem matar processos.\n          for tentativa_porta in $(seq 1 12); do\n            sockets=\"$(ss -Htan)\" || { echo \"::error::ss indisponivel ao conferir porta 54322\"; exit 1; }\n            if ! awk '$1 == \"LISTEN\" && $4 ~ /:54322$/ { ocupada=1 } END { exit !ocupada }' <<< \"$sockets\"; then\n              break\n            fi\n            echo \"::warning title=Supabase 54322 ocupada::aguardando liberacao 5s (${tentativa_porta}/12)\"\n            sleep 5\n          done\n          sockets=\"$(ss -Htan)\" || { echo \"::error::ss indisponivel ao conferir porta 54322\"; exit 1; }\n          if awk '$1 == \"LISTEN\" && $4 ~ /:54322$/ { ocupada=1 } END { exit !ocupada }' <<< \"$sockets\"; then\n            echo \"::error title=Supabase 54322 indisponivel::porta ocupada apos 60s; sem encerrar processo externo\"\n            awk '$1 == \"LISTEN\" && $4 ~ /:54322$/ { print $1, $4 }' <<< \"$sockets\" | head -15\n            exit 1\n          fi\n          esperas=(0 20 60 120)"
+        ],
+        [
+          "      - if: matrix.parte == 8\n        name: Semear funil de nascimento",
+          "      # ELUS360: somente no ambiente isolado do E2E; guarda de superadmin.\n      - if: matrix.parte != 4\n        name: Preparar identidade de superadmin descartável\n        run: pnpm exec tsx scripts/seed-e2e-system-update.ts\n\n      - if: matrix.parte == 8\n        name: Semear funil de nascimento"
+        ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "app/api/v1/ai/agents/route.ts",
+      "stages": [
+        "9ad35192d6899214e432395f04a12d77619f76c7",
+        "f81a1dfa80354c2544ba50183f351b1b377c2d64",
+        "f0c21dd2a514a563c02a43ea991e317f99c2ee77"
+      ],
+      "strategy": "exact_edits",
+      "reason": "Preserva criação transacional ELUS, escopo e MFA; mantém cadastro de voz oficial com schema estrito sem campos técnicos.",
+      "edits": [
+        [
+          "import { requireSupportWrite } from \"@/lib/impersonate/support\";",
+          "import { requireSupportWrite } from \"@/lib/impersonate/support\";\nimport { podeAlterarTecnicaDeVersao } from \"@/lib/elus360/ai-managed/authorize-version-write\";"
+        ],
+        [
+          "  // Validate scope before the first write",
+          "  // Criação inicial: a referência técnica é o padrão da organização lido do\n  // servidor, nunca os campos enviados pelo cliente. Ausência/erro falha fechado.\n  const { data: orgAtual, error: erroOrg } = await admin\n    .from(\"organizations\")\n    .select(\"settings\")\n    .eq(\"id\", organizationId)\n    .maybeSingle();\n  if (erroOrg || !orgAtual)\n    return fail(\"configuracao_ia_indisponivel\", \"Padrão de IA da organização indisponível.\", 503, { requestId });\n  const configuracoes = orgAtual.settings;\n  const llmBruto =\n    configuracoes && typeof configuracoes === \"object\" && !Array.isArray(configuracoes)\n      ? (configuracoes as Record<string, unknown>).llm\n      : null;\n  const llm =\n    llmBruto && typeof llmBruto === \"object\" && !Array.isArray(llmBruto)\n      ? llmBruto as Record<string, unknown>\n      : {};\n  const referenciaTecnica = {\n    provider: typeof llm.provider === \"string\" && llm.provider ? llm.provider : \"anthropic\",\n    model: typeof llm.default_model === \"string\" && llm.default_model ? llm.default_model : null,\n    credential_id: null,\n    operator_model: null,\n  };\n  const propostaTecnica = {\n    provider: input.version.provider,\n    model: input.version.model,\n    credential_id: input.version.credential_id,\n    operator_model: input.version.operator_model,\n  };\n  if (!(await podeAlterarTecnicaDeVersao({\n    via: authz.via,\n    authUserId,\n    organizationId,\n    anteriorDoServidor: referenciaTecnica,\n    propostaValidada: propostaTecnica,\n  }))) {\n    return fail(\"forbidden_platform_ai\", \"Esta configuração técnica de IA é gerenciada pela plataforma ELUS.\", 403, { requestId });\n  }\n\n  // Validate scope before the first write"
+        ],
+        [
+          "  const { data: agentRow, error: agentError } = await admin\n    .from(\"ai_agents\")\n    .insert({ ...records.agent, created_by: authUserId })\n    .select(AGENT_COLUMNS)\n    .single();\n  if (agentError || !agentRow) return falhaAoCriarAgente(agentError, t, requestId);\n  const { data: versionRow, error: versionError } = await admin\n    .from(\"ai_agent_versions\")\n    .insert({ ...records.version, created_by: authUserId })\n    .select(VERSION_COLUMNS)\n    .single();\n  if (versionError || !versionRow) {\n    await admin\n      .from(\"ai_agents\")\n      .update({ archived_at: new Date().toISOString() })\n      .eq(\"organization_id\", organizationId)\n      .eq(\"id\", agentRow.id);\n    return fail(\"internal_error\", t(\"Erro ao criar versão inicial.\"), 500, { requestId });\n  }\n\n",
+          "  // O banco serializa a revogação de grants e cria agente + versão em\n  // uma única transação; nunca pode restar agente órfão após falha.\n  // Bypass administrativo exige usuário de sessão, escopo full e MFA atual.\n  // Nunca converter uma recusa MFA nomeada em booleano false silencioso.\n  let platformBypass = false;\n  if (authz.via === \"session\") {\n    const { loadAuthUser } = await import(\"@/lib/auth/server\");\n    const { podeGerenciarIaDaPlataforma } = await import(\"@/lib/elus360/ai-managed/server\");\n    const usuario = await loadAuthUser();\n    if (usuario?.id === authUserId && podeGerenciarIaDaPlataforma(usuario)) {\n      const { requirePlatformAdminEscrita, falhaDaEscritaDePlatformAdmin } = await import(\"@/lib/auth/requirePlatformAdmin\");\n      try {\n        await requirePlatformAdminEscrita();\n        platformBypass = true;\n      } catch (e) {\n        return falhaDaEscritaDePlatformAdmin(e, requestId);\n      }\n    }\n  }\n  const { data: criado, error: erroCriacao } = await admin.rpc(\"fn_elus_ai_agent_create_guarded\", {\n    p_org: organizationId,\n    // Tenant, agent FK, version_number and status are server-derived by the SQL\n    // transaction and must never be accepted as mutable input.\n    p_agent: {\n      id: records.agent.id,\n      name: records.agent.name,\n      description: records.agent.description,\n      model: records.agent.model,\n      system_prompt: records.agent.system_prompt,\n      kind: records.agent.kind,\n      priority: records.agent.priority,\n      is_active: records.agent.is_active,\n      is_default: records.agent.is_default,\n      created_by: authUserId,\n    },\n    p_version: { id: records.version.id, ...input.version, created_by: authUserId },\n    p_platform_bypass: platformBypass,\n  });\n  if (ehNomeDeAgenteRepetido(erroCriacao))\n    return fail(CODIGO_NOME_DE_AGENTE_EM_USO, t(NOME_DE_AGENTE_EM_USO), 409, { requestId });\n  if (erroCriacao || !criado || typeof criado !== \"object\" || Array.isArray(criado))\n    return fail(\"internal_error\", \"Falha na criação transacional de agente.\", 500, { requestId });\n  if (\"error\" in criado) {\n    if (criado.error === \"forbidden_platform_ai\")\n      return fail(\"forbidden_platform_ai\", \"Permissão técnica revogada ou indisponível.\", 403, { requestId });\n    return fail(\"configuracao_ia_indisponivel\", \"Organização indisponível.\", 503, { requestId });\n  }\n  const agentRow = criado.agent;\n  const versionRow = criado.version;\n  if (!agentRow || !versionRow || typeof agentRow !== \"object\" || typeof versionRow !== \"object\")\n    return fail(\"internal_error\", \"Resposta incompleta da criação transacional.\", 500, { requestId });\n\n"
+        ],
+        [
+          "const VERSION_COLUMNS =\n  \"id, organization_id, agent_id, version_number, system_prompt, provider, model, credential_id, tool_ids, trigger_config, channel_session_id, max_steps, token_budget, cost_budget_cents, history_message_window, history_token_window, handoff_keywords, handoff_tool_enabled, handoff_legal_enabled, proposal_ai_draft_enabled, cases_enabled, split_messages, split_max_chars, followup, voz_enabled, voz_quando, operator_enabled, operator_model, operator_tool_ids, status, published_at, superseded_at, created_at, created_by,pipeline_ids,knowledge_source_ids,skill_names,image_vision_enabled,provisioning_origin,inbound_debounce_ms,reply_min_interval_ms\";\n\n",
+          ""
+        ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "app/app/ai/agents/[id]/_components/AgentForm.tsx",
+      "stages": [
+        "956e6ff33a369e2a9a7f5df3c8aae81125b49992",
+        "69ce1a01eeae4b7469ef669e615f9065d82a1c7a",
+        "a5dddaeeb4e3e86de4e999df4ff80b511e7b835c"
+      ],
+      "strategy": "exact_edits",
+      "reason": "Reaplica autonomia e defaults ELUS ao editor upstream simples/avançado.",
+      "edits": [
+        [
+          "import { PROVEDOR_POR_ASSINATURA, PROVEDORES } from \"@/lib/ai/pontos/provedores\";",
+          "import { PROVEDOR_POR_ASSINATURA, PROVEDORES } from \"@/lib/ai/pontos/provedores\";\nimport { AUTONOMIA_IA_PADRAO, type AutonomiaIa } from \"@/lib/elus360/ai-managed/policy\";"
+        ],
+        [
+          "   * `organizations.settings.llm.default_model`. Só serve para decidir o modo em\n   * que o editor abre: agente com outro modelo abre no avançado (doc 434).\n   */\n  modeloPadrao?: string;",
+          "   * `organizations.settings.llm.default_model`: padrão inicial e modo do editor.\n   */\n  modeloPadrao?: string;\n  credencialPadrao?: string | null;"
+        ],
+        [
+          "  readOnly?: boolean;\n  organizationTimezone?: string;",
+          "  readOnly?: boolean;\n  autonomiaTecnica?: Readonly<AutonomiaIa>;\n  organizationTimezone?: string;"
+        ],
+        [
+          "  provedorPadrao?: string;\n  provedoresOferecidos?: readonly string[];\n}): FormState {",
+          "  provedorPadrao?: string;\n  modeloPadrao?: string;\n  credencialPadrao?: string | null;\n  provedoresOferecidos?: readonly string[];\n}): FormState {"
+        ],
+        [
+          "const { agent, version, t, provedorPadrao, provedoresOferecidos } = args;",
+          "const { agent, version, t, provedorPadrao, modeloPadrao, credencialPadrao, provedoresOferecidos } = args;"
+        ],
+        [
+          "    model: version?.model ?? \"\",",
+          "    model: version?.model ?? modeloPadrao ?? \"\","
+        ],
+        [
+          "    credential_id: version ? (version.credential_id ?? CHAVE_DA_INSTALACAO) : \"\",",
+          "    credential_id: version ? (version.credential_id ?? CHAVE_DA_INSTALACAO) : (credencialPadrao ?? CHAVE_DA_INSTALACAO),"
+        ],
+        [
+          "  const readOnly = props.readOnly ?? false;",
+          "  const readOnly = props.readOnly ?? false;\n  const autonomia = props.autonomiaTecnica ?? AUTONOMIA_IA_PADRAO;\n  const podeVerConfiguracaoTecnica = autonomia.provider || autonomia.model || autonomia.credentials;"
+        ],
+        [
+          "      provedorPadrao: props.provedorPadrao,\n      provedoresOferecidos: props.provedoresOferecidos,",
+          "      provedorPadrao: props.provedorPadrao,\n      modeloPadrao: props.modeloPadrao,\n      credencialPadrao: props.credencialPadrao,\n      provedoresOferecidos: props.provedoresOferecidos,"
+        ],
+        [
+          "    if (!form.model) errors.model = t(\"Escolha o modelo de inteligência artificial.\");\n    if (!form.credential_id)\n      errors.credential_id = t(\"Escolha a chave de acesso da empresa de inteligência artificial.\");\n    // Escolher \"a chave desta instalação\" para um provedor que a instalação NÃO\n    // tem seria publicar um agente que morre em toda mensagem. A mesma recusa\n    // existe no servidor (rota de versões); aqui ela chega antes do clique.\n    if (\n      form.credential_id === CHAVE_DA_INSTALACAO &&\n      !(props.provedoresDaInstalacao ?? []).includes(form.provider)\n    )\n      errors.credential_id = `${t(\"Esta instalação não tem chave de\")} ${form.provider}. ${t(\"Escolha outra empresa de IA ou cadastre uma chave.\")}`;\n",
+          "    if (!form.model) errors.model = autonomia.model\n      ? t(\"Escolha o modelo de inteligência artificial.\")\n      : t(\"A IA ELUS360 desta empresa precisa ser configurada pelo administrador da plataforma.\");\n    if (!form.credential_id)\n      errors.credential_id = autonomia.credentials\n        ? t(\"Escolha a chave de acesso da empresa de inteligência artificial.\")\n        : t(\"A IA ELUS360 desta empresa precisa ser configurada pelo administrador da plataforma.\");\n    // Escolher \"a chave desta instalação\" para um provedor que a instalação NÃO\n    // tem seria publicar um agente que morre em toda mensagem. A mesma recusa\n    // existe no servidor (rota de versões); aqui ela chega antes do clique.\n    if (\n      form.credential_id === CHAVE_DA_INSTALACAO &&\n      !(props.provedoresDaInstalacao ?? []).includes(form.provider)\n    )\n      errors.credential_id = autonomia.credentials && autonomia.provider\n        ? `${t(\"Esta instalação não tem chave de\")} ${form.provider}. ${t(\"Escolha outra empresa de IA ou cadastre uma chave.\")}`\n        : t(\"A IA ELUS360 desta empresa precisa ser configurada pelo administrador da plataforma.\");\n"
+        ],
+        [
+          "    return errors;\n  }, [form, t]);",
+          "    return errors;\n  }, [form, t, autonomia.model, autonomia.credentials, autonomia.provider, props.provedoresDaInstalacao]);"
+        ],
+        [
+          "      case \"instalacao_sem_chave_do_provedor\":\n        return `${t(\"Esta instalação não tem chave de\")} ${motivo.provedor}. ${t(\"Escolha outra empresa de IA ou cadastre uma chave.\")}`;\n      case \"sem_chave\":\n        return t(\"Escolha a chave de acesso da empresa de inteligência artificial.\");\n      case \"chave_nao_utilizavel\":\n        return `${t(\"Credencial\")} ${motivo.provedor} ${motivo.estado === \"invalid\" ? t(\"inválida\") : t(\"ainda não validada\")}.`;\n",
+          "      case \"instalacao_sem_chave_do_provedor\":\n        return !podeVerConfiguracaoTecnica\n          ? t(\"A IA ELUS360 desta empresa precisa ser configurada pelo administrador da plataforma.\")\n          : `${t(\"Esta instalação não tem chave de\")} ${motivo.provedor}. ${t(\"Escolha outra empresa de IA ou cadastre uma chave.\")}`;\n      case \"sem_chave\":\n        return autonomia.credentials\n          ? t(\"Escolha a chave de acesso da empresa de inteligência artificial.\")\n          : t(\"A IA ELUS360 desta empresa precisa ser configurada pelo administrador da plataforma.\");\n      case \"chave_nao_utilizavel\":\n        return !podeVerConfiguracaoTecnica\n          ? t(\"A IA ELUS360 desta empresa precisa ser validada pelo administrador da plataforma.\")\n          : `${t(\"Credencial\")} ${motivo.provedor} ${motivo.estado === \"invalid\" ? t(\"inválida\") : t(\"ainda não validada\")}.`;\n"
+        ],
+        [
+          "    rascunhoParaPublicar,\n    t,\n  ]);",
+          "    rascunhoParaPublicar,\n    t,\n    autonomia.credentials,\n    podeVerConfiguracaoTecnica,\n  ]);"
+        ],
+        [
+          "          modeloDoConversador={form.model}\n          agentId={props.mode === \"edit\" ? props.agent.id : null}\n          disabled={disabled}",
+          "          modeloDoConversador={form.model}\n          agentId={props.mode === \"edit\" ? props.agent.id : null}\n          disabled={disabled}\n          permitirModeloTecnico={autonomia.operator_model}"
+        ],
+        [
+          "            {/* Provider + credential + model */}\n            <Card className=\"space-y-3 p-4\">\n              <h3 className=\"text-sm font-medium\">{t(\"A inteligência que ele usa\")}</h3>\n              <div className=\"space-y-1\">\n                <Label htmlFor=\"provider\">{t(\"Empresa de inteligência artificial\")}</Label>\n                <Select\n                  value={form.provider}\n                  onValueChange={(v) => changeProvider(v as Provider)}\n                  disabled={disabled}\n                >\n                  <SelectTrigger id=\"provider\">\n                    <SelectValue />\n                  </SelectTrigger>\n                  <SelectContent>\n                    {/*\n                    Derivado de PROVEDORES, nunca escrito à mão: esta lista tinha\n                    três itens fixos enquanto o sistema executava quatro, e a\n                    OpenRouter — a opção [1] do instalador — não aparecia. Um\n                    agente publicado nela abria com o campo em BRANCO, porque\n                    nenhum item casava com o valor, e o primeiro save silencioso\n                    trocava o provedor do dono por outro.\n                  */}\n                    {/*\n                    Só o que a instalação oferece — mais o provedor já gravado,\n                    para o campo não abrir em branco (o mesmo defeito acima); a\n                    gravação é que recusa um desligado.\n                  */}\n                    {PROVEDORES.filter(\n                      (p) =>\n                        (props.provedoresOferecidos ?? SEM_A_ASSINATURA).includes(p.id) ||\n                        p.id === form.provider,\n                    ).map((p) => (\n                      <SelectItem key={p.id} value={p.id}>\n                        {p.rotulo}\n                      </SelectItem>\n                    ))}\n                  </SelectContent>\n                </Select>\n              </div>\n\n              <ModelPicker\n                provider={form.provider}\n                value={form.model}\n                onChange={(modelId) => patch({ model: modelId })}\n                disabled={disabled}\n                id=\"model\"\n              />\n              {validation.model ? (\n                <p className=\"text-xs text-destructive\">{validation.model}</p>\n              ) : null}\n\n              <CredentialPicker\n                provider={form.provider}\n                credentials={props.credentials}\n                value={form.credential_id}\n                onChange={(id) => patch({ credential_id: id })}\n                disabled={disabled}\n                id=\"credential_id\"\n                instalacaoTemChave={(props.provedoresDaInstalacao ?? []).includes(form.provider)}\n              />\n              {validation.credential_id ? (\n                <p className=\"text-xs text-destructive\">{validation.credential_id}</p>\n              ) : null}\n              {cred && credSt && credSt !== \"validated\" ? (\n                <p className=\"text-xs text-amber-600 dark:text-amber-400\">\n                  {t(\"Credencial selecionada está com status\")} {t(STATUS_LABEL[credSt])}\n                  {t(\". Publish bloqueado até validar.\")}\n                </p>\n              ) : null}\n            </Card>\n\n",
+          "            {/* Controles concedidos pelo Superadmin; segurança real permanece no backend. */}\n            {podeVerConfiguracaoTecnica ? <Card className=\"space-y-3 p-4\">\n              <h3 className=\"text-sm font-medium\">{t(\"A inteligência que ele usa\")}</h3>\n              {autonomia.provider ? <div className=\"space-y-1\">\n                <Label htmlFor=\"provider\">{t(\"Empresa de inteligência artificial\")}</Label>\n                <Select\n                  value={form.provider}\n                  onValueChange={(v) => changeProvider(v as Provider)}\n                  disabled={disabled}\n                >\n                  <SelectTrigger id=\"provider\">\n                    <SelectValue />\n                  </SelectTrigger>\n                  <SelectContent>\n                    {/*\n                      Derivado de PROVEDORES, nunca escrito à mão: esta lista tinha\n                      três itens fixos enquanto o sistema executava quatro, e a\n                      OpenRouter — a opção [1] do instalador — não aparecia. Um\n                      agente publicado nela abria com o campo em BRANCO, porque\n                      nenhum item casava com o valor, e o primeiro save silencioso\n                      trocava o provedor do dono por outro.\n                    */}\n                    {/*\n                      Só o que a instalação oferece — mais o provedor já gravado,\n                      para o campo não abrir em branco (o mesmo defeito acima); a\n                      gravação é que recusa um desligado.\n                    */}\n                    {PROVEDORES.filter(\n                      (p) =>\n                        (props.provedoresOferecidos ?? SEM_A_ASSINATURA).includes(p.id) ||\n                        p.id === form.provider,\n                    ).map((p) => (\n                      <SelectItem key={p.id} value={p.id}>\n                        {p.rotulo}\n                      </SelectItem>\n                    ))}\n                  </SelectContent>\n                </Select>\n              </div> : null}\n\n              {autonomia.model ? <ModelPicker\n                provider={form.provider}\n                value={form.model}\n                onChange={(modelId) => patch({ model: modelId })}\n                disabled={disabled}\n                id=\"model\"\n              /> : null}\n              {autonomia.model && validation.model ? (\n                <p className=\"text-xs text-destructive\">{validation.model}</p>\n              ) : null}\n\n              {autonomia.credentials ? <CredentialPicker\n                provider={form.provider}\n                credentials={props.credentials}\n                value={form.credential_id}\n                onChange={(id) => patch({ credential_id: id })}\n                disabled={disabled}\n                id=\"credential_id\"\n                instalacaoTemChave={(props.provedoresDaInstalacao ?? []).includes(form.provider)}\n              /> : null}\n              {autonomia.credentials && validation.credential_id ? (\n                <p className=\"text-xs text-destructive\">{validation.credential_id}</p>\n              ) : null}\n              {autonomia.credentials && cred && credSt && credSt !== \"validated\" ? (\n                <p className=\"text-xs text-amber-600 dark:text-amber-400\">\n                  {t(\"Credencial selecionada está com status\")} {t(STATUS_LABEL[credSt])}\n                  {t(\". Publish bloqueado até validar.\")}\n                </p>\n              ) : null}\n            </Card> : <Card className=\"p-4\" data-testid=\"elus-ia-gerenciada\">\n              <h3 className=\"text-sm font-medium\">{t(\"Inteligência artificial ELUS360\")}</h3>\n              <p className=\"text-xs text-muted-foreground\">{t(\"Configurada e gerenciada pela plataforma.\")}</p>\n            </Card>}\n\n"
+        ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "app/app/ai/agents/[id]/_components/AgentTabs.tsx",
+      "stages": [
+        "92c69fc20f78752838574073a305cc0c068a4eb4",
+        "f6391ce2890584c8931eb1b1a5a8ff2de1e8213c",
+        "2fd10710a7829172d288814d86705808125c89d4"
+      ],
+      "strategy": "exact_edits",
+      "reason": "Preserva autonomia e ocultação no histórico junto das abas oficiais.",
+      "edits": [
+        [
+          "import type { CredentialRow } from \"@/hooks/ai/useCredentials\";",
+          "import type { CredentialRow } from \"@/hooks/ai/useCredentials\";\nimport type { AutonomiaIa } from \"@/lib/elus360/ai-managed/policy\";"
+        ],
+        [
+          "  readOnly?: boolean;\n  organizationTimezone?: string;",
+          "  readOnly?: boolean;\n  autonomiaTecnica?: Readonly<AutonomiaIa>;\n  organizationTimezone?: string;"
+        ],
+        [
+          "          readOnly={props.readOnly}\n          organizationTimezone={props.organizationTimezone}",
+          "          readOnly={props.readOnly}\n          autonomiaTecnica={props.autonomiaTecnica}\n          organizationTimezone={props.organizationTimezone}"
+        ],
+        [
+          "<VersionHistory agentId={props.agent.id} versions={props.versions} readOnly={props.readOnly} />",
+          "<VersionHistory agentId={props.agent.id} versions={props.versions} readOnly={props.readOnly} mostrarProvedor={props.autonomiaTecnica?.provider === true} mostrarModelo={props.autonomiaTecnica?.model === true} />"
+        ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "app/app/ai/agents/[id]/_components/VozDoAgente.tsx",
+      "stages": [
+        "9b7080600485041170ea20bfc6d3e988d9bed323",
+        "dac55186449e45e4dd59f715a1c80cab452c7c4b",
+        "ee757c4deaee4fd0d0d3401e65fa3435c9d33f5d"
+      ],
+      "strategy": "upstream",
+      "reason": "Upstream incorpora proteção equivalente contra atualização de estado após desmontagem.",
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "lib/ai/runtime/agent.ts",
+      "stages": [
+        "23400ad37271abceeac584e5eedcdecd92152d63",
+        "0712f9772530dc985ece3b6351635d5f6688142a",
+        "efe68ed6f0289dab5b9f9ed7455f84a75a49d7ac"
+      ],
+      "strategy": "exact_edits",
+      "reason": "Conserva Chutes no teste de agente e chave de instalação, usa transporte contido, mantém AIMLAPI.",
+      "edits": [
+        [
+          "  AIMLAPI_ENDPOINT,\n",
+          "  AIMLAPI_ENDPOINT,\n  CHUTES_ENDPOINT,\n"
+        ],
+        [
+          "const nome = { anthropic: \"ANTHROPIC_API_KEY\", openai: \"OPENAI_API_KEY\", openrouter: \"OPENROUTER_API_KEY\" }[",
+          "const nome = { anthropic: \"ANTHROPIC_API_KEY\", openai: \"OPENAI_API_KEY\", openrouter: \"OPENROUTER_API_KEY\", chutes: \"CHUTES_API_KEY\" }["
+        ],
+        [
+          "    // AI/ML API: o mesmo transporte contido do registry",
+          "    case \"chutes\":\n      return createOpenAI({ apiKey, baseURL: CHUTES_ENDPOINT, fetch: fetchDoProvedor(CHUTES_ENDPOINT) }).chat(modelId);\n    // AI/ML API: o mesmo transporte contido do registry"
+        ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "hostgator-setup-kit/README.md",
+      "stages": [
+        "51170761b7e17f8386611e60c608c8ee3310756a",
+        "892438c865c23ca80d534b29784742380eb18277",
+        "6867e3709da60c62996fb049db28537b6da2c1a6"
+      ],
+      "strategy": "exact_edits",
+      "reason": "Preserva documentação de bootstrap ELUS e novidades oficiais; poda de imagens não homologada.",
+      "edits": [
+        [
+          "2. Clone o repositório (`git clone --depth 1 https://github.com/melgarafael/DeskcommCRM.git deskcommcrm`)",
+          "2. Clone o repositório (`git clone --depth 1 https://github.com/OARANHA/elus360.git elus360`)"
+        ],
+        [
+          "3. Diga: *\"instala o DeskcommCRM pra mim\"*. O guia `deskcomm-instalar` conduz tudo —",
+          "3. Diga: *\"instala o ELUS360 pra mim\"*. O guia `elus360-instalar` conduz tudo —"
+        ],
+        [
+          "| `preflight-upgrade.sh` | Sonda uma release numérica de um kit novo antes de usar o updater antigo |",
+          "| `preflight-upgrade.sh` | Sonda uma release numérica; para WAHA AMD64 legado em ARM64, indica o kit comprovado da própria release |"
+        ],
+        [
+          "entrega WhatsApp ou restauração de dados: essas jornadas exigem teste real.",
+          "entrega WhatsApp ou restauração de dados: essas jornadas exigem teste real.\n\n**Primeira atualização de uma instalação ARM64 com pin WAHA AMD64 legado:** o updater antigo pode recusar a imagem antes de alcançar o checkout. Não use `--force`, build local ou edição manual do `.env` para contornar a guarda. Depois de a release ELUS360 estar publicada e as imagens disponíveis, obtenha um clone separado e limpo, na tag exata aprovada. Execute nele `bash hostgator-setup-kit/preflight-upgrade.sh --installation <pasta-real-da-instalacao> --to <tag-publicada>`. Se a sonda indicar `BOOTSTRAP_WAHA_ARM64`, ela imprime o comando do kit da release comprovada, com o diretório corrente na instalação real. A sonda não faz atualização nem edita arquivos. O operador executa o comando somente em janela autorizada, com o backup normal e sem `--skip-backup`; o updater revalida origem, tag, propriedade, imagens e backup. Escolhas Plus/customizadas não são migradas automaticamente. Este é um procedimento de recuperação assistida para um updater já distribuído, não uma promessa de atualização automática pela UI; a jornada completa precisa de homologação ARM64."
+        ],
+        [
+          "O `update.sh` **confere o espaço livre antes de qualquer escrita** e recusa a atualização\nquando a conta não fecha — nada é parado, nada é baixado, a versão atual segue no ar, e o\n`agent.sh` lê o código de saída como \"esta atualização nunca começou\". O mínimo é o maior\nentre:\n\n- `DESKCOMM_ESPACO_MINIMO_MB` (piso, padrão **1024** — só decide quando não há como medir as imagens);\n- o tamanho das imagens em uso **mais** o do último backup, com 20% de folga.\n\nA mensagem da recusa traz os dois números e o que libera espaço sem apagar dado. Três\najustes no `.env` mudam o comportamento:\n\n| Variável | Padrão | Para quê |\n|---|---|---|\n| `DESKCOMM_ESPACO_MINIMO_MB` | `1024` | piso, em MB, quando o tamanho das imagens não pode ser medido |\n| `BACKUP_KEEP` | `14` | quantos backups **por tipo** (db, waha, storage) a retenção guarda |\n| `DESKCOMM_PODA_IMAGENS` | `1` | `0` desliga a poda ao fim da atualização |\n\nDepois de uma atualização **saudável**, o `update.sh` roda uma poda conservadora:\n`docker image prune -f` com `--filter dangling=true --filter until=168h` (só camadas sem\ntag com mais de 7 dias) e, uma a uma, as versões antigas das imagens **deste** produto —\nnunca a versão atual, nunca a da volta (`.deskcomm-env-antes-do-update`), nunca uma imagem\nque um contêiner usa, nunca canal móvel (`stable`) e nunca imagem de terceiros. Falha da\npoda é aviso: a atualização já está concluída.\n\n",
+          "O DeskcommCRM v1.137.0 inclui pré-voo de espaço em disco e retenção de backups. No ELUS360, a atualização continua condicionada à prova da release, das imagens e da capacidade de rollback. A poda automática de imagens não está homologada para este fork; preserve as imagens e digests necessários à volta.\n\n"
+        ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "tests/shell/arquitetura-kit.test.sh",
+      "stages": [
+        "376cbd04b38a9a7fb2ca9fa7e054fa279bfe07e7",
+        "61187df6a1d15692dc16b10d844ea0db9cc076d3",
+        "38e008fcb06e8a0997dad67162097fa63e13b3f5"
+      ],
+      "strategy": "ours_edits",
+      "reason": "Mantém contrato Linux/OCI ELUS e acrescenta a prova upstream dos pins WAHA por arquitetura.",
+      "edits": [
+        [
+          "# Uma instalação antiga não muda a regra de arquitetura",
+          "for arch in aarch64 arm64; do\n  imagem_waha=\"$(cd \"$TMP\" && env FAKE_ARCH=\"$arch\" PATH=\"$TMP/bin:$PATH\" \\\n    bash -c '. \"$1\"; imagem_waha_padrao_para_host' _ \"$COMMON\")\"\n  if [ \"$imagem_waha\" != 'devlikeapro/waha:noweb-arm-2026.10.1' ]; then\n    printf '✗ ARM64 (%s) escolheu WAHA inesperado: %s\\n' \"$arch\" \"$imagem_waha\"; fail=1\n  else\n    printf '✓ ARM64 (%s) escolhe WAHA NOWEB ARM64 pinado\\n' \"$arch\"\n  fi\ndone\n\nimagem_waha=\"$(cd \"$TMP\" && env FAKE_ARCH=x86_64 PATH=\"$TMP/bin:$PATH\" \\\n  bash -c '. \"$1\"; imagem_waha_padrao_para_host' _ \"$COMMON\")\"\nif [ \"$imagem_waha\" != 'devlikeapro/waha:latest-2026.10.1' ]; then\n  printf '✗ x86_64 escolheu WAHA inesperado: %s\\n' \"$imagem_waha\"; fail=1\nelse\n  printf '✓ x86_64 mantém o WAHA NOWEB pinado atual\\n'\nfi\n# Uma instalação antiga não muda a regra de arquitetura"
+        ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "tests/shell/atualizacao-plataforma-preflight.test.sh",
+      "stages": [
+        "3745f13556ad246d2640100d28a17c9217bd4634",
+        "656229507f942b915ca7a4c19b5208286b3b4382",
+        "2c376b186430f50da59f83a23e8b2bbb96d32ed2"
+      ],
+      "strategy": "ours_edits",
+      "reason": "Preserva todas as provas ELUS de procedência/OCI e bootstrap e incorpora sonda ARM64 do pin antigo, sem mutação.",
+      "edits": [
+        [
+          "grep -Fq \"OCI $IMG_NS/elus360:1.102.0 linux/arm64\" \"$TMP/probes\" || { echo '✗ OCI ARM64 não sondado'; exit 1; }",
+          "grep -Fq \"OCI $IMG_NS/elus360:1.102.0 linux/arm64\" \"$TMP/probes\" || { echo '✗ OCI ARM64 não sondado'; exit 1; }\ngrep -Fq 'OCI devlikeapro/waha:noweb-arm-2026.10.1 linux/arm64' \"$TMP/probes\"\ntest \"$WAHA_IMAGE\" = devlikeapro/waha:latest-2026.7.2\nWAHA_IMAGE=devlikeapro/waha:noweb-arm-2026.7.2\n: > \"$TMP/probes\"\nok 'pin ARM64 antigo do kit migra só na sonda ARM64' preflight_plataforma_atualizacao v1.102.0 linux/arm64\ngrep -Fq 'OCI devlikeapro/waha:noweb-arm-2026.10.1 linux/arm64' \"$TMP/probes\"\n! grep -Fq '2026.7.2' \"$TMP/probes\" || { echo '✗ a sonda ARM64 mediu o pin antigo'; exit 1; }\ntest \"$WAHA_IMAGE\" = devlikeapro/waha:noweb-arm-2026.7.2"
+        ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "tests/shell/guarda-arm-nao-mata-a-recuperacao.test.sh",
+      "stages": [
+        "4a3df8e2ede6fc1ddb8e36d12244e9626e3d8c04",
+        "0b1b590e532d4dc11f7c6297d253129c2db10f93",
+        "0d7ff4301c8e671c568ebda55004680d5d4cf0fd"
+      ],
+      "strategy": "ours",
+      "reason": "Testes ELUS comprovam quatro imagens e plataforma nativa; não reincorporar expectativa upstream de build automático em RISC-V. Casos WAHA novos preservados na suíte de preflight.",
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "hostgator-setup-kit/_common.sh",
+      "stages": [
+        "a857565a31c25c1577ced017047646949af9189e",
+        "b5c249387223203c55fb1227592f8c9363d0908d",
+        "e7642b7c41cda2b2005cd3150c28f36b5559d4a2"
+      ],
+      "strategy": "ours_edits",
+      "reason": "Preserva distribuição ELUS e OCI; integra helpers upstream, download antecipado sem fallback e políticas de pull.",
+      "edits": [
+        [
+          "gravar_modelos_do_gotrue() {  # gravar_modelos_do_gotrue <.env do Supabase> <https://DOMINIO | BASE_INTERNA_DO_APP>\n  local env_sb=\"$1\" base=\"${2:-}\" site chave caminho valor atual\n",
+          "\n# ── O IDIOMA do assunto dos e-mails de acesso (#4302) ──────────────────────\n#\n# O CORPO do molde já sai no idioma da instalação: quem o serve é o app\n# (`/email-templates/...`), que lê `APP_LOCALE`. O ASSUNTO, não: o GoTrue o lê\n# de `GOTRUE_MAILER_SUBJECTS_*`, e quem grava essa chave é este kit. Enquanto\n# ela era português fixo, uma instalação em espanhol recebia « Confirma tu\n# correo » no corpo e « Confirme seu e-mail » na caixa de entrada — meio e-mail\n# traduzido, que é o defeito relatado na issue.\nidioma_da_instalacao() {  # idioma_da_instalacao [.env do app]\n  local env_app=\"${1:-${PROJECT_DIR:-$PWD}/.env}\" valor\n  valor=\"$(valor_do_env \"$env_app\" APP_LOCALE)\"\n  case \"$valor\" in\n    es|es-*) printf 'es' ;;\n    2)       printf 'es' ;;\n    *)       printf 'pt-BR' ;;\n  esac\n}\n\n# A frase LITERAL de cada idioma — nunca um molde com variável. Chave que falta\n# no dicionário cai no português em silêncio, e é assim que o espanhol vira\n# português; por isso cada idioma tem a sua linha, e o texto é o mesmo título\n# do molde no dicionário da interface (`lib/i18n/dicionario.ts`), cobrado por\n# `tests/unit/email-do-sistema-segue-o-idioma.test.ts`.\nassunto_do_email_de_acesso() {  # assunto_do_email_de_acesso <confirmation|recovery> <idioma> [marca]\n  local modelo=\"$1\" idioma=\"$2\" marca=\"${3:-}\" frase\n  case \"$modelo:$idioma\" in\n    confirmation:es) frase=\"Confirma tu correo\" ;;\n    confirmation:*)  frase=\"Confirme seu e-mail\" ;;\n    recovery:es)     frase=\"Restablecer tu contraseña\" ;;\n    recovery:*)      frase=\"Redefinir sua senha\" ;;\n    *) return 1 ;;\n  esac\n  if [ -n \"${marca//[[:space:]]/}\" ]; then\n    printf '%s — %s' \"$frase\" \"$marca\"\n  else\n    printf '%s' \"$frase\"\n  fi\n}\n\ngravar_modelos_do_gotrue() {  # gravar_modelos_do_gotrue <.env do Supabase> <https://DOMINIO | BASE_INTERNA_DO_APP> [.env do app]\n  local env_sb=\"$1\" base=\"${2:-}\" env_app=\"${3:-${PROJECT_DIR:-$PWD}/.env}\" site chave caminho valor atual idioma modelo semente semente_pt\n"
+        ],
+        [
+          "  for chave in GOTRUE_MAILER_SUBJECTS_CONFIRMATION GOTRUE_MAILER_SUBJECTS_RECOVERY; do\n",
+          "  #\n  # O IDIOMA segue o `.env` do app (#4302): corpo em espanhol com assunto em\n  # português é o meio-e-mail que a issue descreve. A única exceção ao \"valor\n  # presente manda\" é a semente que este próprio kit gravou em português antes\n  # deste conserto: numa instalação hoje em espanhol ela é reescrita, e o que o\n  # operador digitou (qualquer outro texto) continua intocado.\n  idioma=\"$(idioma_da_instalacao \"$env_app\")\"\n  for chave in GOTRUE_MAILER_SUBJECTS_CONFIRMATION GOTRUE_MAILER_SUBJECTS_RECOVERY; do\n"
+        ],
+        [
+          "    [ -z \"$(valor_do_env \"$env_sb\" \"$chave\")\" ] || continue\n",
+          "    case \"$chave\" in\n      *CONFIRMATION) modelo=confirmation ;;\n      *)             modelo=recovery ;;\n    esac\n    semente=\"$(assunto_do_email_de_acesso \"$modelo\" \"$idioma\")\"\n    semente_pt=\"$(assunto_do_email_de_acesso \"$modelo\" pt-BR)\"\n    atual=\"$(valor_do_env \"$env_sb\" \"$chave\")\"\n    if [ -n \"$atual\" ]; then\n      if [ \"$idioma\" = \"es\" ] && [ \"$atual\" = \"$semente_pt\" ]; then\n        set_env_var \"$env_sb\" \"$chave\" \"$semente\"\n      fi\n      continue\n    fi\n"
+        ],
+        [
+          "    if [ -z \"$valor\" ]; then\n      case \"$chave\" in\n        *CONFIRMATION) valor=\"Confirme seu e-mail\" ;;\n        *) valor=\"Redefinir sua senha\" ;;\n      esac\n    fi\n",
+          "    [ -n \"$valor\" ] || valor=\"$semente\"\n"
+        ],
+        [
+          "  gravar_modelos_do_gotrue \"$dir/.env\" \"$BASE_INTERNA_DO_APP\"\n",
+          "  gravar_modelos_do_gotrue \"$dir/.env\" \"$BASE_INTERNA_DO_APP\" \"${PROJECT_DIR:-$PWD}/.env\"\n"
+        ],
+        [
+          "# ── Imagem pronta que não serve para esta VPS: constrói a versão aqui ────────\n",
+          "# ── A revisão que um build feito AQUI pode carimbar (#5196) ──────────────────\n# O commit do disco, e só quando a árvore É exatamente ele. Os Dockerfiles do\n# worker, do scheduler e da voz copiam a pasta inteira (`COPY . .`): um remendo\n# feito à mão, ou um arquivo novo deixado aqui, entra na imagem e não está no\n# commit — carimbar a revisão oficial nessa imagem a faria passar por\n# verificada na tela de versão. Árvore suja sai VAZIA, e a imagem segue \"não\n# verificada\", como antes do #5196. Git que não responde (sem `.git`, dono\n# diferente) também sai vazio: carimbar um palpite seria pior que não carimbar.\n# As marcas do próprio kit (`.update-de-onde-vim`, `.update.lock`, os `.log`)\n# moram no `.gitignore`, que o `git status` respeita.\nrevisao_da_arvore_limpa() {  # revisao_da_arvore_limpa <pasta> → sha ou nada\n  local sujo\n  sujo=\"$(git -C \"$1\" status --porcelain --untracked-files=normal 2>/dev/null)\" || return 0\n  [ -z \"$sujo\" ] || return 0\n  git -C \"$1\" rev-parse HEAD 2>/dev/null || true\n}\n\n# ── Imagem pronta que não serve para esta VPS: constrói a versão aqui ────────\n"
+        ],
+        [
+          "com_prazo() {  # com_prazo <segundos> <comando...>\n",
+          "# ── O prazo de um comando (#1955, #5055) ────────────────────────────────────\n#\n# `timeout` é do coreutils e está em todo Linux onde o kit roda; sem ele o\n# comportamento continua o antigo, não nasce um erro novo. O `busybox` também\n# tem um `timeout`, mas sem `-k` — sondado UMA vez, na carga, para o kit não\n# trocar um travamento por \"todo comando falha na hora\" numa VPS mínima.\n#\n# O prazo da sonda é 5 s, não 10 ms (sugestão da revisão do #5161): o `true`\n# sai na hora, então o prazo só existe para não deixar a sonda pendurada; com\n# 10 ms, uma VPS sobrecarregada podia matar o `true` antes do exec e desligar\n# o `-k` em silêncio, justo na máquina em que ele importa.\nif timeout -k 1 5 true >/dev/null 2>&1; then\n  COM_PRAZO_MATA=1\nelse\n  COM_PRAZO_MATA=\nfi\n\ncom_prazo() {  # com_prazo <segundos> <comando...>\n"
+        ],
+        [
+          "  # `timeout` é do coreutils e está em todo Linux onde o kit roda; sem ele o\n  # comportamento continua o antigo, não nasce um erro novo.\n",
+          "  # `</dev/null` (#5055) — quem roda sob prazo NÃO lê o terminal.\n  #\n  # O passo \"Saúde interna do app\" do healthcheck chega aqui pelo\n  # `app_health_probe 30`, que é\n  # `com_prazo 30 docker compose … exec -T app node -e …`, e o\n  # `docker compose exec -T` ENCAMINHA o stdin. O `timeout` põe o filho num\n  # grupo de processos fora do primeiro plano: ler o terminal de lá PARA o\n  # processo (SIGTTIN), e o TERM do prazo fica pendente num processo parado —\n  # o `timeout` espera por ele para sempre. Foi assim que o passo ficou parado\n  # em produção (v1.117.0) com `/api/v1/health` respondendo 200 `healthy` no\n  # mesmo instante. Nenhum chamador alimenta stdin (são `docker ps`, `info`,\n  # `buildx imagetools inspect`, `compose ps`): fechar o stdin não muda o que\n  # eles fazem e tira a leitura do terminal do caminho.\n  #\n  # `-k 5` (mesma issue) — estourado o prazo, o TERM pode ser ignorado, e o\n  # `$(…)` do healthcheck espera TODO processo que ainda tem o pipe aberto. O\n  # KILL 5s depois fecha essa porta em vez de deixar o passo pendurado.\n  #\n  # SEM `--foreground`, de propósito, e medido aqui (um comando que deixa um\n  # filho segurando o stdout): 1014 ms sem ele contra 20016 ms com ele,\n  # porque `--foreground` deixa de matar o grupo do filho. Como o stdin já\n  # está fechado, o motivo de existir dele (deixar o comando ler o tty) não\n  # se aplica, e é o grupo morto que libera a substituição de comando.\n"
+        ],
+        [
+          "    timeout \"$prazo\" \"$@\"\n",
+          "    if [ -n \"$COM_PRAZO_MATA\" ]; then\n      timeout -k 5 \"$prazo\" \"$@\" </dev/null\n    else\n      timeout \"$prazo\" \"$@\" </dev/null\n    fi\n"
+        ],
+        [
+          "    \"$@\"\n",
+          "    \"$@\" </dev/null\n"
+        ],
+        [
+          "# `gravar_imagens` troca os OITO pins de versão do `.env` ANTES de baixar\n# qualquer coisa, e o `update.sh` exporta as quatro imagens por cima. Daí em\n",
+          "# `gravar_imagens` troca os OITO pins de versão do `.env` com o CRM já parado\n# (as imagens desceram antes, sem tocar o `.env` — #5580), e o `update.sh`\n# exporta as quatro imagens por cima. Daí em\n"
+        ],
+        [
+          "# Janela de 2 horas = 24 ciclos de cron. Folgada de propósito: uma atualização\n",
+          "# De qual versão a última atualização PARA FRENTE saiu. É o único alvo de volta\n# que o agente aceita do app: o alvo de um pedido de volta chega pela rota, e o\n# host não recua para onde a rota mandar. Voltar para outra versão anterior\n# continua possível, mas só pelo terminal (update.sh --to <versão> --force).\nORIGEM_DA_ATUALIZACAO_ARQUIVO=\".update-de-onde-vim\"\n# Janela de 2 horas = 24 ciclos de cron. Folgada de propósito: uma atualização\n"
+        ],
+        [
+          "# A marca que autoriza a volta automática. Chamada pelo `update.sh` no único\n# ponto em que a atualização já se comprometeu (preflight passou) — antes\n# disso nada foi tocado e não há o que desfazer.\n",
+          "# A marca que autoriza a volta automática. Chamada pelo `update.sh` depois do\n# backup e do checkout da versão nova — logo antes de mexer no que está no ar.\n# Uma atualização que para antes disso não trocou nada no ar: não há o que desfazer.\n"
+        ],
+        [
+          "    saida=\"$(app_health_probe)\"\n",
+          "    # A stalled Docker exec must leave room for the next attempt. Use the\n    # same per-probe deadline as the standalone healthcheck.\n    saida=\"$(app_health_probe 30)\"\n"
+        ],
+        [
+          "# Escreve no .env as três imagens da MESMA versão + o pull_policy que combina\n",
+          "# ── O pull_policy que VALE é o do .env que acabou de ser gravado (#5116) ────\n#\n# O Compose dá precedência à variável do AMBIENTE sobre a do `.env`\n# (docker-compose.prod.yml, `pull_policy: ${APP_PULL_POLICY:-missing}`), e o\n# `load_env` exporta o `.env` INTEIRO para o ambiente do processo no começo de\n# todo script do kit. As duas coisas juntas produzem o defeito medido numa VPS\n# real: o `.env` tinha `APP_PULL_POLICY=never` de uma correção de emergência\n# (imagem construída na VPS, como o runbook prevê), o `gravar_imagens` regravou\n# o `.env` com `missing` — e o ambiente do processo continuou com `never`, que é\n# quem o Compose lê. O `dc pull` registrou `Image ...:1.122.0 Skipped` só no app\n# (worker e scheduler foram baixados), o `up -d` falhou com \"No such image\", e o\n# script concluiu que as imagens da release \"não servem para esta VPS\" — foi\n# construir aqui e morreu no OOM do `pnpm build`.\n#\n# Reexportar com o valor que ACABOU de ser escrito fecha o buraco na origem:\n# quem decide o pull passa a ser o `.env` DESTA versão, não o export da\n# anterior. Lido do ARQUIVO, e não da variável `$politica` de quem chamou,\n# porque o arquivo é a fonte que o Compose usaria sem ambiente — a releitura é o\n# que garante que as duas fontes concordem (inclusive no dia em que a política\n# deixar de ser uma só para as quatro imagens).\n#\n# NÃO é \"sempre puxa\": o `never` do operador continua valendo em toda execução\n# que não grava imagem nenhuma — as saídas de \"nada a atualizar\", por exemplo.\n# Esta função só roda de dentro do `gravar_imagens`, que só é chamado quando há\n# versão nova para instalar (ou quando alguém pediu --force).\nreexportar_pull_policies() {  # reexportar_pull_policies <envfile>\n  local envfile=\"$1\" chave valor\n  [ -f \"$envfile\" ] || return 0\n  for chave in APP_PULL_POLICY WORKER_PULL_POLICY SCHEDULER_PULL_POLICY VOICE_AGENT_PULL_POLICY; do\n    valor=\"$(sed -n \"s/^${chave}=//p\" \"$envfile\" 2>/dev/null | tail -1 | tr -d \"\\\"'\")\"\n    [ -n \"$valor\" ] || continue\n    printf -v \"$chave\" '%s' \"$valor\"\n    export \"$chave\"\n  done\n}\n\n# Escreve no .env as três imagens da MESMA versão + o pull_policy que combina\n"
+        ],
+        [
+          "  completar_par_vapid \"$envfile\"\n",
+          "  completar_par_vapid \"$envfile\"\n  # A conversão do consentimento de telemetria (#4936) mora aqui pelo mesmo\n  # motivo: a chamada no corpo do update.sh só existe a partir da versão que a\n  # traz, e quem atualiza roda o corpo ANTIGO. Sem esta linha, quem aceitou\n  # perderia a telemetria na atualização que traz a mudança.\n  migrar_consentimento_de_telemetria \"$envfile\"\n"
+        ],
+        [
+          "# completar_par_vapid [envfile] — usada pelo install.sh (depois de escrever o\n",
+          "# marcar_consentimento_de_telemetria <arquivo> — a marca de \"a conversão do\n# consentimento já passou por aqui\". Só é criada quando a decisão ficou tomada:\n# nas saídas em que não dá para escrever, ela não nasce, e a próxima atualização\n# tenta de novo. Falhar ao criá-la não derruba nada (devolve 0).\nmarcar_consentimento_de_telemetria() {\n  ( umask 077; printf '%s\\n' \"# Gerado pelo kit (#4948): a conversão do consentimento de telemetria já rodou nesta instalação. Não apague.\" > \"$1\" ) 2>/dev/null || true\n}\n\n# migrar_consentimento_de_telemetria [envfile] — usada pelo update.sh (#4936).\n#\n# Antes desta versão, `SENTRY_DSN` VAZIO significava \"aceito o Sentry do\n# projeto\": era o que o install.sh gravava quando a pessoa respondia \"sim\".\n# Agora vazio significa DESLIGADO e o aceite é o token `comunidade`\n# (lib/sentry/dsn.ts). Sem esta conversão, quem já havia aceitado perderia a\n# telemetria em silêncio depois de atualizar — e o remédio seria editar o `.env`\n# à mão, que a doutrina de empacotamento proíbe exigir.\n#\n# Converte SÓ a chave DECLARADA e VAZIA. Três casos ficam intocados:\n#   - chave ausente: quem nunca decidiu; ausência já é \"desligado\", e gravá-la\n#     seria consentir por alguém;\n#   - `off`/`false`/`0`: escolha escrita de quem não quer telemetria;\n#   - um DSN literal: quem aponta para o próprio Sentry.\n# Sempre devolve 0: telemetria não derruba atualização. Deixa\n# TELEMETRIA_CONVERTIDA=1 quando converter (o `up -d` de lá já recria o app com\n# o `.env` novo, então não há nada a reiniciar por conta disto).\nmigrar_consentimento_de_telemetria() {\n  local envfile=\"${1:-.env}\" declarado tmp marca\n  TELEMETRIA_CONVERTIDA=\"\"\n  [ -f \"$envfile\" ] || return 0\n  # UMA VEZ por instalação (#4948). Depois desta versão, vazio é \"desligado\": quem\n  # esvazia a chave de propósito, ou o `install.sh --yes` com SENTRY_DSN vazio no\n  # ambiente, não pode ser religado pela atualização seguinte. A marca fica num\n  # arquivo ao lado (o nome casa com `.env*`, como o `.env.cron-drain`, e o\n  # `.gitignore` já o deixa de fora), para não mexer no `.env` de quem nunca\n  # decidiu. O install.sh novo a cria: instalação nova nunca é convertida.\n  marca=\"$(dirname -- \"$envfile\")/.env.consentimento-de-telemetria\"\n  [ -e \"$marca\" ] && return 0\n  # `export ` e recuo no começo da linha: o Compose lê as duas formas, então\n  # elas também contam como a chave declarada (mesma régua do `completar_par_vapid`).\n  declarado=\"$(sed -nE 's/^[[:space:]]*(export[[:space:]]+)?SENTRY_DSN=//p' \"$envfile\" 2>/dev/null | tail -1 | tr -d \"\\\"' \\t\\r\")\"\n  if [ -n \"$declarado\" ]; then\n    marcar_consentimento_de_telemetria \"$marca\"\n    return 0\n  fi\n  if ! grep -qE '^[[:space:]]*(export[[:space:]]+)?SENTRY_DSN=' \"$envfile\" 2>/dev/null; then\n    marcar_consentimento_de_telemetria \"$marca\"\n    return 0\n  fi\n  if [ ! -w \"$envfile\" ]; then\n    # Montagem somente-leitura ou permissão errada: quem opera precisa saber que\n    # a conversão NÃO aconteceu, senão a telemetria some sem explicação.\n    c_ylw \"$(t \"  ⚠ Não converti o consentimento de telemetria: não consigo escrever no .env. Confira a permissão do arquivo e rode a atualização de novo.\")\"\n    return 0\n  fi\n\n  # Escrita atômica, como no `set_env_var`: o tmp nasce 600 e o `mv` troca o\n  # arquivo de uma vez, para uma queda no meio não deixar `.env` pela metade.\n  tmp=\"${envfile}.tmp.$$\"\n  if ! ( umask 077\n         { { grep -vE '^[[:space:]]*(export[[:space:]]+)?SENTRY_DSN=' \"$envfile\" || true; } \\\n           && printf 'SENTRY_DSN=%s\\n' \"comunidade\"; } > \"$tmp\" ) \\\n     || ! chmod 600 \"$tmp\" || ! mv \"$tmp\" \"$envfile\"; then\n    rm -f \"$tmp\"\n    c_ylw \"$(t \"  ⚠ Não converti o consentimento de telemetria no .env; a telemetria segue como estava. Para converter à mão: SENTRY_DSN=comunidade.\")\"\n    return 0\n  fi\n  # O ambiente também: o `load_env` já exportou o vazio, e é dele que o Compose\n  # lê o que interpola.\n  SENTRY_DSN=\"comunidade\"; export SENTRY_DSN\n  TELEMETRIA_CONVERTIDA=1\n  marcar_consentimento_de_telemetria \"$marca\"\n  c_grn \"$(t \"✓ consentimento de telemetria preservado: o .env passou de SENTRY_DSN vazio para SENTRY_DSN=comunidade (vazio agora significa desligado; vale no próximo reinício do app)\")\"\n}\n\n# completar_par_vapid [envfile] — usada pelo install.sh (depois de escrever o\n"
+        ],
+        [
+          "# Ativa (idempotente) o cron que dispara o drain de eventos a cada minuto. SEM\n",
+          "# ── Troca do e-mail de LOGIN: o caminho e o corpo (issue #5073) ──────────────\n# O e-mail de login mora em `auth.users` (GoTrue) e é o identificador da conta.\n# Numa instalação single-server o instalador cria o dono como `admin@<domínio>`,\n# que quase nunca é uma caixa de verdade: \"esqueci minha senha\" e os avisos por\n# e-mail não chegam a ninguém. `change-email.sh` conserta isso pela admin API,\n# no molde do `reset-password.sh`.\n#\n# Estas duas peças são PURAS (montam string, não tocam a rede) para que a prova\n# do payload rode sem VPS nem GoTrue: `test-validators.sh` confere as duas, e o\n# PR da #5073 mediu o corpo REAL com um servidor HTTP de mentira.\n#\n# `email_confirm: true` não é enfeite: sem ele o GoTrue manda a confirmação\n# para o endereço NOVO e a troca fica PENDENTE até alguém clicar no link — numa\n# instalação sem SMTP (o estado de um primeiro deploy) esse e-mail nunca sai, e\n# o dono termina com um login que não existe em lugar nenhum. É o mesmo\n# `email_confirm: true` com que o instalador cria o dono (install.sh).\n#\n# O `%/` come a barra final do NEXT_PUBLIC_SUPABASE_URL (quem edita o .env à mão\n# deixa uma) para não nascer `//auth/v1`, que o proxy pode tratar como outro\n# caminho.\nurl_admin_user() { printf '%s/auth/v1/admin/users/%s' \"${NEXT_PUBLIC_SUPABASE_URL%/}\" \"${1:?uid}\"; }\n\n# O corpo é montado com `printf` e não com `jq`: o consumidor já validou o\n# endereço antes (só [A-Za-z0-9._%+-]@[A-Za-z0-9.-]), então não há aspa nem\n# barra invertida para escapar — e o kit não fica dependendo do `jq` num script\n# de emergência.\n#\n# A guarda devolve 1 (e não chama `die`): isto roda em substituição de comando,\n# e um `exit 1` ali mataria só o subshell — o `curl` seguiria com o corpo vazio.\n# Quem chama trata o status na atribuição: `corpo=\"$(…)\" || die`.\ncorpo_troca_de_email() {\n  case \"${1:-}\" in\n    *\\\"*|*\\\\*|\"\")\n      printf 'endereço impróprio para o corpo JSON: %s\\n' \"${1:-<vazio>}\" >&2\n      return 1\n      ;;\n  esac\n  printf '{\"email\":\"%s\",\"email_confirm\":true}' \"$1\"\n}\n\n# Ativa (idempotente) o cron que dispara o drain de eventos a cada minuto. SEM\n"
+        ],
+        [
+          "  local cron_line=\"* * * * * curl -fsS -H @\\\"${cabecalho}\\\" \\\"${url_drain}\\\" >/dev/null 2>&1 ${marcador}\"\n",
+          "  # ── A LINHA DO HOST É VIGIA, NÃO O SEGUNDO DRENO (#2235) ──────────────────\n  #\n  # Até aqui esta linha era `* * * * * curl … event-log-drain`, e o `scheduler`\n  # do compose faz a MESMA chamada no mesmo minuto. Numa instalação do kit os\n  # dois rodavam juntos: a issue #2235 mediu ~62% das chamadas `service_role` ao\n  # PostgREST na `event_log`, com o sistema parado e ninguém usando o produto.\n  #\n  # A redundância tem valor (scheduler caído não pode parar automação, webhook\n  # nem derivação de mídia), então ela não é removida — é rebaixada: de 15 em 15\n  # minutos, e o script só dispara o dreno quando o contêiner `scheduler` desta\n  # instalação NÃO está rodando. Instalação saudável: ~4 chamadas/hora em vez de\n  # 60; scheduler fora do ar: o dreno continua chegando, com atraso de até 15\n  # min (o produto já vive com 1 min de cadência e handlers idempotentes).\n  #\n  # O nome do projeto compose entra como argumento porque o filtro do `docker ps`\n  # é por rótulo: sem ele, duas instalações na mesma VPS (caso previsto em\n  # `cron_tag`) fariam o scheduler de uma calar o vigia da outra.\n  local vigia=\"${PROJECT_DIR:-$PWD}/hostgator-setup-kit/drain-watchdog.sh\"\n  local projeto; projeto=\"$(nome_do_projeto_atual)\"\n  local cron_line=\"*/15 * * * * \\\"${vigia}\\\" \\\"${url_drain}\\\" \\\"${cabecalho}\\\" \\\"${projeto}\\\" ${marcador}\"\n"
+        ],
+        [
+          "  c_grn \"$(t \"✓ automações ativas (cron do event-log-drain, a cada minuto)\")\"\n",
+          "  c_grn \"$(t \"✓ automações ativas (vigia do event-log-drain; quem drena é o contêiner scheduler)\")\"\n"
+        ],
+        [
+          "  if command -v flock >/dev/null 2>&1; then\n",
+          "  # O update.sh de terminal já segura o `.update.lock` (#5052): um `flock -n`\n  # num descritor novo falharia contra o próprio processo e a troca sairia calada.\n  if [ -n \"${TRAVA_PROPRIA:-}\" ]; then :\n  elif command -v flock >/dev/null 2>&1; then\n"
+        ],
+        [
+          "# Ativa (idempotente) o cron do agente de atualização: a cada 5 minutos ele\n",
+          "# ── Janela de manutenção da atualização: configurável (#4334) ────────────────\n#\n# O pedido da #4334: quem opera em horário comercial não quer a instalação ~5\n# minutos em manutenção no meio do expediente (clique 09:01, início 09:05, fim\n# 09:10). O primeiro desenho deste PR abria a janela mudando o HORÁRIO DA LINHA\n# do cron do agente — e o mantenedor recusou com a medição na mão: no `agent.sh`\n# a MESMA rodada manda o heartbeat ao painel e vigia a volta depois de uma\n# atualização (seção 3, #2757). Fora da janela, as duas paravam junto.\n#\n# A janela daqui segura SÓ a execução do pedido de atualização, dentro do\n# `agent.sh` (seção 4). O cron do agente continua `*/5 * * * *` — `install.sh` e\n# `update.sh` gravam a linha de sempre, e `setup_update_agent_cron` nem lê esta\n# variável —, então o batimento e a vigília seguem rodando o dia inteiro.\n#\n# Sintaxe: os CINCO campos do cron (minuto hora dia mês dia-da-semana), os\n# mesmos que quem já mexe em crontab conhece. A janela é de HORÁRIO, então os\n# três últimos têm de ser `*`: o cron da VPS casa dia-do-mês E dia-da-semana com\n# OU (regra do vixie-cron), e reproduzir essa regra aqui seria uma segunda\n# semântica com o mesmo nome — o tipo de divergência que só aparece de madrugada\n# na VPS de quem configurou. Recusar é mais honesto que adivinhar.\n#\n# Ausente ou vazia = sem janela = o comportamento de hoje, byte a byte: executa\n# assim que o app pede. Valor inválido = aviso em voz alta (no\n# `.update-agent.log`) e janela ABERTA, que é o de hoje: um erro de digitação\n# não pode deixar a instalação sem atualização para sempre, e o aviso diz\n# exatamente o que corrigir.\n#\n# O relógio da janela é o de parede do fuso `SYSTEM_UPDATE_WINDOW_TZ` (IANA),\n# `America/Sao_Paulo` quando ausente — nunca o fuso do sistema, que numa VPS\n# nova costuma ser UTC e deslocaria a janela em 3 horas sem ninguém ver. Quem\n# confere: `TZ=America/Sao_Paulo date`. Fuso desconhecido pelo `date` vira UTC\n# (é o `date`, não esta função, quem decide), então escreva o nome IANA exato.\nSYSTEM_UPDATE_WINDOW_PADRAO=''\nSYSTEM_UPDATE_WINDOW_TZ_PADRAO='America/Sao_Paulo'\n\n# O `date` no fuso da janela, numa chamada só (o formato vem de quem chama).\n_date_da_janela() { TZ=\"${SYSTEM_UPDATE_WINDOW_TZ:-$SYSTEM_UPDATE_WINDOW_TZ_PADRAO}\" date \"$@\"; }\n\n# _item_cron <item> <min> <max> — analisa UM item de campo cron (`*`, `7`,\n# `2-5`, e o `/passo` opcional em qualquer um dos três) e deixa o resultado em\n# _CRON_INI/_CRON_FIM/_CRON_PASSO. Devolve 1 se o item não servir.\n_item_cron() {\n  local item=\"${1-}\" min=\"$2\" max=\"$3\" passo=\"\" n\n  case \"$item\" in\n    */*) passo=\"${item#*/}\"; item=\"${item%%/*}\" ;;\n  esac\n  case \"$item\" in\n    '*') _CRON_INI=\"$min\"; _CRON_FIM=\"$max\" ;;\n    *-*) _CRON_INI=\"${item%%-*}\"; _CRON_FIM=\"${item#*-}\" ;;\n    *)   _CRON_INI=\"$item\";     _CRON_FIM=\"$item\" ;;\n  esac\n  _CRON_PASSO=\"${passo:-1}\"\n  # Numérico E não vazio nos três: `case` com `[!0-9]` sozinho deixa passar o\n  # vazio (nenhum caractere viola a classe), e a aritmética seguinte viraria\n  # erro de sintaxe do bash — dentro do `agent.sh`, isso é o `set -e` matando a\n  # rodada inteira, não uma recusa.\n  for n in \"$_CRON_INI\" \"$_CRON_FIM\" \"$_CRON_PASSO\"; do\n    [ -n \"$n\" ] || return 1\n    case \"$n\" in *[!0123456789]*) return 1 ;; esac\n  done\n  # `10#` porque zero à esquerda é octal para a aritmética do bash: `08` sem\n  # isto é \"valor inválido\" e a janela aberta às 8h nunca casaria.\n  _CRON_INI=$((10#$_CRON_INI)); _CRON_FIM=$((10#$_CRON_FIM)); _CRON_PASSO=$((10#$_CRON_PASSO))\n  [ \"$_CRON_PASSO\" -ge 1 ] || return 1\n  [ \"$_CRON_INI\" -ge \"$min\" ] && [ \"$_CRON_FIM\" -le \"$max\" ] || return 1\n  [ \"$_CRON_INI\" -le \"$_CRON_FIM\" ] || return 1\n  return 0\n}\n\n# _campo_cron_valido <campo> <min> <max> — o campo inteiro (lista separada por\n# vírgula) serve? É a régua de CONFIGURAÇÃO, e ela é mais dura que a de\n# casamento de propósito: campo malformado que passasse daqui nunca casaria, a\n# janela nunca abriria, e a instalação ficaria sem atualização para sempre, em\n# silêncio — o pior desfecho desta feature.\n_campo_cron_valido() {\n  local campo=\"${1-}\" min=\"$2\" max=\"$3\" item\n  local -a itens=()\n  [ -n \"$campo\" ] || return 1\n  IFS=',' read -r -a itens <<<\"$campo\" || return 1\n  [ \"${#itens[@]}\" -ge 1 ] || return 1\n  for item in \"${itens[@]}\"; do\n    _item_cron \"$item\" \"$min\" \"$max\" || return 1\n  done\n  return 0\n}\n\n# _campo_cron_casa <campo> <valor> <min> <max> — o valor está coberto pelo campo?\n_campo_cron_casa() {\n  local campo=\"${1-}\" valor=\"$2\" min=\"$3\" max=\"$4\" item i\n  local -a itens=()\n  [ -n \"$campo\" ] || return 1\n  IFS=',' read -r -a itens <<<\"$campo\" || return 1\n  for item in \"${itens[@]}\"; do\n    _item_cron \"$item\" \"$min\" \"$max\" || return 1\n    i=\"$_CRON_INI\"\n    while [ \"$i\" -le \"$_CRON_FIM\" ]; do\n      [ \"$i\" -eq \"$valor\" ] && return 0\n      i=$((i + _CRON_PASSO))\n    done\n  done\n  return 1\n}\n\n# Puro (sem `date`, sem aviso, sem tocar em disco): imprime a janela\n# normalizada — cinco campos com UM espaço entre eles — e devolve 0; devolve 1\n# SEM IMPRIMIR NADA quando o valor não serve. O silêncio é o contrato: quem\n# chama usa o comportamento de hoje, nunca o valor recusado.\njanela_normalizada() {  # janela_normalizada <valor>\n  local valor=\"${1-}\" campo saida=\"\"\n  local -a campos=()\n\n  # Quebra de linha (e CR, o que sobra de um `.env` editado no Windows) FORA\n  # antes de tudo: o valor não vira mais linha de crontab, então não há injeção\n  # a temer — mas um `\\n` no meio de um campo só produziria uma recusa ilegível,\n  # e é mais barato recusar pelo motivo óbvio.\n  case \"$valor\" in\n    '' | *$'\\n'* | *$'\\r'*) return 1 ;;\n  esac\n\n  # Separa por branco e exige CINCO campos. `read -a` colapsa espaço/tab\n  # repetidos, e o normalizado sai com UM espaço entre campos.\n  IFS=$' \\t' read -r -a campos <<<\"$valor\" || true\n  [ \"${#campos[@]}\" -eq 5 ] || return 1\n\n  # Alfabeto do cron e SÓ ele: dígitos, `*`, `,`, `-` e `/`. Qualquer outro\n  # caractere (`;`, crase, `$`, aspas) recusa o valor inteiro — este campo vem\n  # de um arquivo que qualquer um edita, e não é lugar de expressão de shell.\n  for campo in \"${campos[@]}\"; do\n    case \"$campo\" in\n      *[!0123456789*,/-]*) return 1 ;;\n    esac\n    [ -n \"$saida\" ] && saida=\"$saida \"\n    saida=\"$saida$campo\"\n  done\n\n  IFS=' ' read -r -a campos <<<\"$saida\"\n  # Minuto (0-59) e hora (0-23): as duas que a janela usa, validadas por\n  # inteiro — é o que impede `25:00` ou `*/0` de virarem janela que nunca abre.\n  _campo_cron_valido \"${campos[0]}\" 0 59 || return 1\n  # O agente roda nos minutos múltiplos de 5 (`*/5`). Um campo de minuto que\n  # não cobre nenhum deles (`1`, `3-4`) é válido para o cron e é uma janela que\n  # NUNCA abre aqui: o pedido esperaria para sempre, em silêncio. Recusar.\n  local m multiplo_de_5=\"\"\n  for ((m = 0; m < 60; m += 5)); do\n    _campo_cron_casa \"${campos[0]}\" \"$m\" 0 59 && { multiplo_de_5=1; break; }\n  done\n  [ -n \"$multiplo_de_5\" ] || return 1\n  _campo_cron_valido \"${campos[1]}\" 0 23 || return 1\n  # Dia, mês e dia-da-semana: só `*`. Está explicado no comentário do bloco.\n  for campo in \"${campos[@]:2}\"; do\n    [ \"$campo\" = '*' ] || return 1\n  done\n\n  printf '%s\\n' \"$saida\"\n}\n\n# Puro: a janela (já normalizada) cobre o minuto e a hora dados? 0 = dentro.\njanela_contem() {  # janela_contem <expressao> <minuto> <hora>\n  local expressao=\"${1-}\" minuto=\"${2-}\" hora=\"${3-}\"\n  local -a campos=()\n  case \"$minuto$hora\" in '' | *[!0123456789]*) return 1 ;; esac\n  IFS=' ' read -r -a campos <<<\"$expressao\" || return 1\n  [ \"${#campos[@]}\" -eq 5 ] || return 1\n  _campo_cron_casa \"${campos[0]}\" \"$((10#$minuto))\" 0 59 || return 1\n  _campo_cron_casa \"${campos[1]}\" \"$((10#$hora))\" 0 23 || return 1\n  return 0\n}\n\n# A pergunta do `agent.sh` (seção 4): posso executar o pedido AGORA?\n#   0 = pode (sem janela, ou dentro dela);\n#   1 = fora da janela — anuncia, vigia, NÃO executa;\n#   2 = valor recusado — avisa e executa, que é o comportamento de hoje.\n# Um único `date`: duas chamadas seguidas podem cair em minutos diferentes (o\n# relógio vira entre elas) e a janela seria lida com a hora de um e o minuto do\n# outro — justo na virada da janela, que é quando isso importa.\njanela_aberta() {  # janela_aberta [valor]\n  local bruto=\"${1-}\" normalizada=\"\" hora minuto agora\n  [ -n \"$bruto\" ] || return 0\n  janela_normalizada \"$bruto\" >/dev/null 2>&1 || return 2\n  normalizada=\"$(janela_normalizada \"$bruto\")\" || return 2\n  agora=\"$(_date_da_janela +%H:%M)\"\n  hora=\"${agora%%:*}\"; minuto=\"${agora##*:}\"\n  if janela_contem \"$normalizada\" \"$minuto\" \"$hora\"; then return 0; fi\n  return 1\n}\n\n# Puro: quantos minutos faltam, a partir de <hora>:<minuto>, para a próxima\n# rodada do agente (minuto múltiplo de 5) DENTRO da janela já normalizada.\n# Imprime 1..1440; devolve 1 se não houver nenhuma num dia (não acontece com\n# janela que passou pela `janela_normalizada`).\n# ponytail: minutos de parede, sem horário de verão (o Brasil não tem desde\n# 2019); num fuso com DST a hora prevista erra 1h na noite da troca.\njanela_minutos_ate_abrir() {  # janela_minutos_ate_abrir <expressao> <minuto> <hora>\n  local expressao=\"${1-}\" agora k c\n  case \"${2-}${3-}\" in '' | *[!0123456789]*) return 1 ;; esac\n  agora=$((10#$3 * 60 + 10#$2))\n  for ((k = 5 - agora % 5; k <= 1440; k += 5)); do\n    c=$(((agora + k) % 1440))\n    if janela_contem \"$expressao\" \"$((c % 60))\" \"$((c / 60))\"; then\n      printf '%s\\n' \"$k\"\n      return 0\n    fi\n  done\n  return 1\n}\n\n# Quando o pedido que espera vai rodar: o epoch (segundos, UTC) da próxima\n# rodada do agente dentro da janela. É o que o `agent.sh` conta ao painel\n# (`run_scheduled`), para a tela dizer \"agendada para 02h00\" e a cerca das\n# extensões saber que o pedido segue de pé (#4334). Devolve 1 sem imprimir\n# quando o valor não serve.\njanela_proxima_abertura() {  # janela_proxima_abertura <valor>\n  local normalizada hora minuto segundo epoch k\n  normalizada=\"$(janela_normalizada \"${1-}\")\" || return 1\n  read -r hora minuto segundo epoch <<<\"$(_date_da_janela '+%H %M %S %s')\" || return 1\n  k=\"$(janela_minutos_ate_abrir \"$normalizada\" \"$minuto\" \"$hora\")\" || return 1\n  printf '%s\\n' \"$((epoch - 10#$segundo + k * 60))\"\n}\n\n# Ativa (idempotente) o cron do agente de atualização: a cada 5 minutos ele\n"
+        ],
+        [
+          "# tela, roda o update.sh sozinho. É o que faz o botão da tela existir de\n# verdade — sem cron, a tela mostra \"atualização automática indisponível\" pra\n# sempre. Chamada por install.sh e update.sh (bloco 7) — re-rodar não duplica\n# a linha do crontab.\n",
+          "# tela, roda o update.sh sozinho — dentro da janela de manutenção, quando o\n# `.env` tem `SYSTEM_UPDATE_WINDOW` (a janela é decidida no `agent.sh`, não\n# aqui: o passo desta linha não muda nunca; #4334). É o que faz o botão da tela\n# existir de verdade — sem cron, a tela mostra \"atualização automática\n# indisponível\" pra sempre. Chamada por install.sh e update.sh (bloco 7) —\n# re-rodar não duplica a linha do crontab.\n"
+        ],
+        [
+          "    v[0-9]*) printf '%s\\n' \"$tag\" ;;\n    *) printf '' ;;\n  esac\n}\n",
+          "    v[0-9]*) printf '%s\\n' \"$tag\" ;;\n    *) printf '' ;;\n  esac\n}\n\n# ── Espaço em disco, retenção de backup e poda de imagens (#4837) ──────────\n# Vivem AQUI, e não num arquivo próprio, porque o `_common.sh` é o único do kit\n# que todo mundo carrega com `source` DURO — e os fixtures da suíte copiam uma\n# lista fixa de arquivos do kit. Um módulo novo teria de entrar nessa lista em\n# cada fixture, e esquecer um deles não dá um vermelho que fale de espaço: dá a\n# atualização morrendo na linha do `source`, com vinte e tantos casos dizendo\n# \"a atualização não explicou nada\" (o mesmo tropeço já documentado em\n# tests/shell/update-guard.test.sh sobre o manutencao.sh).\n# ── Espaço em disco ─────────────────────────────────────────────────────────\n\nespaco_livre_kb() {  # espaco_livre_kb <diretório> → KB livres (rc 1 se não mediu)\n  local dir=\"${1:-.}\" kb\n  # `-P` é POSIX: sem quebrar a linha em nomes longos de sistema de arquivos, que\n  # é o que faz o `awk NR==2` ler a linha errada e devolver lixo. `-k` fixa a\n  # unidade em KB — a conta daqui é toda em KB, sem parsear \"1,2G\".\n  kb=\"$(df -Pk -- \"$dir\" 2>/dev/null | awk 'NR==2 { print $4 }')\"\n  case \"$kb\" in ''|*[!0-9]*) return 1 ;; esac\n  printf '%s' \"$kb\"\n}\n\nkb_em_gb() {  # kb_em_gb <KB> → \"12,3 GB\" (texto para o operador)\n  awk -v kb=\"${1:-0}\" 'BEGIN { printf \"%.1f GB\", kb / 1048576 }'\n}\n\ntamanho_do_ultimo_backup_kb() {  # tamanho_do_ultimo_backup_kb <dir> → KB\n  # O backup desta atualização é do tamanho do último que deu certo; medir o\n  # mais recente de cada tipo é a estimativa mais barata e mais fiel que existe.\n  local dir=\"${1:-}\" glob f total=0\n  [ -n \"$dir\" ] || { printf '0'; return 0; }\n  for glob in 'db-*.sql.gz' 'waha-*.tgz' 'storage-*.tgz'; do\n    # SC2086 é proposital: o glob tem de ser expandido pelo shell.\n    # shellcheck disable=SC2086\n    f=\"$(ls -1t -- \"$dir\"/$glob 2>/dev/null | head -n 1)\"\n    [ -n \"$f\" ] || continue\n    total=$(( total + $(stat -c %s -- \"$f\" 2>/dev/null || printf 0) / 1024 ))\n  done\n  printf '%s' \"$total\"\n}\n\ntamanho_das_imagens_em_uso_kb() {  # soma o tamanho das imagens desta instalação\n  local img bytes soma=0\n  for img in \"${APP_IMAGE:-}\" \"${WORKER_IMAGE:-}\" \"${SCHEDULER_IMAGE:-}\" \"${VOICE_AGENT_IMAGE:-}\"; do\n    [ -n \"$img\" ] || continue\n    bytes=\"$(docker image inspect --format '{{.Size}}' \"$img\" 2>/dev/null | head -n 1)\"\n    case \"$bytes\" in ''|*[!0-9]*) continue ;; esac\n    soma=$(( soma + bytes / 1024 ))\n  done\n  printf '%s' \"$soma\"\n}\n\nespaco_necessario_kb() {  # → KB que a atualização precisa ter livres\n  # O piso é o chamado de última hora: quando `docker image inspect` não\n  # responde (daemon parado, imagem ainda não baixada), não há o que medir, e\n  # 1 GB é o mínimo para um pull não deixar o disco zerado no meio. Com medição,\n  # a conta das imagens + backup domina o piso em toda instalação real.\n  local piso_mb=\"${DESKCOMM_ESPACO_MINIMO_MB:-1024}\" imagens backups medido\n  case \"$piso_mb\" in ''|*[!0-9]*) piso_mb=1024 ;; esac\n  imagens=\"$(tamanho_das_imagens_em_uso_kb)\"\n  backups=\"$(tamanho_do_ultimo_backup_kb \"${BACKUP_DIR:-${PROJECT_DIR:-.}/backups}\")\"\n  # O pull grava as camadas novas ANTES de as antigas perderem a referência, e o\n  # backup desta atualização ocupa o mesmo que o anterior. Os 20% de folga\n  # cobrem a diferença de compressão e o diretório temporário do Docker.\n  medido=$(( (${imagens:-0} + ${backups:-0}) * 12 / 10 ))\n  if [ \"$medido\" -gt $(( piso_mb * 1024 )) ]; then\n    printf '%s' \"$medido\"\n  else\n    printf '%s' $(( piso_mb * 1024 ))\n  fi\n}\n\n# Preenchidas por `checar_espaco_para_atualizacao` — o chamador formata a\n# mensagem com os dois números, em vez de raparsar texto.\nESPACO_LIVRE_KB=\"\"\nESPACO_NECESSARIO_KB=\"\"\n\nchecar_espaco_para_atualizacao() {  # 0 = pode seguir; 1 = falta espaço\n  local livre necessario\n  ESPACO_LIVRE_KB=\"\"; ESPACO_NECESSARIO_KB=\"\"\n  if ! livre=\"$(espaco_livre_kb \"${PROJECT_DIR:-.}\")\"; then\n    # Não conseguir medir NÃO é motivo para impedir a atualização: numa VPS com\n    # `df` quebrado, recusar trocaria um risco por uma parada garantida — e o\n    # pior caso da guarda é justamente virar ela mesma a falha.\n    c_ylw \"⚠ não consegui medir o espaço livre em disco (df falhou) — sigo sem a checagem de espaço.\"\n    return 0\n  fi\n  necessario=\"$(espaco_necessario_kb)\"\n  ESPACO_LIVRE_KB=\"$livre\"; ESPACO_NECESSARIO_KB=\"$necessario\"\n  [ \"$livre\" -ge \"$necessario\" ] || return 1\n  return 0\n}\n\nmensagem_de_espaco_curto() {  # texto pronto para o `refuse` do update.sh\n  local piso_mb=\"${DESKCOMM_ESPACO_MINIMO_MB:-1024}\"\n  case \"$piso_mb\" in ''|*[!0-9]*) piso_mb=1024 ;; esac\n  cat <<EOF\nAtualização NÃO começou — nada foi parado, nada foi baixado, e a versão atual segue no ar.\n  Falta espaço em disco: há $(kb_em_gb \"$ESPACO_LIVRE_KB\") livres e esta atualização precisa de $(kb_em_gb \"$ESPACO_NECESSARIO_KB\").\n  A conta é o maior entre o piso de ${piso_mb} MB (DESKCOMM_ESPACO_MINIMO_MB, no .env) e o tamanho das imagens em uso mais o do último backup, com 20% de folga.\n  O que libera espaço sem apagar dado nenhum:\n    docker system df                                  # quem está ocupando o disco\n    docker image prune -f --filter \"until=168h\"       # só camadas sem tag, mais velhas que 7 dias\n    bash hostgator-setup-kit/backup.sh --podar        # aplica a retenção dos backups agora\n  NUNCA use \"docker system prune --volumes\": os volumes guardam o pareamento do WhatsApp e o banco.\n  Aumentar o disco da VPS também resolve — a atualização continua exatamente daqui.\nEOF\n}\n\n# ── Retenção de backup ──────────────────────────────────────────────────────\n\npodar_backups() {  # podar_backups <diretório> <manter por tipo>\n  local dir=\"${1:-}\" manter=\"${2:-14}\" glob total apagados=0 i\n  local -a lista\n  [ -n \"$dir\" ] || return 0\n  case \"$manter\" in\n    ''|*[!0-9]*) c_ylw \"⚠ BACKUP_KEEP inválido ('$manter'): uso 14.\"; manter=14 ;;\n  esac\n  # ZERO não é política de retenção: apagaria o backup que a atualização acabou\n  # de fazer, que é o único que importa se o banco quebrar agora. O piso é 1.\n  [ \"$manter\" -ge 1 ] || manter=1\n  for glob in 'db-*.sql.gz' 'waha-*.tgz' 'storage-*.tgz'; do\n    lista=()\n    mapfile -t lista < <(ls -1t -- \"$dir\"/$glob 2>/dev/null || true)\n    total=${#lista[@]}\n    [ \"$total\" -gt \"$manter\" ] || continue\n    # `ls -1t` já vem do mais novo para o mais antigo: o que passa do limite é\n    # o mais ANTIGO, e é ele que sai primeiro.\n    for (( i = manter; i < total; i++ )); do\n      if rm -f -- \"${lista[$i]}\"; then\n        apagados=$(( apagados + 1 ))\n        c_dim \"  apagado: ${lista[$i]##*/}\"\n      else\n        c_ylw \"⚠ não consegui apagar ${lista[$i]##*/} — ele segue no disco\"\n      fi\n    done\n  done\n  if [ \"$apagados\" -gt 0 ]; then\n    c_grn \"✓ backups antigos: $apagados apagado(s); mantendo os $manter mais recentes de cada tipo\"\n  fi\n  return 0\n}\n\n# ── Poda de imagens ─────────────────────────────────────────────────────────\n\npodar_imagens_nao_usadas() {  # nunca aborta: a atualização já deu certo quando roda\n  if [ \"${DESKCOMM_PODA_IMAGENS:-1}\" != \"1\" ]; then\n    c_dim \"  (poda de imagens desligada: DESKCOMM_PODA_IMAGENS=0 no .env)\"\n    return 0\n  fi\n  # 1) Camadas soltas. `docker image prune` SEM `-a`: só o que já perdeu a tag.\n  #    `until=168h` poupa o que uma atualização em voo acabou de baixar, e\n  #    `dangling=true` explícito deixa registrado na saída o que foi alvo.\n  #    NUNCA `prune -a`: ele leva embora a imagem da versão anterior, que é\n  #    justamente para onde a volta automática precisa ir.\n  if ! docker image prune -f --filter \"dangling=true\" --filter \"until=168h\" >/dev/null 2>&1; then\n    c_ylw \"⚠ a poda de camadas soltas não rodou (Docker ocupado?) — a atualização está concluída, siga com ela.\"\n  fi\n  podar_versoes_antigas_das_nossas_imagens || true\n  return 0\n}\n\npodar_versoes_antigas_das_nossas_imagens() {\n  # As imagens de terceiros (WAHA, Redis, Caddy, Supabase) NÃO entram: outra\n  # pilha Docker na mesma VPS usa as mesmas tags, e o kit não é dono delas.\n  local atual=\"${APP_IMAGE##*:}\" anterior=\"\" refs img usadas tag\n  if [ -f \"${PROJECT_DIR:-.}/.deskcomm-env-antes-do-update\" ]; then\n    # Lido pelo `load_env` do kit, não por `sed`: o snapshot vem no encoding de\n    # `envq` (aspas, escapes), e cortar por `sed` deixava a aspa de fecho dentro\n    # do nome da tag — o resultado era a versão da volta ser apagada.\n    anterior=\"$(\n      load_env \"${PROJECT_DIR:-.}/.deskcomm-env-antes-do-update\" >/dev/null 2>&1\n      printf '%s' \"${APP_IMAGE:-}\"\n    )\"\n    anterior=\"${anterior##*:}\"\n  fi\n  # Contêiner parado também conta: `docker image rm` se recusaria a apagar (e\n  # recusar é o certo — não se usa --force aqui de jeito nenhum). A lista evita\n  # a tentativa e o aviso inútil no meio da saída da atualização.\n  usadas=\"$(docker ps -a --format '{{.Image}}' 2>/dev/null || true)\"\n  for refs in \"${IMG_APP:-}\" \"${IMG_WORKER:-}\" \"${IMG_SCHEDULER:-}\" \"${IMG_VOICE_AGENT:-}\"; do\n    [ -n \"$refs\" ] || continue\n    docker image ls --format '{{.Repository}}:{{.Tag}}' \"$refs\" 2>/dev/null | while IFS= read -r img; do\n      [ -n \"$img\" ] || continue\n      tag=\"${img##*:}\"\n      # Só tag de versão. As nossas imagens são publicadas e gravadas no .env\n      # SEM o `v` (update.sh: VERSAO_ALVO=\"${TARGET_TAG#v}\"); o `v[0-9]*` fica\n      # para tag escrita à mão. `stable`, `latest`, `local` e `<none>` são\n      # canais móveis ou lixo de build: mexer neles muda o que o compose sobe.\n      case \"$tag\" in\n        v[0-9]*|[0-9]*.[0-9]*.[0-9]*) ;;\n        *) continue ;;\n      esac\n      if [ \"$tag\" = \"$atual\" ] || [ \"$tag\" = \"$anterior\" ]; then continue; fi\n      case \" $usadas \" in *\" $img \"*) continue ;; esac\n      if docker image rm \"$img\" >/dev/null 2>&1; then\n        c_dim \"  imagem antiga removida: $img\"\n      fi\n    done\n  done\n  return 0\n}\n\n"
+        ],
+        [
+          "veredito_das_imagens_da_release() {  # veredito_das_imagens_da_release <versão>\n  local versao=\"${1:-}\" img total=0 achadas=0\n  versao=\"${versao#v}\"\n  local plataforma\n  case \"$(uname -m 2>/dev/null || true)\" in\n    x86_64|amd64) plataforma=linux/amd64 ;;\n    aarch64|arm64) plataforma=linux/arm64 ;;\n    *) printf 'indisponivel'; return 0 ;;\n  esac\n  [ -n \"$versao\" ] || { printf 'indisponivel'; return 0; }\n  for img in \"$IMG_APP\" \"$IMG_WORKER\" \"$IMG_SCHEDULER\" \"$IMG_VOICE_AGENT\"; do\n    total=$((total + 1))\n    if com_prazo 20 docker buildx imagetools inspect \"${img}:${versao}\" >/dev/null 2>&1 \\\n       && manifesto_tem_plataforma \"${img}:${versao}\" \"$plataforma\" >/dev/null 2>&1; then\n      achadas=$((achadas + 1))\n    fi\n  done\n  if [ \"$achadas\" -eq \"$total\" ]; then\n    printf 'prontas'\n  elif [ \"$achadas\" -eq 0 ]; then\n    printf 'indisponivel'\n  else\n    printf 'incompleta'\n  fi\n}\n\n",
+          "IMAGENS_SEM_RESPOSTA=\"\"\n\nveredito_das_imagens_da_release() {  # veredito_das_imagens_da_release <versão alvo> [versão instalada]\n  local versao=\"${1:-}\" instalada=\"${2:-}\" img total=0 achadas=0 ausentes=0 com_controle=0\n  # ponytail: o controle pela tag instalada só vale para quem PASSA o 2º\n  # argumento (o agent.sh passa sempre, mesmo vazio). O preflight do update.sh e\n  # o portão do build (build_local_permitido) chamam com UM argumento e leem\n  # `incompleta` como \"o registro respondeu\": para eles fica a regra de antes\n  # (alguma achada = incompleta; nenhuma = indisponivel). Sem isto, 3 de 4\n  # imagens publicadas viravam `indisponivel`, o preflight culpava a rede e o\n  # portão recusava o build local de recuperação (#1060/#1143).\n  [ \"$#\" -ge 2 ] && com_controle=1\n  IMAGENS_SEM_RESPOSTA=\"\"\n  versao=\"${versao#v}\"\n  instalada=\"${instalada#v}\"\n  local plataforma\n  plataforma=\"$(plataforma_oci_do_host \"$(uname -m 2>/dev/null || true)\")\" || { printf indisponivel; return 0; }\n  [ -n \"$versao\" ] || { printf 'indisponivel'; return 0; }\n  for img in \"$IMG_APP\" \"$IMG_WORKER\" \"$IMG_SCHEDULER\" \"$IMG_VOICE_AGENT\"; do\n    total=$((total + 1))\n    if com_prazo 20 docker buildx imagetools inspect \"${img}:${versao}\" >/dev/null 2>&1 \\\n       && manifesto_tem_plataforma \"${img}:${versao}\" \"$plataforma\" >/dev/null 2>&1; then\n      achadas=$((achadas + 1))\n      continue\n    fi\n    [ \"$com_controle\" -eq 1 ] || continue\n    # ⛔ A SONDA DE CONTROLE, pelo mesmo motivo da sonda do app.\n    #\n    # `com_prazo 20` transforma timeout e 429 do registro em \"esta imagem não\n    # existe\" — e a diferença entre as duas coisas é o que decide se a release é\n    # escondida. A tag INSTALADA é a sonda certa porque ela existe com certeza:\n    # está rodando aqui. Se nem ela responde, o que está fora é o registro, não\n    # a imagem; e aí esconder a atualização seria ligar o silêncio da tela a um\n    # problema de rede que ninguém vê.\n    if [ -n \"$instalada\" ] && com_prazo 20 docker buildx imagetools inspect \"${img}:${instalada}\" >/dev/null 2>&1; then\n      ausentes=$((ausentes + 1))\n      IMAGENS_SEM_RESPOSTA=\"${IMAGENS_SEM_RESPOSTA} ${img##*/}:ausente\"\n    else\n      IMAGENS_SEM_RESPOSTA=\"${IMAGENS_SEM_RESPOSTA} ${img##*/}:indeterminado\"\n    fi\n  done\n  if [ \"$achadas\" -eq \"$total\" ]; then\n    printf 'prontas'\n  elif [ \"$com_controle\" -eq 0 ] && [ \"$achadas\" -gt 0 ]; then\n    printf 'incompleta'\n  elif [ \"$ausentes\" -gt 0 ]; then\n    # Há pelo menos uma imagem provadamente ausente: a release não está pronta.\n    # Isso cala o botão — e é o único caso que deve calar.\n    printf 'incompleta'\n  else\n    # Nenhuma ausência provada: só falha de sonda. Anunciar, como sempre foi.\n    printf 'indisponivel'\n  fi\n}\n\n"
+        ],
+        [
+          "# Por que o portão recusou?",
+          "politica_de_pull_do_waha() {  # politica_de_pull_do_waha <imagem> → missing|always\n  local img=\"${1:-}\" tag\n  case \"$img\" in *@sha256:*) printf missing; return 0 ;; esac\n  tag=\"${img##*/}\"\n  case \"$tag\" in *:*) tag=\"${tag##*:}\" ;; *) tag=\"\" ;; esac\n  case \"$tag\" in *[0-9].[0-9]*) printf missing; return 0 ;; esac\n  if [ \"$(docker image inspect --format '{{len .RepoDigests}}' \"$img\" 2>/dev/null)\" = 0 ]; then\n    printf missing; return 0\n  fi\n  printf always\n}\n\nbaixar_imagens_da_versao() {  # baixar_imagens_da_versao <envfile> <versão alvo>\n  local envfile=\"${1:-.env}\" versao=\"${2:-}\"\n  versao=\"${versao#v}\"\n  (\n    export APP_IMAGE=\"${IMG_APP}:${versao}\" APP_PULL_POLICY=always\n    export WORKER_IMAGE=\"${IMG_WORKER}:${versao}\" WORKER_PULL_POLICY=always\n    export SCHEDULER_IMAGE=\"${IMG_SCHEDULER}:${versao}\" SCHEDULER_PULL_POLICY=always\n    export VOICE_AGENT_IMAGE=\"${IMG_VOICE_AGENT}:${versao}\" VOICE_AGENT_PULL_POLICY=always\n    local waha_atual\n    waha_atual=\"$(sed -n 's/^WAHA_IMAGE=//p' \"$envfile\" 2>/dev/null | tail -1 | tr -d \"\\\"'\")\"\n    waha_atual=\"${WAHA_IMAGE:-$waha_atual}\"\n    if waha_amd64_conhecido_em_arm \"$(uname -m 2>/dev/null || true)\" \"$waha_atual\" \\\n       || waha_pin_antigo_do_kit \"$waha_atual\"; then\n      WAHA_IMAGE=\"$(imagem_waha_padrao_para_host)\"; export WAHA_IMAGE\n    fi\n    if [ -z \"${WAHA_PULL_POLICY:-}\" ]; then\n      WAHA_PULL_POLICY=\"$(politica_de_pull_do_waha \"${WAHA_IMAGE:-$(imagem_waha_padrao_para_host)}\")\"\n      export WAHA_PULL_POLICY\n    fi\n    dc pull && exit 0\n    # ── A RETENTATIVA (#5196) ───────────────────────────────────────────────\n    # MEDIDO: o preflight confirmou as imagens no GHCR e o pull caiu no meio com\n    # `read: connection reset by peer` — queda TRANSITÓRIA da CDN. Uma segunda\n    # tentativa custa só as camadas que faltam. UMA vez, não um laço: contra\n    # registro fora do ar, laço vira atualização que nunca termina.\n    c_ylw \"$(t \"⚠ O download das imagens da versão {1} falhou na primeira tentativa.\" \"$versao\")\"\n    c_ylw \"$(t \"  Queda passageira de rede é comum: vou tentar UMA vez mais (o CRM segue no ar).\")\"\n    if dc pull; then\n      c_grn \"$(t \"✓ O download passou na segunda tentativa — nada será construído aqui por causa dele.\")\"\n      exit 0\n    fi\n    c_ylw \"ELUS_DISTRIBUTION_NO_GO: pull incompleto; build automático proibido.\"\n    exit 1\n  )\n}\n\n# Por que o portão recusou?"
+        ],
+        [
+          "  local waha_efetivo=\"${WAHA_IMAGE:-$waha_atual}\"",
+          "  reexportar_pull_policies \"$envfile\"\n  local waha_efetivo=\"${WAHA_IMAGE:-$waha_atual}\""
+        ]
+      ],
+      "modes": [
+        "100755",
+        "100644",
+        "100755"
+      ]
+    },
+    {
+      "path": "hostgator-setup-kit/update.sh",
+      "stages": [
+        "6c91760b21c6d05264e1562a89559b404c11d1ca",
+        "c95abda46dece9a0f0031f78f5d3e4303586a2a9",
+        "0dbfabbe9a6bb69dd95fa263bbb48c3fedb10135"
+      ],
+      "strategy": "ours_edits",
+      "reason": "Integra lock, download antes de parada e vigília após sucesso; preserva proveniência, backup e no-build; não aciona poda automática.",
+      "edits": [
+        [
+          "# Gate 3: após a prova remota,",
+          "TRAVA_PROPRIA=\"\"\n# O descritor já aberto aponta para o NOSSO `.update.lock`? `exec 8>&N` falha\n# quando o fd está fechado, e é assim que \"herdado\" se distingue de \"não\n# existe\". O `readlink` cobre o caso de quem chama o update.sh de dentro de um\n# processo que já segura o cadeado sem declarar o fd (o `agent.sh` declara).\ntrava_herdada() {  # imprime o número do fd herdado; 1 quando não há\n  local fd=\"${DESKCOMM_UPDATE_LOCK_FD:-9}\" alvo aponta\n  case \"$fd\" in \"\"|*[!0-9]*) return 1 ;; esac\n  ( exec 8>&\"$fd\" ) 2>/dev/null || return 1\n  alvo=\"$(readlink -f \"$PROJECT_DIR/.update.lock\" 2>/dev/null || printf '%s' \"$PROJECT_DIR/.update.lock\")\"\n  aponta=\"$(readlink -f \"/proc/self/fd/$fd\" 2>/dev/null || true)\"\n  [ -n \"$aponta\" ] && [ \"$aponta\" = \"$alvo\" ] || return 1\n  printf '%s' \"$fd\"\n}\n# A recusa é DIDÁTICA de propósito: quem roda o update.sh no terminal precisa\n# saber que quem está trabalhando é o painel, e que a saída foi limpa. Sai com 0\n# porque nada falhou — a atualização vai acontecer, só não é esta execução (o\n# `agent.sh` sai do mesmo jeito quando não pega o cadeado).\nrecusar_por_trava_ocupada() {\n  c_ylw \"⚠ Já há uma atualização em andamento pelo painel (ou por outro terminal) — esta execução saiu sem fazer nada.\"\n  c_ylw \"  O cadeado é o '$PROJECT_DIR/.update.lock'. Duas atualizações ao mesmo tempo aplicariam o\"\n  c_ylw \"  mesmo supabase/baseline.sql no MESMO banco em paralelo — foi o que produziu o par de erros\"\n  c_ylw \"  'cannot change name of input parameter' do incidente 1.118 → 1.119.\"\n  c_ylw \"  Não parei serviço, não baixei código, não toquei no backup nem no banco.\"\n  c_ylw \"  Espere a atualização em andamento terminar e rode este comando de novo.\"\n  c_ylw \"  Para acompanhar a que está rodando:  tail -f $PROJECT_DIR/.update.log\"\n  exit 0\n}\ntomar_trava_de_atualizacao() {\n  local fd=\"\" alvo=\"$PROJECT_DIR/.update.lock\"\n  if ! command -v flock >/dev/null 2>&1; then\n    refuse \"ELUS_DISTRIBUTION_NO_GO: flock obrigatório para impedir atualizações concorrentes.\"\n  fi\n  if fd=\"$(trava_herdada)\"; then\n    # Trava herdada do agent.sh: o cadeado já é desta execução. `flock -n` aqui\n    # só CONFIRMA — falhar significa que o fd herdado não é dono de nada e\n    # outro processo é, o que é a mesma corrida que a trava própria barra.\n    if ! flock -n \"$fd\"; then recusar_por_trava_ocupada; fi\n    DESKCOMM_UPDATE_LOCK_FD=\"$fd\"; export DESKCOMM_UPDATE_LOCK_FD\n    return 0\n  fi\n  exec 9>\"$alvo\"\n  # `-n` e não bloqueante: quem não pegou SAI. Ficar na fila faria a segunda\n  # atualização rodar logo depois da primeira, aplicando um baseline que já não\n  # precisa e reiniciando o app de novo, sem ninguém ter pedido.\n  if ! flock -n 9; then\n    exec 9>&-\n    recusar_por_trava_ocupada\n  fi\n  TRAVA_PROPRIA=1\n  DESKCOMM_UPDATE_LOCK_FD=9; export DESKCOMM_UPDATE_LOCK_FD\n}\ntomar_trava_de_atualizacao\n\n# Gate 3: após a prova remota,"
+        ],
+        [
+          "# ── 1. Tem atualização mesmo?",
+          "# ── 0++. O consentimento de telemetria de quem já disse \"sim\" (#4936) ───────\n# Antes desta versão, o \"sim\" do install.sh virava `SENTRY_DSN=\"\"` no .env. A\n# partir dela, vazio significa DESLIGADO e o aceite é `SENTRY_DSN=comunidade`.\n# Converter aqui é o que impede a atualização de apagar, em silêncio, o\n# consentimento de quem já havia aceitado — e sem pedir edição manual do .env,\n# que a doutrina de empacotamento proíbe (docs/doctrine/packaging.md).\n# Fica junto do par VAPID, ANTES das saídas de \"nada a atualizar\": aquelas saem\n# do script sem passar pelo `up -d`, e a conversão precisa ter acontecido.\nmigrar_consentimento_de_telemetria .env\nsubir_para_ler_o_par() {\n  [ -n \"$PAR_VAPID_CRIADO\" ] || return 0\n  PAR_VAPID_CRIADO=\"\"\n  # `never`: recriar para ler o .env, nunca trocar de imagem. Com tag de canal\n  # (`always`) o compose baixaria o topo do canal antes de recriar — app novo sem\n  # o baseline, logo antes de uma recusa que diz que nada mudou.\n  if ( export APP_PULL_POLICY=never WORKER_PULL_POLICY=never; dc up -d --no-deps app worker ) >/dev/null 2>&1; then\n    PAR_LIGADO_AGORA=1\n    c_grn \"$(t \"✓ app e worker reiniciados para ligar os avisos com o app fechado\")\"\n  else\n    c_ylw \"$(t \"⚠ Criei as chaves dos avisos com o app fechado, mas não consegui reiniciar o app e o worker. Os avisos ligam quando eles reiniciarem, o que acontece sozinho na próxima atualização.\")\"\n  fi\n}\n\n# ── 1. Tem atualização mesmo?"
+        ],
+        [
+          "# ── 1.5 Preflight:",
+          "# ── 1.4 Espaço em disco: a atualização cabe? (#4837) ────────────────────────\n# Antes do preflight porque é local e instantâneo, e antes de backup ou parada do CRM\n# porque é o último ponto em que recusar ainda é barato. No incidente que\n# originou esta guarda, o pull morreu no meio com o disco cheio: o app ficou em\n# `Created` e a volta automática falhou seis vezes seguidas — e cada tentativa\n# gravava mais um backup de 1,6 GB, apertando ainda mais o mesmo disco.\n#\n# A conta é conservadora de propósito (imagens em uso + último backup + 20%):\n# quem tem espaço de sobra nem percebe; quem está no limite recebe o número, o\n# motivo e o que fazer, em vez de um `no space left on device` no meio do pull.\nstep \"Conferindo o espaço em disco\"\nif ! checar_espaco_para_atualizacao; then\n  refuse \"$(mensagem_de_espaco_curto)\"\nfi\nc_grn \"✓ espaço em disco: $(kb_em_gb \"$ESPACO_LIVRE_KB\") livres; esta atualização pede $(kb_em_gb \"$ESPACO_NECESSARIO_KB\")\"\n\n# ── 1.5 Preflight:"
+        ],
+        [
+          "# ── 1.6 A volta fica de prontidão (#2757) ──────────────────────────────────\n# Daqui para baixo a atualização VAI mexer no que está no ar. Esta marca é o\n# que autoriza o agente do host a voltar sozinho, sem ninguém do outro lado,\n# se o app não responder mais depois disto — é o caso em que o painel de\n# atualização está justamente dentro do app que parou, e nenhum botão salva.\n#\n# Nasce SÓ aqui: antes do preflight nada foi tocado (o `refuse` devolve RC 3 e\n# a versão atual segue no ar), e uma marca sem atualização de verdade seria\n# rollback disparado sobre uma queda qualquer. E só com a versão que ESTAVA no\n# ar — instalação fora de release não tem tag para onde voltar, e aí\n# `vigia_armar` fica calada em vez de prometer uma volta impossível.\n#\n# Quem DESARMA é o agente, quando vê o app respondendo (ou quando a janela de\n# validade fecha) — não este script: ele termina com o app saudável, mas é a\n# vigência de alguns minutos depois que prova que a versão nova continuou de\n# pé sob os primeiros requests e sob o primeiro cron novo.\n#\n# EXCETO quando esta execução É a volta: andar pra trás não arma. Sem isto a\n# própria volta gravaria uma marca nova (o `vigia_encerrar` do agente corre\n# ANTES de chamar este script), e o agente — vendo o app ainda fora do ar,\n# porque a queda não era da versão — voltaria de novo daqui a dois ciclos,\n# para a release que acabou de ser largada. As duas trocas se alternariam a\n# cada ~10 min, com backup e migration de cada vez, até a janela de duas\n# horas fechar: o laço que a issue apontou como risco principal. Uma ida,\n# uma vigília — quem está saindo não vigia.\nVOLTA_NO_TEMPO=\"\"\nif [ -z \"$MESMA_TAG\" ]; then\n  # O MESMO critério da recusa lá em cima (e do agente): alvo contido no que\n  # roda aqui = versão anterior. `2` (não consegui ter certeza) não é volta\n  # comprovada, e aí armar continua sendo o lado seguro.\n  is_already_in_head \"$TARGET_TAG\" && VOLTA_NO_TEMPO=1 || VOLTA_NO_TEMPO=\"\"\nfi\nif [ -n \"$VOLTA_NO_TEMPO\" ]; then\n  c_ylw \"Volta para a $TARGET_TAG — a vigência pós-atualização não re-arma: quem está voltando não vigia.\"\nelse\n  vigia_armar \"$CURRENT_TAG\"\nfi\n\n",
+          "# ── 1.6 Ida ou volta? (#2757) ────────────────────────────────────────────────\n# A direção é decidida AQUI, contra o checkout que ainda está no ar — depois\n# do `git checkout` o HEAD já é o alvo e a pergunta não teria mais resposta.\n# A marca da vigília em si só nasce mais abaixo, depois do backup e da troca\n# do código (ver o bloco antes de `vigia_armar`).\nVOLTA_NO_TEMPO=\"\"\nif [ -z \"$MESMA_TAG\" ]; then\n  # O MESMO critério da recusa lá em cima (e do agente): alvo contido no que\n  # roda aqui = versão anterior. `2` (não consegui ter certeza) não é volta\n  # comprovada, e aí armar continua sendo o lado seguro.\n  is_already_in_head \"$TARGET_TAG\" && VOLTA_NO_TEMPO=1 || VOLTA_NO_TEMPO=\"\"\nfi\nif [ -n \"$VOLTA_NO_TEMPO\" ]; then\n  c_ylw \"Volta para a $TARGET_TAG — a vigência pós-atualização não re-arma: quem está voltando não vigia.\"\nfi\n\n"
+        ],
+        [
+          "      die \"O backup preventivo falhou.",
+          "      refuse \"O backup preventivo falhou."
+        ],
+        [
+          "step \"Baixando o código novo\"\nif ! git checkout",
+          "step \"Baixando o código novo\"\nCODIGO_ANTES=\"$(git symbolic-ref --quiet --short HEAD 2>/dev/null || git rev-parse --verify --quiet HEAD)\"\nif ! git checkout"
+        ],
+        [
+          "  die \"Não consegui trocar para a versão $TARGET_TAG",
+          "  refuse \"Não consegui trocar para a versão $TARGET_TAG"
+        ],
+        [
+          "# Single-server: o Supabase vai para a versão pinada no código novo",
+          "# Baixa todas as imagens dos serviços ativos antes de parar o CRM.\n# Os pins persistidos e a vigília anterior continuam intactos se o pull falhar.\nstep \"Baixando as imagens da versão nova (o CRM segue no ar)\"\nVERSAO_ALVO=\"${TARGET_TAG#v}\"\nif ! baixar_imagens_da_versao .env \"$VERSAO_ALVO\"; then\n  if git checkout --quiet \"$CODIGO_ANTES\" 2>/dev/null; then\n    CODIGO_VOLTOU=\"o código voltou para a versão anterior\"\n  else\n    CODIGO_VOLTOU=\"o checkout não pôde voltar; confira git status e repita com --force\"\n  fi\n  refuse \"ELUS_DISTRIBUTION_NO_GO: pull incompleto; build automático proibido. Atualização recusada antes de parar o CRM; $CODIGO_VOLTOU.\"\nfi\nif [ -z \"$VOLTA_NO_TEMPO\" ]; then\n  if [ -z \"$MESMA_TAG\" ] && [ -n \"$CURRENT_TAG\" ]; then\n    printf '%s\\n' \"$CURRENT_TAG\" > \"$PROJECT_DIR/${ORIGEM_DA_ATUALIZACAO_ARQUIVO:-.update-de-onde-vim}\" 2>/dev/null || true\n  fi\n  vigia_armar \"$CURRENT_TAG\"\nfi\n\n# Single-server: o Supabase vai para a versão pinada no código novo"
+        ],
+        [
+          "step \"Baixando a versão nova do app e reiniciando\"",
+          "step \"Reiniciando o app na versão nova\""
+        ],
+        [
+          "VERSAO_ALVO=\"${TARGET_TAG#v}\"\nexport APP_IMAGE",
+          "export APP_IMAGE"
+        ],
+        [
+          "# `dc pull` falha se alguma das três imagens ainda não existir no registro\n# (quatro com o profile `telefonia`, que liga o voice-agent) — o\n# que acontece numa instalação atualizando para a primeira versão publicada\n# depois desta mudança, ou se um run de publicação quebrou. Worker, scheduler e\n# voz têm `build:` ao lado do `image:`, e o Compose os constrói sozinho em\n# QUALQUER falha de pull (medido — não só na de arquitetura): pior que puxar,\n# melhor que não atualizar. O `app` fica SEM `build:` de propósito (#1060): se a\n# imagem dele não veio, o `up -d` logo abaixo FALHA e quem decide é o portão\n# `build_local_permitido` — construir aqui ou recusar, conforme o registro\n# responde ou não.\n# Uma falha depois do DDL não autoriza build no host: o trap recupera\n# o checkpoint de imagens anterior sem fingir reversão do schema.\nif ! build_local_pedido && ! dc pull; then\n  c_red \"ELUS_DISTRIBUTION_NO_GO: pull incompleto; build automático proibido.\"\n  exit 1\nfi\n",
+          "# As imagens já foram baixadas com o CRM no ar; não há fallback automático.\n"
+        ]
+      ],
+      "modes": [
+        "100755",
+        "100755",
+        "100755"
+      ]
+    },
+    {
+      "path": "tests/shell/atualizacao-preflight-e-rollback.test.sh",
+      "stages": [
+        "280c86c43586e38410613126a9149ddb4261b43c",
+        "0e226da55c8f822b590f45be2b9bbfea887d9d19",
+        "a454380e4874253d1a6cbdf5a98c13ab4128b44a"
+      ],
+      "strategy": "ours_edits",
+      "reason": "Preserva testes ELUS, exige RC 3 sem parada após pull incompleto e prova ordem pull/stop.",
+      "edits": [
+        [
+          "  info|ps|image|inspect|images|run|network|start|rm|volume|logs) exit 0 ;;\n",
+          "  image)\n    # Caso 9c: a imagem do WAHA feita na própria VPS está no disco e nunca veio\n    # de registro — o `docker image inspect` real diz zero RepoDigests.\n    case \"$*\" in *RepoDigests*waha-local*) printf '0\\n' ;; esac\n    exit 0 ;;\n  info|ps|inspect|images|run|network|start|rm|volume|logs) exit 0 ;;\n"
+        ],
+        [
+          "if [ \"$RC2\" -ne 0 ]; then\n  ok \"o update terminou como FALHA (RC $RC2), não como sucesso\"",
+          "if [ \"$RC2\" -eq 3 ]; then\n  ok \"o update recusou antes da manutenção (RC 3)\""
+        ],
+        [
+          "  nao \"run com falha\" \"RC diferente de 0\" \"RC 0\"",
+          "  nao \"recusa antes da manutenção\" \"RC 3\" \"RC $RC2\""
+        ],
+        [
+          "  ok \"NENHUM serviço saiu em Created/Exited — o rollback religou o que estava no ar\"",
+          "  ok \"NENHUM serviço saiu em Created/Exited — a atualização não parou o CRM\""
+        ],
+        [
+          "if grep -q 'docker-compose.build.yml' \"$DOCKER_LOG\"; then\n  nao \"NÃO dispara build local",
+          "if grep -qE ' stop | up -d| rm -f' \"$DOCKER_LOG\"; then\n  nao \"nenhum serviço parado ou recriado após pull incompleto\" \"sem stop/up/rm\" \"$(grep -E ' stop | up -d| rm -f' \"$DOCKER_LOG\" | head -2)\"\nelse\n  ok \"pull incompleto preserva os serviços em execução\"\nfi\nif grep -q 'docker-compose.build.yml' \"$DOCKER_LOG\"; then\n  nao \"NÃO dispara build local"
+        ],
+        [
+          "if [ -f \"$DIAG3\" ] && grep -qiE",
+          "PULL_LINHA=\"$(grep -nE ' pull( |$)' \"$DOCKER_LOG\" | head -1 | cut -d: -f1)\"\nSTOP_LINHA=\"$(grep -nE ' stop( |$)' \"$DOCKER_LOG\" | head -1 | cut -d: -f1)\"\nif [ -n \"$PULL_LINHA\" ] && [ -n \"$STOP_LINHA\" ] && [ \"$PULL_LINHA\" -lt \"$STOP_LINHA\" ]; then\n  ok \"download da release antecedeu a parada do CRM\"\nelse\n  nao \"ordem download/parada\" \"pull antes de stop\" \"pull=$PULL_LINHA stop=$STOP_LINHA\"\nfi\nif [ -f \"$DIAG3\" ] && grep -qiE"
+        ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    },
+    {
+      "path": "tests/shell/vigia-da-volta-pos-atualizacao.test.sh",
+      "stages": [
+        "e4a8cf1da9a4920eba409f799dc17ba9b2ca1c8e",
+        "1e28777b3deceaa89439d2edcff09e3781ae2965",
+        "b48abc0bb994aa754da7add06bddf0830b126183"
+      ],
+      "strategy": "ours_edits",
+      "reason": "Incorpora casos upstream de backup/checkout recusados e vigília armada pelo kit alvo, preserva fixtures de procedência ELUS.",
+      "edits": [
+        [
+          "# ## Os seis pontos que este arquivo guarda\n",
+          "# ## Os dez pontos que este arquivo guarda\n"
+        ],
+        [
+          "#      volta que terminou e a que falhou (#3271).\n",
+          "#      volta que terminou e a que falhou (#3271).\n#   8. um backup preventivo que falha não deixa ao agente volta nenhuma a fazer\n#      — nem na hora, nem depois de sondas ruins seguidas;\n#   9. uma atualização recusada preserva a vigília de uma atualização anterior;\n#  10. um `git checkout` da versão nova que falha também é recusa (3), não\n#      falha (1): o agente não reinicia os serviços nem diz que voltou.\n"
+        ],
+        [
+          "#     update.sh) → o caso 6 acusa a marca criada por uma volta.\n",
+          "#     update.sh) → o caso 6 acusa a marca criada por uma volta;\n#   * devolver o `die` ao checkout falho do update.sh → o caso 10 acusa o\n#     `compose up` da volta e o resultado `failed_rolled_back`.\n"
+        ],
+        [
+          "    printf '{\"data\":{\"update_requested\":false,\"run_id\":null,\"to_version\":\"\"}}\\n200'\n",
+          "    if [ -f \"$DUB/update-requested\" ] && [[ \"$*\" == *'\"kind\":\"heartbeat\"'* ]]; then\n      printf '{\"data\":{\"update_requested\":true,\"run_id\":\"33333333-3333-4333-8333-333333333333\",\"to_version\":\"v0.9.0\"}}\\n200'\n    else\n      printf '{\"data\":{\"update_requested\":false,\"run_id\":null,\"to_version\":\"\"}}\\n200'\n    fi\n"
+        ],
+        [
+          "  printf '#!/usr/bin/env bash\\nexit 0\\n' > \"$proj/hostgator-setup-kit/backup.sh\"\n",
+          "  cat > \"$proj/hostgator-setup-kit/backup.sh\" <<'STUB'\n#!/usr/bin/env bash\nif [ -f \"$DUB/backup-fails\" ]; then\n  printf 'Simulated backup failure.\\n' >&2\n  exit 1\nfi\n# Alguém mexe num arquivo versionado enquanto o backup roda — depois do\n# preflight, que já tinha conferido a troca, e antes do `git checkout`.\nif [ -f \"$DUB/dirty-during-backup\" ]; then\n  printf '# ajuste local\\n' >> \"$(dirname \"$0\")/_common.sh\"\nfi\nSTUB\n"
+        ],
+        [
+          "  printf 'select 1;\\n' > \"$proj/supabase/baseline.sql\"\n",
+          "  # O coletor opcional de runtime não existe em instalação antiga. É por esse\n  # caminho, que é suportado, que o caso 8 testa o updater chamado pelo agente.\n  [ \"${2:-}\" != legacy ] || rm \"$proj/hostgator-setup-kit/_runtime.sh\"\n  printf 'select 1;\\n' > \"$proj/supabase/baseline.sql\"\n"
+        ],
+        [
+          "  cat > \"$proj/.env\" <<ENV\n",
+          "  printf '.env\\n' > \"$proj/.gitignore\"\n  cat > \"$proj/.env\" <<ENV\n"
+        ],
+        [
+          "    printf 'publicada 0.9.0\\n' > versao.txt\n    git add -A && git commit --quiet -m \"v0.9.0\"\n",
+          "    # Marca qual kit armou a vigília depois do checkout: só o da 0.9.0 escreve.\n    sed '/^vigia_armar() {/a\\\n  printf \"%s\\\\n\" \"v0.9.0\" > \"$DUB/watchdog-release\"\n' hostgator-setup-kit/_common.sh > \"$WORK/common-v0.9.0.sh\"\n    cat \"$WORK/common-v0.9.0.sh\" > hostgator-setup-kit/_common.sh\n    git add hostgator-setup-kit/_common.sh && git commit --quiet -m \"v0.9.0\"\n"
+        ],
+        [
+          "\nEPOCH1=\"$(sed -n '1p' \"$MARCA1\" 2>/dev/null || true)\"\n",
+          "if grep -qx 'v0.9.0' \"$DUB/watchdog-release\" 2>/dev/null; then\n  ok \"a vigília foi armada pelo kit recém-trocado\"\nelse\n  nao \"vigília armada depois de reler o kit novo\" \"a v0.9.0 armou a vigília\" \"a função do kit novo não foi chamada\"\nfi\n\nEPOCH1=\"$(sed -n '1p' \"$MARCA1\" 2>/dev/null || true)\"\n"
+        ],
+        [
+          "echo\n",
+          "echo \"── 8. Backup que falha não deixa volta nenhuma para o agente\"\npreparar_vps\nR3=\"$WORK/inst3\"; montar_instalacao \"$R3\" legacy\nAG=\"$R3/deskcommcrm\"\ntouch \"$AG/.deskcomm-segredo-do-cron-trocado\" \"$DUB/backup-fails\" \"$DUB/update-requested\"\n# Se o agente tentar uma volta, o dublê do Docker a deixa dar certo.\nprintf 'sha-0.8.0\\n' >> \"$DUB/imagens-locais\"\nrodar_agente ok\nif grep -q 'backup preventivo falhou' \"$AG/.update.log\" 2>/dev/null; then\n  ok \"o agente rodou o updater e chegou ao backup que falha\"\nelse\n  nao \"updater chegou ao backup que falha\" \"falha do backup no .update.log\" \\\n    \"$(tail -4 \"$AG/.update.log\" \"$WORK/agente-saida.txt\" 2>/dev/null; grep '\"kind\":\"run_result\"' \"$POSTS_LOG\" | cut -c1-420)\"\nfi\nif grep -q '\"kind\":\"run_result\".*\"status\":\"failed\"' \"$POSTS_LOG\"; then\n  ok \"o agente avisou a recusa ao painel\"\nelse\n  nao \"resultado depois do backup que falha\" \"um run_result failed\" \"$(grep '\"kind\":\"run_result\"' \"$POSTS_LOG\" | cut -c1-250)\"\nfi\nif grep -Eq '^compose .* up ' \"$DOCKER_LOG\"; then\n  nao \"nenhuma volta na hora\" \"nenhum compose up\" \"$(grep -E '^compose .* up ' \"$DOCKER_LOG\")\"\nelse\n  ok \"o agente não reiniciou os serviços\"\nfi\nif [ -e \"$AG/.update-vigia\" ]; then\n  nao \"nenhuma vigília depois da atualização recusada\" \"sem marca\" \"$(sed -n '2p' \"$AG/.update-vigia\")\"\nelse\n  ok \"a atualização recusada não armou vigília\"\nfi\n\nrm \"$DUB/update-requested\"\nrodar_agente proxy\nrodar_agente proxy\nif grep -q '\"kind\":\"rollback\"' \"$POSTS_LOG\"; then\n  nao \"nenhuma volta depois de duas sondas ruins\" \"nenhum aviso de rollback\" \"uma rodada seguinte do agente avisou uma volta\"\nelse\n  ok \"as sondas ruins seguintes não dispararam volta\"\nfi\n[ \"$(git -C \"$AG\" describe --tags --exact-match HEAD)\" = v0.8.0 ] \\\n  && ok \"a versão original continua no checkout\" \\\n  || nao \"versão depois de recusar a atualização\" \"v0.8.0\" \"$(git -C \"$AG\" describe --tags --exact-match HEAD)\"\n\necho \"── 9. Backup que falha preserva a vigília anterior e a sua contagem\"\narmar_marca 60 v0.7.0\ncp \"$AG/.update-vigia\" \"$WORK/prior-vigia\"\nprintf '1\\n' > \"$AG/.update-vigia-falhas\"\nRC=0\n( cd \"$AG\" && bash hostgator-setup-kit/update.sh --to v0.9.0 ) \\\n  > \"$WORK/backup-recusa.txt\" 2>&1 < /dev/null || RC=$?\nif [ \"$RC\" -eq 3 ] && grep -q 'backup preventivo falhou' \"$WORK/backup-recusa.txt\"; then\n  ok \"o updater sem teclado devolveu o código de recusa (3)\"\nelse\n  nao \"recusa depois do backup que falha\" \"código 3 e a falha do backup\" \"código $RC ($(tail -2 \"$WORK/backup-recusa.txt\"))\"\nfi\nif cmp -s \"$WORK/prior-vigia\" \"$AG/.update-vigia\" && [ \"$(cat \"$AG/.update-vigia-falhas\" 2>/dev/null)\" = 1 ]; then\n  ok \"a vigília anterior e a contagem ficaram intactas\"\nelse\n  nao \"preservar a vigília anterior\" \"a marca original e a contagem 1\" \"a marca ou a contagem mudou\"\nfi\n\necho \"── 10. Checkout da versão nova que falha é recusa, não volta\"\npreparar_vps\nR4=\"$WORK/inst4\"; montar_instalacao \"$R4\" legacy\nAG=\"$R4/deskcommcrm\"\nrm -f \"$DUB/backup-fails\"\n# Mudança local num arquivo que a 0.9.0 também muda, feita DURANTE o backup: o\n# preflight (que já simula a troca) passou, e o `git checkout` recusa.\ntouch \"$AG/.deskcomm-segredo-do-cron-trocado\" \"$DUB/update-requested\" \"$DUB/dirty-during-backup\"\n# Se o agente tentar uma volta, o dublê do Docker a deixa dar certo.\nprintf 'sha-0.8.0\\n' >> \"$DUB/imagens-locais\"\nrodar_agente ok\nrm -f \"$DUB/update-requested\" \"$DUB/dirty-during-backup\"\nif grep -q 'Não consegui trocar para a versão v0.9.0' \"$AG/.update.log\" 2>/dev/null; then\n  ok \"o agente rodou o updater e chegou ao checkout que falha\"\nelse\n  nao \"updater chegou ao checkout que falha\" \"a falha do checkout no .update.log\" \\\n    \"$(tail -4 \"$AG/.update.log\" \"$WORK/agente-saida.txt\" 2>/dev/null)\"\nfi\nif grep -q '\"kind\":\"run_result\".*\"status\":\"failed\"' \"$POSTS_LOG\"; then\n  ok \"o agente avisou a recusa ao painel, sem dizer que voltou\"\nelse\n  nao \"resultado depois do checkout que falha\" \"um run_result failed\" \"$(grep '\"kind\":\"run_result\"' \"$POSTS_LOG\" | cut -c1-250)\"\nfi\nif grep -Eq '^compose .* up ' \"$DOCKER_LOG\"; then\n  nao \"nenhuma volta depois do checkout que falha\" \"nenhum compose up\" \"$(grep -E '^compose .* up ' \"$DOCKER_LOG\")\"\nelse\n  ok \"o agente não reiniciou os serviços\"\nfi\n[ -e \"$AG/.update-vigia\" ] \\\n  && nao \"nenhuma vigília depois do checkout recusado\" \"sem marca\" \"$(sed -n '2p' \"$AG/.update-vigia\")\" \\\n  || ok \"o checkout recusado não armou vigília\"\n[ \"$(git -C \"$AG\" describe --tags --exact-match HEAD)\" = v0.8.0 ] \\\n  && ok \"a versão original continua no checkout\" \\\n  || nao \"versão depois do checkout recusado\" \"v0.8.0\" \"$(git -C \"$AG\" describe --tags --exact-match HEAD)\"\n\necho\n"
+        ],
+        [
+          "  echo \"vigia-da-volta: os sete pontos da vigília estão de acordo.\"\n",
+          "  echo \"vigia-da-volta: os dez pontos da vigília estão de acordo.\"\n"
+        ]
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ]
+    }
+  ],
+  "upstream_edits": [
+    {
+      "path": "lib/ai/agents/edicao.ts",
+      "blob": "ab9a13eb827daf0eb949c5aefa25bdd45f3e9e12",
+      "strategy": "exact_edits",
+      "reason": "Novo arquivo upstream-only: portar autorização técnica, bypass somente sessão full/MFA, RPCs de rascunho/reversão e auditoria token. Sem escrita direta de versão.",
+      "edits": [
+        [
+          "import { audit } from \"@/lib/audit\";",
+          "import { audit } from \"@/lib/audit\";\nimport { loadAuthUser } from \"@/lib/auth/server\";\nimport { escritaDeAdminOuRecusa } from \"@/lib/auth/escritaDeAdminOuRecusa\";\nimport { podeAlterarTecnicaDeVersao } from \"@/lib/elus360/ai-managed/authorize-version-write\";\nimport { podeGerenciarIaDaPlataforma } from \"@/lib/elus360/ai-managed/server\";\nimport { CODIGO_NOME_DE_AGENTE_EM_USO, ehNomeDeAgenteRepetido } from \"@/lib/ai/agents/nome-repetido\";"
+        ],
+        [
+          "PUBLISH_ERROR_CODES, versionCreateSchema, versionPatchSchema",
+          "PUBLISH_ERROR_CODES, agentMcpPatchSchema, versionCreateSchema, versionPatchSchema"
+        ],
+        [
+          "async function proximoNumero(admin: SupabaseClient, orgId: string, agentId: string): Promise<number> {\n  const { data: maxRow } = await admin\n    .from(\"ai_agent_versions\")\n    .select(\"version_number\")\n    .eq(\"agent_id\", agentId)\n    .eq(\"organization_id\", orgId)\n    .order(\"version_number\", { ascending: false })\n    .limit(1)\n    .maybeSingle();\n  return ((maxRow as { version_number?: number } | null)?.version_number ?? 0) + 1;\n}\n\n",
+          "// Ator derivado pelo chamador autenticado, nunca pelo payload. O token MCP\n// não consulta cookies nem recebe bypass de platform admin.\nasync function autoridadeDaEdicao(ator: AtorDaEdicao): Promise<\n  { ok: true; via: \"session\" | \"token\"; platformBypass: boolean } |\n  { ok: false; error: string }\n> {\n  if (ator.userId === null && typeof ator.apiTokenId === \"string\" && ator.apiTokenId.length > 0) {\n    return { ok: true, via: \"token\", platformBypass: false };\n  }\n  if (ator.apiTokenId !== null || typeof ator.userId !== \"string\" || !ator.userId) {\n    return { ok: false, error: \"unauthenticated\" };\n  }\n  const user = await loadAuthUser();\n  if (!user || user.id !== ator.userId) return { ok: false, error: \"unauthenticated\" };\n  if (!podeGerenciarIaDaPlataforma(user)) return { ok: true, via: \"session\", platformBypass: false };\n  const permitido = await escritaDeAdminOuRecusa();\n  if (!permitido.ok) return permitido;\n  return { ok: true, via: \"session\", platformBypass: true };\n}\n\nasync function referenciaTecnica(admin: SupabaseClient, orgId: string, agentId: string) {\n  const { data, error } = await admin.from(\"ai_agent_versions\")\n    .select(\"provider, model, credential_id, operator_model\")\n    .eq(\"organization_id\", orgId).eq(\"agent_id\", agentId)\n    .order(\"version_number\", { ascending: false }).limit(1).maybeSingle();\n  return error ? null : data;\n}\n\nfunction erroDaEscrita(data: unknown, error: unknown): string | null {\n  if (ehNomeDeAgenteRepetido(error)) return CODIGO_NOME_DE_AGENTE_EM_USO;\n  if (error || !data || typeof data !== \"object\" || Array.isArray(data)) return \"internal_error\";\n  if (\"error\" in data) return data.error === \"forbidden_platform_ai\" ? \"forbidden_platform_ai\" : \"version_conflict\";\n  return null;\n}\n\n"
+        ],
+        [
+          "args: { orgId: string; agentId: string; payload: unknown; ator: AtorDaEdicao },",
+          "args: { orgId: string; agentId: string; payload: unknown; ator: AtorDaEdicao; cadastro?: unknown },"
+        ],
+        [
+          "  const v = parsed.data;\n\n  const agente = await lerAgente(admin, orgId, agentId);",
+          "  const v = parsed.data;\n  const cadastro = args.cadastro === undefined ? null : agentMcpPatchSchema.safeParse(args.cadastro);\n  if (cadastro && !cadastro.success) return { ok: false, error: \"validation_failed\", details: cadastro.error.flatten() };\n  const autoridade = await autoridadeDaEdicao(ator);\n  if (!autoridade.ok) return autoridade;\n  const agente = await lerAgente(admin, orgId, agentId);"
+        ],
+        [
+          "  if (agente.archived_at) return { ok: false, error: \"agent_archived\" };\n\n  // O escopo aponta",
+          "  if (agente.archived_at) return { ok: false, error: \"agent_archived\" };\n  const cadastroPatch: Record<string, unknown> = {};\n  if (cadastro?.success) {\n    for (const campo of [\"name\", \"description\", \"priority\"] as const) {\n      const novo = cadastro.data[campo];\n      if (novo !== undefined && (agente[campo] ?? null) !== (novo ?? null)) cadastroPatch[campo] = novo ?? null;\n    }\n  }\n\n  // O escopo aponta"
+        ],
+        [
+          "  const { data: versoes } = await admin\n    .from(\"ai_agent_versions\")",
+          "  const { data: versoes, error: erroVersoes } = await admin\n    .from(\"ai_agent_versions\")"
+        ],
+        [
+          "  const { draft: rascunhoVigente } = escolherVersoesDaTela(versoes ?? [], agente.published_version_id ?? null);",
+          "  if (erroVersoes) return { ok: false, error: \"version_conflict\" };\n  const { draft: rascunhoVigente } = escolherVersoesDaTela(versoes ?? [], agente.published_version_id ?? null);"
+        ],
+        [
+          "  if (rascunhoVigente) {\n    const patch = versionPatchSchema.safeParse(payload);\n    if (!patch.success) {\n      return { ok: false, error: \"validation_failed\", details: patch.error.flatten() };\n    }\n    const update: Record<string, unknown> = { ...patch.data };\n    const { data: atualizada, error } = await admin\n      .from(\"ai_agent_versions\")\n      .update(update)\n      .eq(\"id\", rascunhoVigente.id)\n      .eq(\"organization_id\", orgId)\n      .select(VERSION_COLUMNS)\n      .single();\n    if (error || !atualizada) {\n      return { ok: false, error: \"internal_error\", message: error?.message };\n    }\n    void audit({\n      action: \"ai_agent.version_updated\",\n      actorUserId: ator.userId,\n      actorApiTokenId: ator.apiTokenId,\n      organizationId: orgId,\n      resourceType: \"ai_agent_version\",\n      resourceId: rascunhoVigente.id,\n      requestId: ator.requestId,\n      metadata: { agent_id: agentId, fields: Object.keys(update) },\n    });\n    return {\n      ok: true,\n      data: {\n        version_id: rascunhoVigente.id,\n        version_number: rascunhoVigente.version_number,\n        criada: false,\n        agente,\n      },\n    };\n  }\n\n  // Cria rascunho v(max+1) com nova tentativa em 23505.\n  for (let tentativa = 0; tentativa < 3; tentativa++) {\n    const numero = await proximoNumero(admin, orgId, agentId);\n    const { data: criada, error } = await admin\n      .from(\"ai_agent_versions\")\n      .insert({\n        organization_id: orgId,\n        agent_id: agentId,\n        version_number: numero,\n        system_prompt: v.system_prompt,\n        provider: v.provider,\n        model: v.model,\n        credential_id: v.credential_id,\n        tool_ids: v.tool_ids,\n        trigger_config: v.trigger_config ?? undefined,\n        channel_session_id: v.channel_session_id,\n        max_steps: v.max_steps,\n        token_budget: v.token_budget,\n        cost_budget_cents: v.cost_budget_cents,\n        history_message_window: v.history_message_window,\n        history_token_window: v.history_token_window,\n        handoff_keywords: v.handoff_keywords,\n        handoff_tool_enabled: v.handoff_tool_enabled,\n        handoff_legal_enabled: v.handoff_legal_enabled,\n        image_vision_enabled: v.image_vision_enabled,\n        proposal_ai_draft_enabled: v.proposal_ai_draft_enabled,\n        cases_enabled: v.cases_enabled,\n        operator_enabled: v.operator_enabled,\n        operator_model: v.operator_model,\n        operator_tool_ids: v.operator_tool_ids,\n        pipeline_ids: v.pipeline_ids,\n        knowledge_source_ids: v.knowledge_source_ids,\n        skill_names: v.skill_names,\n        split_messages: v.split_messages,\n        split_max_chars: v.split_max_chars,\n        inbound_debounce_ms: v.inbound_debounce_ms ?? null,\n        reply_min_interval_ms: v.reply_min_interval_ms ?? null,\n        followup: v.followup,\n        voz_enabled: v.voz_enabled,\n        voz_quando: v.voz_quando,\n        status: \"draft\",\n        created_by: ator.userId,\n      })\n      .select(\"id, version_number\")\n      .single();\n\n    if (!error && criada) {\n      void audit({\n        action: \"ai_agent.version_created\",\n        actorUserId: ator.userId,\n        actorApiTokenId: ator.apiTokenId,\n        organizationId: orgId,\n        resourceType: \"ai_agent_version\",\n        resourceId: criada.id,\n        requestId: ator.requestId,\n        metadata: { agent_id: agentId, version_number: criada.version_number },\n      });\n      return {\n        ok: true,\n        data: { version_id: criada.id, version_number: criada.version_number, criada: true, agente },\n      };\n    }\n    if (error?.code !== \"23505\") {\n      return { ok: false, error: \"internal_error\", message: error?.message };\n    }\n  }\n  return { ok: false, error: \"internal_error\", message: \"Conflito de versionamento.\" };\n}\n",
+          "  let versionId: string;\n  let versionNumber: number;\n  let criada: boolean;\n  let fields: string[];\n  if (rascunhoVigente) {\n    const patch = versionPatchSchema.safeParse(payload);\n    if (!patch.success) return { ok: false, error: \"validation_failed\", details: patch.error.flatten() };\n    const { data: previous, error: readError } = await admin.from(\"ai_agent_versions\")\n      .select(\"id, status, provider, model, credential_id, operator_model, system_prompt, followup\")\n      .eq(\"id\", rascunhoVigente.id).eq(\"agent_id\", agentId).eq(\"organization_id\", orgId).maybeSingle();\n    if (readError || !previous) return { ok: false, error: \"version_conflict\" };\n    if (previous.status !== \"draft\") return { ok: false, error: \"version_immutable\" };\n    if (!(await podeAlterarTecnicaDeVersao({\n      via: autoridade.via, authUserId: ator.userId, organizationId: orgId,\n      anteriorDoServidor: previous, propostaValidada: patch.data,\n    }))) return { ok: false, error: \"forbidden_platform_ai\" };\n    const { data, error } = await admin.rpc(\"fn_elus_ai_draft_save_guarded\", {\n      p_org: orgId, p_agent: agentId, p_version: rascunhoVigente.id, p_mode: \"patch\",\n      p_version_payload: patch.data, p_agent_patch: cadastroPatch,\n      p_expected: {\n        provider: previous.provider, model: previous.model, credential_id: previous.credential_id,\n        operator_model: previous.operator_model,\n        ...(patch.data.system_prompt !== undefined ? { system_prompt: previous.system_prompt } : {}),\n        ...(patch.data.followup !== undefined ? { followup: previous.followup } : {}),\n      },\n      p_platform_bypass: autoridade.platformBypass,\n    });\n    const erro = erroDaEscrita(data, error);\n    if (erro) return { ok: false, error: erro };\n    versionId = rascunhoVigente.id;\n    versionNumber = rascunhoVigente.version_number;\n    criada = false;\n    fields = Object.keys(patch.data);\n  } else {\n    const reference = await referenciaTecnica(admin, orgId, agentId);\n    if (!reference) return { ok: false, error: \"configuracao_ia_indisponivel\" };\n    if (!(await podeAlterarTecnicaDeVersao({\n      via: autoridade.via, authUserId: ator.userId, organizationId: orgId,\n      anteriorDoServidor: reference, propostaValidada: v,\n    }))) return { ok: false, error: \"forbidden_platform_ai\" };\n    const { data, error } = await admin.rpc(\"fn_elus_ai_draft_save_guarded\", {\n      p_org: orgId, p_agent: agentId, p_version: null, p_mode: \"create\",\n      p_version_payload: { ...v, created_by: ator.userId }, p_agent_patch: cadastroPatch,\n      p_expected: {}, p_platform_bypass: autoridade.platformBypass,\n    });\n    const erro = erroDaEscrita(data, error);\n    if (erro) return { ok: false, error: erro };\n    if (typeof data.id !== \"string\" || typeof data.version_number !== \"number\") return { ok: false, error: \"internal_error\" };\n    versionId = data.id;\n    versionNumber = data.version_number;\n    criada = true;\n    fields = Object.keys(v);\n  }\n  void audit({\n    action: criada ? \"ai_agent.version_created\" : \"ai_agent.version_updated\",\n    actorUserId: ator.userId, actorApiTokenId: ator.apiTokenId,\n    organizationId: orgId, resourceType: \"ai_agent_version\", resourceId: versionId,\n    requestId: ator.requestId,\n    metadata: criada ? { agent_id: agentId, version_number: versionNumber } : { agent_id: agentId, fields },\n  });\n  if (Object.keys(cadastroPatch).length) {\n    void audit({\n      action: \"ai_agent.updated\", actorUserId: ator.userId, actorApiTokenId: ator.apiTokenId,\n      organizationId: orgId, resourceType: \"ai_agent\", resourceId: agentId,\n      requestId: ator.requestId, metadata: { fields: Object.keys(cadastroPatch) },\n    });\n  }\n  return { ok: true, data: { version_id: versionId, version_number: versionNumber, criada, agente } };\n}\n"
+        ],
+        [
+          "  const escopo = await validarEscopoDaVersao(admin, orgId, { provider: src.provider });",
+          "  const escopo = await validarEscopoDaVersao(admin, orgId, {\n    provider: src.provider, credential_id: src.credential_id,\n    channel_session_id: src.channel_session_id, pipeline_ids: src.pipeline_ids,\n    knowledge_source_ids: src.knowledge_source_ids, skill_names: src.skill_names,\n  });"
+        ],
+        [
+          "  let criadaId: string | null = null;\n  let criadaNumero: number | null = null;\n  for (let tentativa = 0; tentativa < 3; tentativa++) {\n    const numero = await proximoNumero(admin, orgId, agentId);\n    const { data: criada, error } = await admin\n      .from(\"ai_agent_versions\")\n      .insert({\n        organization_id: orgId,\n        agent_id: agentId,\n        version_number: numero,\n        ...linhaDoRascunhoClonado(src),\n        status: \"draft\",\n        created_by: ator.userId,\n      })\n      .select(\"id, version_number\")\n      .single();\n    if (!error && criada) {\n      criadaId = criada.id;\n      criadaNumero = criada.version_number;\n      break;\n    }\n    if (error?.code !== \"23505\") {\n      return { ok: false, error: \"internal_error\", message: error?.message };\n    }\n  }\n  if (!criadaId || criadaNumero == null) {\n    return { ok: false, error: \"internal_error\", message: \"Conflito de versionamento.\" };\n  }\n\n",
+          "  const autoridade = await autoridadeDaEdicao(ator);\n  if (!autoridade.ok) return autoridade;\n  const reference = await referenciaTecnica(admin, orgId, agentId);\n  if (!reference) return { ok: false, error: \"configuracao_ia_indisponivel\" };\n  if (!(await podeAlterarTecnicaDeVersao({\n    via: autoridade.via, authUserId: ator.userId, organizationId: orgId,\n    anteriorDoServidor: reference, propostaValidada: src,\n  }))) return { ok: false, error: \"forbidden_platform_ai\" };\n  const validated = versionCreateSchema.safeParse(linhaDoRascunhoClonado(src));\n  if (!validated.success) return { ok: false, error: \"validation_failed\", details: validated.error.flatten() };\n  const { data: criada, error } = await admin.rpc(\"fn_elus_ai_version_create_guarded\", {\n    p_org: orgId, p_agent: agentId, p_payload: { ...validated.data, created_by: ator.userId },\n    p_platform_bypass: autoridade.platformBypass,\n  });\n  const erro = erroDaEscrita(criada, error);\n  if (erro) return { ok: false, error: erro };\n  if (typeof criada.id !== \"string\" || typeof criada.version_number !== \"number\") return { ok: false, error: \"internal_error\" };\n  const criadaId = criada.id;\n  const criadaNumero = criada.version_number;\n\n"
+        ],
+        [
+          "  const { orgId, agentId, versionId, ator } = args;\n\n  const { data: alvo }",
+          "  const { orgId, agentId, versionId, ator } = args;\n  const autoridade = await autoridadeDaEdicao(ator);\n  if (!autoridade.ok) return autoridade;\n\n  const { data: alvo }"
+        ],
+        [
+          " *   - rascunho: `versionCreateSchema` → agente da organização e não arquivado →",
+          " * ELUS360: rascunho/cadastro e criação de versão passam por RPCs protegidas,\n * sem bypass para tokens.\n *   - rascunho: `versionCreateSchema` → agente da organização e não arquivado →"
+        ],
+        [
+          " *     nele com `versionPatchSchema`, ou INSERT v(max+1) com nova tentativa em\n *     23505 → auditoria `ai_agent.version_updated` / `ai_agent.version_created`;",
+          " *     nele com `versionPatchSchema`, ou criação sob lock → RPC protegida →\n *     auditoria `ai_agent.version_updated` / `ai_agent.version_created`;"
+        ]
+      ]
+    }
+  ],
+  "auto_merged_edits": [
+    {
+      "path": "tests/unit/executor-proprio-so-roda-o-que-e-nosso.test.ts",
+      "stages": [
+        "4f13b2beb0bb3ceb417f265e37991f29fa2d632e",
+        "94cfdd3417f00b487ecb73c0bc267d4b6e6d63c6",
+        "88dcbde75c826d85d853a8aa2db4ec54ced8d6de"
+      ],
+      "strategy": "exact_edits",
+      "reason": "Auto-merge textual não significa equivalência: upstream espera VPS própria. Provar o stage0 por merge de três blobs, reaplicar autoridade de runners públicos e preservar guardas de limpeza upstream.",
+      "edits": [
+        [
+          "const TODOS =\n  \"${{ vars.EXECUTOR_PROPRIO == 'ligado' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && 'deskcomm-proprio' || 'ubuntu-latest' }}\";\nconst VPS =\n  \"${{ vars.RUNNER_PROPRIO == 'ligado' && !endsWith(github.actor, '[bot]') && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('[\\\"self-hosted\\\",\\\"deskcomm-vps\\\"]') || 'ubuntu-latest' }}\";\nconst SO_PR =\n  \"${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || (vars.EXECUTOR_PROPRIO == 'ligado' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && 'deskcomm-proprio' || 'ubuntu-latest') }}\";\n\nconst ESPERADO: Record<string, string> = {\n  \"ci.yml::verify-parte\": TODOS,\n  \"e2e.yml::e2e-parte\": TODOS,\n  \"perf.yml::build-and-size\": TODOS,\n  \"publish-image.yml::imagem-do-app-sobe\": SO_PR,\n  \"publish-image.yml::imagens-de-fundo-sobem\": SO_PR,\n};\n\n",
+          "const RUNNER_PUBLICO_NATIVO = \"${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}\";\nconst ESPERADO: Record<string, string> = {\n  \"ci.yml::verify-parte\": \"ubuntu-24.04\",\n  \"ci.yml::invariants-majors\": \"ubuntu-24.04\",\n  \"e2e.yml::e2e-parte\": \"ubuntu-latest\",\n  \"perf.yml::build-and-size\": \"ubuntu-latest\",\n  \"publish-image.yml::imagem-do-app-sobe\": RUNNER_PUBLICO_NATIVO,\n  \"publish-image.yml::imagens-de-fundo-sobem\": RUNNER_PUBLICO_NATIVO,\n};\n\n"
+        ],
+        [
+          "  it(\"exatamente os jobs pesados podem ir para a máquina, cada um com a expressão declarada\", () => {\n    const naMaquina = Object.fromEntries([...mapa].filter(([, v]) => v.includes(\"deskcomm-proprio\")));\n    expect(naMaquina).toEqual(ESPERADO);\n  });\n\n  it(\"só a matriz do banco vai para os runners da VPS, com a expressão declarada\", () => {\n    const naVps = Object.fromEntries([...mapa].filter(([, v]) => v.includes(\"deskcomm-vps\")));\n    expect(naVps).toEqual({ \"ci.yml::invariants-majors\": VPS });\n  });\n\n",
+          "  it(\"ELUS360 usa runners públicos nos jobs obrigatórios e não herda runners privados\", () => {\n    const privados = Object.fromEntries([...mapa].filter(([, v]) =>\n      /deskcomm-proprio|deskcomm-vps|self-hosted|EXECUTOR_PROPRIO|RUNNER_PROPRIO/i.test(v),\n    ));\n    expect(privados).toEqual({});\n    for (const [chave, runner] of Object.entries(ESPERADO)) {\n      expect(mapa.get(chave), `${chave}: runner público obrigatório`).toBe(runner);\n    }\n  });\n\n"
+        ],
+        [
+          "      \"${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}\",",
+          "      RUNNER_PUBLICO_NATIVO,"
+        ]
+      ]
+    }
+  ]
+}

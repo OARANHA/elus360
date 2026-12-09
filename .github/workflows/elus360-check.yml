@@ -29,7 +29,9 @@ jobs:
       - uses: ./.github/actions/preparar-node
         timeout-minutes: 5
       - name: Validar TypeScript
-        run: pnpm exec tsc --noEmit
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
+        run: pnpm typecheck
       - name: Lint das rotas personalizadas
         run: pnpm exec eslint 'app/(public)/login/page.tsx' app/page.tsx components/elus360
       - name: Verificar assets e rotas protegidas

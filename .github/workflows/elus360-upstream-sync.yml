@@ -11,6 +11,9 @@ on:
       - "tests/operational/elus-upstream-prepare.test.mjs"
       - "tests/operational/elus360-upstream-sync.test.mjs"
       - ".github/workflows/elus360-upstream-sync.yml"
+      - "config/elus360-upgrade-target.json"
+      - "config/elus360-g02-resolutions.json"
+      - "scripts/elus360-g02-resolve.py"
   push:
     branches: [main]
   workflow_dispatch:
@@ -52,3 +55,95 @@ jobs:
         run: |
           node --test tests/operational/elus-upstream-prepare.test.mjs
           node --test tests/operational/elus360-upstream-sync.test.mjs
+
+  g02-inspect:
+    name: G02 - Diagnostico de integracao (nao homologa upgrade)
+    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'upgrade/deskcommcrm-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Preparar release e medir merge em checkout descartavel
+        shell: bash
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          REPORTS="$RUNNER_TEMP/elus-g02"
+          mkdir -p "$REPORTS"
+          cp config/elus360-upgrade-target.json "$REPORTS/target.json"
+          node -e '
+            const c = require(process.argv[1]);
+            if (c.schema_version !== 1 || !/^v[0-9]+\.[0-9]+\.[0-9]+$/.test(c.release) ||
+                ![c.expected_sha,c.base_head,c.expected_merge_base].every(x => typeof x === "string" && /^[0-9a-f]{40}$/.test(x))) process.exit(3);
+            if (c.base_head !== process.env.PR_BASE) process.exit(3);
+            console.log([c.release,c.expected_sha,c.base_head,c.expected_merge_base].join(" "));
+          ' "$REPORTS/target.json" > "$REPORTS/pins.txt"
+          read -r RELEASE TARGET BASE MERGE_BASE < "$REPORTS/pins.txt"
+          test "$(git rev-parse "$BASE^{commit}")" = "$BASE"
+          git remote add upstream https://github.com/melgarafael/DeskcommCRM.git
+          WORKTREE="$RUNNER_TEMP/elus-g02-base"
+          git worktree add --detach "$WORKTREE" "$BASE"
+          trap 'git worktree remove --force "$WORKTREE"' EXIT
+          cd "$WORKTREE"
+          test "$(git rev-parse HEAD)" = "$BASE"
+          node scripts/elus360-upstream-sync.mjs fetch-ref --release "$RELEASE" --expected-sha "$TARGET" > "$REPORTS/fetch.json"
+          test "$(git merge-base HEAD "$TARGET")" = "$MERGE_BASE"
+          git diff --no-renames --name-status -z "$MERGE_BASE" "$BASE" > "$REPORTS/overlay-paths.z"
+          git diff --no-renames --name-status -z "$MERGE_BASE" "$TARGET" > "$REPORTS/upstream-paths.z"
+          rc=0
+          node scripts/elus360-upstream-sync.mjs inspect --target "$RELEASE" > "$REPORTS/inspect.json" || rc=$?
+          test "$rc" = 0 || test "$rc" = 2
+          node -e '
+            const c = require(process.argv[1]), r = require(process.argv[2]), rc = Number(process.argv[3]);
+            if (r.head_sha !== c.base_head || r.target?.release !== c.release || r.target?.commit !== c.expected_sha ||
+                r.base?.commit !== c.expected_merge_base || r.ancestry?.git_merge_base !== c.expected_merge_base ||
+                r.ancestry?.repair_required !== false || !Array.isArray(r.predicted_merge?.conflicts) ||
+                typeof r.predicted_merge.clean !== "boolean" || r.counts?.predicted_conflict_paths !== r.predicted_merge.conflicts.length ||
+                (rc === 0) !== r.predicted_merge.clean) process.exit(3);
+            const status = r.predicted_merge.clean ? "TEXTUAL_CLEAN_SEMANTIC_REVIEW_REQUIRED" : "TEXTUAL_CONFLICT_REVIEW_REQUIRED";
+            console.log(JSON.stringify({status,counts:r.counts,conflicts:r.predicted_merge.conflicts},null,2));
+          ' "$REPORTS/target.json" "$REPORTS/inspect.json" "$rc" > "$REPORTS/review.json"
+          test -z "$(git status --porcelain)"
+          cat "$REPORTS/review.json"
+          # Execute the actual merge only in this detached, disposable worktree.
+          # No repository write token is available and no merged code is executed.
+          merge_rc=0
+          git -c user.name=ELUS360-diagnostic -c user.email=diagnostic@invalid merge --no-commit --no-ff "$TARGET" > "$REPORTS/merge.log" 2>&1 || merge_rc=$?
+          test "$merge_rc" = 1
+          test "$(git rev-parse MERGE_HEAD)" = "$TARGET"
+          python3 "$GITHUB_WORKSPACE/scripts/elus360-g02-resolve.py" \
+            --manifest "$GITHUB_WORKSPACE/config/elus360-g02-resolutions.json" \
+            --report "$REPORTS/partial-merge.json"
+          python3 -c 'import json,sys,subprocess; c=json.load(open(sys.argv[1])); subprocess.run(["git","diff","--cached","--binary","--",*[r["path"] for r in c["resolutions"]+c.get("upstream_edits",[])+c.get("auto_merged_edits",[])]],check=True)' "$GITHUB_WORKSPACE/config/elus360-g02-resolutions.json" > "$REPORTS/resolved-batch.patch"
+          git ls-files -u -z > "$REPORTS/remaining-stages.z"
+          if [ ! -s "$REPORTS/remaining-stages.z" ]; then
+            # No product code execution or repository write: syntax and index identity only.
+            for path in hostgator-setup-kit/_common.sh hostgator-setup-kit/update.sh tests/shell/arquitetura-kit.test.sh tests/shell/atualizacao-plataforma-preflight.test.sh tests/shell/guarda-arm-nao-mata-a-recuperacao.test.sh tests/shell/atualizacao-preflight-e-rollback.test.sh tests/shell/vigia-da-volta-pos-atualizacao.test.sh; do
+              bash -n "$path"
+              printf "BASH_SYNTAX_OK %s\n" "$path"
+            done
+            git write-tree > "$REPORTS/candidate-tree.txt"
+            git ls-tree -r -z "$(cat "$REPORTS/candidate-tree.txt")" > "$REPORTS/candidate-tree-paths.z"
+            echo "G02_TEXTUAL_CLEAN_TREE=$(cat "$REPORTS/candidate-tree.txt")"
+          fi
+          echo 'G02: lote de conflitos resolvidos em indice descartavel; restantes bloqueiam a candidata.' >> "$GITHUB_STEP_SUMMARY"
+          echo '## G02: diagnostico apenas; nenhuma composicao aprovada' >> "$GITHUB_STEP_SUMMARY"
+          echo 'O artefato lista conflitos textuais reais. A revisao semantica (incluindo MCP/IA) e os gates SQL continuam obrigatorios, mesmo com merge textual limpo.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Publicar somente relatorio de diagnostico
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: elus360-g02-upstream-inspection
+          path: ${{ runner.temp }}/elus-g02/
+          if-no-files-found: error
+          retention-days: 14

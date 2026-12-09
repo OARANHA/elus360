@@ -74,6 +74,7 @@ jobs:
           push: false
           build-args: |
             APP_VERSION=distribution-smoke
+            NODE_HEAP_MB=6144
           labels: |
             org.opencontainers.image.source=https://github.com/OARANHA/elus360
             org.opencontainers.image.revision=${{ github.event.pull_request.head.sha }}

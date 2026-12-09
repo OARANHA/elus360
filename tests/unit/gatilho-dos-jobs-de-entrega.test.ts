@@ -282,6 +282,12 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
     condicao: "github.repository == 'OARANHA/elus360' && github.ref == 'refs/heads/main'",
     efeito: "Confere artefatos e restore em runner efêmero pós-release; pular o gate não comprova homologação.",
   },
+  "elus360-candidate-recovery.yml::recovery": {
+    condicao: "github.repository == 'OARANHA/elus360' && github.event.pull_request.number == 50 && github.event.pull_request.head.repo.full_name == github.repository",
+    efeito:
+      "Prova backup, upgrade entre baselines, isolamento e restore em PostgreSQL descartável somente na PR50 interna. " +
+      "Um skipped não comprova recuperação nem autoriza publicar ou implantar.",
+  },
   "elus360-homologacao-integrada.yml::laboratorio": {
     condicao: "github.repository == 'OARANHA/elus360'",
     efeito:
@@ -334,6 +340,13 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
       "o job ignorado nao comprova instalacao, upgrade, restore nem isolamento RLS.",
   },
   "elus360-upstream-sync.yml::contrato-upstream": { condicao: null, efeito: "Reconciliação upstream sem promoção." },
+  "elus360-upstream-sync.yml::g02-inspect": {
+    condicao: "github.event_name == 'pull_request' && startsWith(github.head_ref, 'upgrade/deskcommcrm-')",
+    efeito:
+      "Mede conflitos da release oficial pinada somente em PR de upgrade; " +
+      "um skipped não comprova diagnóstico, composição nem homologação. " +
+      "Não altera main, publica imagens ou executa DDL.",
+  },
   "elus360-v1102-candidate.yml::sql-source-parity": { condicao: null, efeito: "Paridade SQL da candidata." },
   "elus360-v1102-candidate.yml::typecheck": { condicao: null, efeito: "TypeScript global da candidata." },
   "elus360-v1102-candidate.yml::lint": { condicao: null, efeito: "Lint da candidata." },

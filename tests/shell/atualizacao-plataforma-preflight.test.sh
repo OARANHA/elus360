@@ -34,6 +34,14 @@ grep -Fq "OCI devlikeapro/waha:latest-2026.10.1 linux/amd64" "$TMP/probes" || { 
 : > "$TMP/probes"
 ok 'ARM64 com quatro imagens e WAHA compatíveis' preflight_plataforma_atualizacao v1.102.0 linux/arm64
 grep -Fq "OCI $IMG_NS/elus360:1.102.0 linux/arm64" "$TMP/probes" || { echo '✗ OCI ARM64 não sondado'; exit 1; }
+grep -Fq 'OCI devlikeapro/waha:noweb-arm-2026.10.1 linux/arm64' "$TMP/probes"
+test "$WAHA_IMAGE" = devlikeapro/waha:latest-2026.7.2
+WAHA_IMAGE=devlikeapro/waha:noweb-arm-2026.7.2
+: > "$TMP/probes"
+ok 'pin ARM64 antigo do kit migra só na sonda ARM64' preflight_plataforma_atualizacao v1.102.0 linux/arm64
+grep -Fq 'OCI devlikeapro/waha:noweb-arm-2026.10.1 linux/arm64' "$TMP/probes"
+! grep -Fq '2026.7.2' "$TMP/probes" || { echo '✗ a sonda ARM64 mediu o pin antigo'; exit 1; }
+test "$WAHA_IMAGE" = devlikeapro/waha:noweb-arm-2026.7.2
 : > "$TMP/probes"
 reject 'riscv64 é recusada' preflight_plataforma_atualizacao v1.102.0 linux/riscv64
 test ! -s "$TMP/probes" || { echo '✗ registro consultado antes de negar riscv64'; exit 1; }

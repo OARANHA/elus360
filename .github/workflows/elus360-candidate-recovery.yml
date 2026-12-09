@@ -1,0 +1,232 @@
+name: ELUS360 — recovery pre-publication (PR50)
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  recovery:
+    if: github.repository == 'OARANHA/elus360' && github.event.pull_request.number == 50 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Backup real, upgrade entre baselines e restore em banco novo
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
+          RUNNER_KIND: ${{ runner.environment }}
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          # Este laboratório NÃO contorna o gate de release de install.sh/update.sh.
+          # Executa as operações de banco e recuperação do kit antes de publicar.
+          test "$GITHUB_ACTIONS" = true
+          test "$GITHUB_EVENT_NAME" = pull_request
+          test "$RUNNER_KIND" = github-hosted
+          test "$GITHUB_REPOSITORY" = OARANHA/elus360
+          test "$(uname -m)" = x86_64
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          base="$(python3 -c 'import json; print(json.load(open("config/elus360-upgrade-target.json"))["base_head"])')"
+          test "$base" = "$EXPECTED_BASE"
+          git merge-base --is-ancestor "$base" HEAD
+          for f in .env .env.local .env.production; do test ! -e "$f"; done
+          for v in SUPABASE_DB_URL SUPABASE_DB_ADMIN_URL SUPABASE_SERVICE_ROLE_KEY ELUS360_SUPABASE_URL ELUS360_PORTAINER_API_KEY; do
+            test -z "$(printenv "$v" || true)"
+          done
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ ]]
+          export DOCKER_HOST=unix:///var/run/docker.sock
+          unset DOCKER_CONTEXT DOCKER_TLS_VERIFY DOCKER_CERT_PATH
+          root="$PWD"
+          work="$(mktemp -d "$RUNNER_TEMP/elus-recovery.XXXXXX")"
+          project="elusrec-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          net="$project-db"
+          src="$project-src"
+          dst="$project-dst"
+          image=pgvector/pgvector:pg17
+          source_id="" restore_id="" network_id=""
+          compose() { docker compose -p "$project" -f "$work/docker-compose.prod.yml" "$@"; }
+          cleanup() {
+            local rc=$?
+            trap - EXIT
+            compose down --volumes >/dev/null 2>&1 || true
+            if [ -n "$source_id" ]; then docker rm -fv "$source_id" >/dev/null 2>&1 || true; fi
+            if [ -n "$restore_id" ]; then docker rm -fv "$restore_id" >/dev/null 2>&1 || true; fi
+            if [ -n "$network_id" ]; then docker network rm "$network_id" >/dev/null 2>&1 || true; fi
+            rm -rf -- "$work"
+            exit "$rc"
+          }
+          # Nome único do runner, nenhum banco/porta/volume do host de produção.
+          docker info >/dev/null
+          if docker network inspect "$net" >/dev/null 2>&1 ||
+             docker container inspect "$src" >/dev/null 2>&1 ||
+             docker container inspect "$dst" >/dev/null 2>&1 ||
+             docker volume inspect "${project}_waha-data" >/dev/null 2>&1 ||
+             [ -n "$(docker ps -aq --filter "label=com.docker.compose.project=$project")" ]; then
+            echo '::error::recurso preexistente no laboratorio'; exit 1
+          fi
+          trap cleanup EXIT
+          git show "$base:supabase/baseline.sql" > "$work/old.sql"
+          test -s "$work/old.sql"
+          test -s "$root/supabase/baseline.sql"
+          if cmp -s "$work/old.sql" "$root/supabase/baseline.sql"; then
+            echo '::error::baselines identicos; teste nao mede upgrade'; exit 1
+          fi
+          echo "ELUS_RECOVERY_BASE=$base HEAD=$EXPECTED_HEAD"
+          # Mesmo prelude do gate test:db, inclusive ACLs e stubs de Auth/Storage.
+          awk -v marco="psql_install <<'SQL'" '$0 == marco { captura=1; next } captura && $0 == "SQL" { exit } captura { print }' "$root/scripts/test-db.sh" > "$work/prelude.sql"
+          test "$(grep -c '^create extension' "$work/prelude.sql")" -ge 3
+          for family in functions tables sequences; do
+            grep -qiE "^alter default privileges .* on $family " "$work/prelude.sql"
+          done
+          network_id="$(docker network create --internal "$net")"
+          source_id="$(docker run -d --name "$src" --network "$net" -e POSTGRES_PASSWORD=fixture-only "$image")"
+          restore_id="$(docker run -d --name "$dst" --network "$net" -e POSTGRES_PASSWORD=fixture-only "$image")"
+          psql_db() { docker exec -i "$1" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 "${@:2}"; }
+          for db in "$src" "$dst"; do
+            ready=0
+            for _ in $(seq 1 90); do
+              if docker exec -e PGPASSWORD=fixture-only "$db" psql -X -h 127.0.0.1 -U postgres -d postgres -Atc 'select 1' 2>/dev/null | grep -Fxq 1; then ready=1; break; fi
+              sleep 1
+            done
+            test "$ready" = 1
+            psql_db "$db" -q < "$work/prelude.sql" >/dev/null
+          done
+          psql_db "$src" -q < "$work/old.sql" >/dev/null
+          # Mesmas entidades e colunas da fixture test-update-com-dados da base.
+          psql_db "$src" -q <<'SQL'
+          insert into auth.users (id,email) values
+            ('11111111-0000-4000-8000-000000000001','recovery@example.test');
+          insert into public.organizations (id,slug,legal_name,display_name) values
+            ('22222222-0000-4000-8000-00000000000a','recovery-a','Recovery A','A'),
+            ('22222222-0000-4000-8000-00000000000b','recovery-b','Recovery B','B');
+          insert into public.user_organizations (user_id,organization_id,role,accepted_at) values
+            ('11111111-0000-4000-8000-000000000001','22222222-0000-4000-8000-00000000000a','admin',now());
+          insert into public.contacts (id,organization_id,name) values
+            ('33333333-0000-4000-8000-000000000001','22222222-0000-4000-8000-00000000000a','fixture-A'),
+            ('33333333-0000-4000-8000-000000000002','22222222-0000-4000-8000-00000000000b','fixture-B');
+          SQL
+          snapshot() {
+            psql_db "$1" -Atc "select id::text || '|' || organization_id::text || '|' || name from public.contacts where id in ('33333333-0000-4000-8000-000000000001','33333333-0000-4000-8000-000000000002') order by id;"
+          }
+          assert_rls() {
+            local visible
+            visible="$(psql_db "$1" -qAt <<'SQL'
+          set role authenticated;
+          set request.jwt.claims = '{"sub":"11111111-0000-4000-8000-000000000001"}';
+          select name from public.contacts where id in ('33333333-0000-4000-8000-000000000001','33333333-0000-4000-8000-000000000002') order by id;
+          SQL
+          )"
+            test "$visible" = fixture-A
+          }
+          before="$(snapshot "$src")"
+          assert_rls "$src"
+          test "$(wc -l <<< "$before")" -eq 2
+          grep -Fq '|fixture-A' <<< "$before"
+          grep -Fq '|fixture-B' <<< "$before"
+          # Volume real, sessão sintética; não conecta WAHA/WhatsApp.
+          cat > "$work/docker-compose.prod.yml" <<'YAML'
+          services:
+            waha:
+              image: alpine:3.20
+              network_mode: none
+              command: ["sleep", "1800"]
+              volumes:
+                - waha-data:/app/.sessions
+          volumes:
+            waha-data:
+          YAML
+          compose up -d waha
+          compose exec -T waha sh -c 'printf "fixture-session" > /app/.sessions/marker'
+          # Só o .env deste diretório é lido pelo kit; não herda tokens/env do job.
+          write_env() {
+            local db="$1"
+            case "$db" in "$src"|"$dst") ;; *) return 3;; esac
+            cat > "$work/.env" <<EOF
+          SUPABASE_DB_URL=postgresql://postgres:fixture-only@$db:5432/postgres
+          SUPABASE_DB_ADMIN_URL=postgresql://postgres:fixture-only@$db:5432/postgres
+          NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:1
+          PSQL_DOCKER_NETWORK=$net
+          COMPOSE_PROJECT_NAME=$project
+          SINGLE_SERVER=0
+          BACKUP_DIR=$work/backups
+          WAHA_IMAGE=alpine:3.20
+          EOF
+          }
+          run_kit() {
+            local script="$1"; shift
+            case "$script" in backup.sh|restore.sh) ;; *) return 3;; esac
+            (cd "$work" && env -i PATH="$PATH" HOME="$HOME" DOCKER_HOST="$DOCKER_HOST" \
+              TMPDIR="$work" bash "$root/hostgator-setup-kit/$script" "$@")
+          }
+          write_env "$src"
+          run_kit backup.sh
+          shopt -s nullglob
+          dumps=("$work"/backups/db-*.sql.gz)
+          test "${#dumps[@]}" -eq 1
+          dump="${dumps[0]}"
+          gzip -t "$dump"
+          test "$(stat -c '%a' "$dump")" = 600
+          session="$work/backups/waha-$(basename "$dump" .sql.gz | cut -c4-).tgz"
+          test -s "$session"
+          gzip -t "$session"
+          # Contraprova: restore sobre banco populado precisa recusar sem tocar nele.
+          if printf 'RESTAURAR\n' | run_kit restore.sh "$dump" > "$work/refusal.log" 2>&1; then
+            echo '::error::restore aceitou banco populado'; exit 1
+          fi
+          grep -Fq 'já tem as tabelas do sistema' "$work/refusal.log"
+          test "$(snapshot "$src")" = "$before"
+          test "$(compose exec -T waha cat /app/.sessions/marker)" = fixture-session
+          # Reutiliza o reconciliador real do kit, não inventa um update paralelo.
+          apply_baseline() {
+            (cd "$work" && env -i PATH="$PATH" HOME="$HOME" DOCKER_HOST="$DOCKER_HOST" TMPDIR="$work" \
+              BASELINE_TENTATIVAS=1 bash -c 'source "$1"; enter_project; reaplicar_baseline "$2" "$3"' \
+              bash "$root/hostgator-setup-kit/_common.sh" "$1" "$2")
+          }
+          if ! apply_baseline "$root/supabase/baseline.sql" "$work/upgrade.log"; then
+            tail -n 80 "$work/upgrade.log" >&2; exit 1
+          fi
+          test "$(snapshot "$src")" = "$before"
+          test "$(psql_db "$src" -Atc "select count(*) from pg_tables where schemaname='public' and tablename in ('contacts','organizations','user_organizations') and rowsecurity;")" = 3
+          assert_rls "$src"
+          echo 'ELUS_RECOVERY_CROSS_VERSION_UPGRADE_OK'
+          # A recuperação usa outro banco vazio e o dump anterior, nunca desfaz DDL no original.
+          write_env "$dst"
+          test "$(psql_db "$dst" -Atc "select count(*) from pg_tables where schemaname='public';")" = 0
+          printf 'broken' > "$work/broken.sql.gz"
+          if printf 'RESTAURAR\n' | run_kit restore.sh "$work/broken.sql.gz" > "$work/corrupt.log" 2>&1; then
+            echo '::error::restore aceitou dump corrompido'; exit 1
+          fi
+          grep -Fq 'corrompido' "$work/corrupt.log"
+          test "$(psql_db "$dst" -Atc "select count(*) from pg_tables where schemaname='public';")" = 0
+          compose exec -T waha sh -c 'printf "stale" > /app/.sessions/marker'
+          printf 'RESTAURAR\n' | run_kit restore.sh "$dump"
+          test "$(snapshot "$dst")" = "$before"
+          test "$(compose exec -T waha cat /app/.sessions/marker)" = fixture-session
+          # O dump --no-privileges exige reconciliar o baseline anterior para a volta.
+          if ! apply_baseline "$work/old.sql" "$work/old-reconcile.log"; then
+            tail -n 80 "$work/old-reconcile.log" >&2; exit 1
+          fi
+          test "$(snapshot "$dst")" = "$before"
+          test "$(psql_db "$dst" -Atc "select count(*) from pg_tables where schemaname='public' and tablename in ('contacts','organizations','user_organizations') and rowsecurity;")" = 3
+          assert_rls "$dst"
+          test "$(snapshot "$src")" = "$before"
+          echo 'ELUS_RECOVERY_BACKUP_RESTORE_OK'
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          ### ELUS360 — recovery pré-publicação
+          - PostgreSQL 17 efêmero: baseline da main pinada, duas organizações e dois contatos sintéticos.
+          - backup.sh e restore.sh reais, dump íntegro e volume de sessão sintético recuperado.
+          - Upgrade entre baselines via reaplicar_baseline; dados preservados e RLS das três tabelas e acesso authenticated A/B conferidos.
+          - Recusas de dump corrompido e banco não vazio verificadas.
+          - Recuperação em outro banco, com baseline anterior reconciliado; não é rollback de schema in-place.
+          - NÃO comprova install.sh/update.sh completos, Auth/Storage/WAHA reais, health das quatro imagens nem release/OCI publicada. Produção continua NO-GO.
+          EOF

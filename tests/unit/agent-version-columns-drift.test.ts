@@ -20,9 +20,13 @@ const ROOT = process.cwd();
 
 /** Todo arquivo que carrega uma cópia da lista de colunas de versão. */
 const FILES_WITH_VERSION_COLUMNS = [
-  "app/app/ai/agents/[id]/_actions.ts",
+  // A cópia das server actions do editor mudou de casa: salvar rascunho,
+  // publicar e reverter moram em lib/ai/agents/edicao.ts (compartilhados com o
+  // MCP do CRM), e a LISTA que eles usam mora em lib/ai/agents/linha-da-versao.ts
+  // — `edicao.ts` só a reexporta. A cerca vigia onde a lista é ESCRITA.
+  "lib/ai/agents/linha-da-versao.ts",
   "app/app/ai/agents/[id]/page.tsx",
-  "app/api/v1/ai/agents/route.ts",
+  // A rota de coleção só lista provider/model publicados; não lê versões completas.
   "app/api/v1/ai/agents/[id]/versions/route.ts",
   "app/api/v1/ai/agents/[id]/versions/[vid]/route.ts",
   // A cópia da rota /duplicate mudou de casa: a implementação agora é
@@ -42,6 +46,13 @@ function versionColumnsOf(relPath: string): string[] {
 }
 
 describe("VERSION_COLUMNS de ai_agent_versions", () => {
+  it("a coleção continua projetando apenas o par publicado e não uma cópia de versão", () => {
+    const source = fonte("app/api/v1/ai/agents/route.ts");
+    expect(source).toContain("versao_publicada:ai_agent_versions!ai_agents_published_version_id_fkey(provider, model)");
+    expect(source).not.toMatch(/VERSION_COLUMNS\s*=/);
+    expect(source).not.toMatch(/\.from\("ai_agent_versions"\)/);
+  });
+
   it("é idêntico em todos os arquivos que o copiam", () => {
     const [firstFile, ...restFiles] = FILES_WITH_VERSION_COLUMNS;
     if (firstFile === undefined) throw new Error("lista de arquivos vazia");
@@ -146,6 +157,7 @@ const RAIZES_DE_CODIGO = ["app", "lib"] as const;
 const INSERT_SUPABASE = /\.from\("ai_agent_versions"\)\s*\.insert\(/;
 /** Jeito 2 de gravar versão: SQL puro no caminho transacional em pg. */
 const INSERT_SQL = /insert\s+into\s+ai_agent_versions\s*\(/i;
+const INSERT_RPC = /\.rpc\(\s*"fn_elus_ai_(?:agent_create|version_create|draft_save)_guarded"/;
 
 // Portas ELUS360 não usam INSERT direto: a RPC aplica o lock de grants e
 // a criação numa única transação. Mantemos estas portas na descoberta, exigindo
@@ -158,7 +170,10 @@ const RPC_DE_VERSAO: Record<string, { rpc: string; payload: string; schema: stri
     rpc: "fn_elus_ai_version_create_guarded", payload: "p_payload: {", schema: "versionCreateSchema.safeParse",
   },
   "app/app/ai/agents/[id]/_actions.ts": {
-    rpc: "fn_elus_ai_draft_save_guarded", payload: "p_version_payload:", schema: "versionCreateSchema.safeParse",
+    rpc: "fn_elus_ai_agent_create_guarded", payload: "...parsed.data.version", schema: "agentMcpCreateSchema.safeParse",
+  },
+  "lib/ai/agents/edicao.ts": {
+    rpc: "fn_elus_ai_draft_save_guarded", payload: "p_version_payload: { ...v, created_by: ator.userId }", schema: "versionCreateSchema.safeParse",
   },
 };
 
@@ -240,7 +255,7 @@ function corpoDaPropriedade(source: string, nome: string): string {
  */
 function arquivosQueGravamVersao(): string[] {
   return fontesDeCodigo()
-    .filter((f) => INSERT_SUPABASE.test(f.source) || INSERT_SQL.test(f.source) || f.rel in RPC_DE_VERSAO)
+    .filter((f) => INSERT_SUPABASE.test(f.source) || INSERT_SQL.test(f.source) || INSERT_RPC.test(f.source) || f.rel in RPC_DE_VERSAO)
     .map((f) => f.rel)
     .sort();
 }
@@ -404,6 +419,12 @@ function chavesNomeadas(bloco: string): string[] {
 function chavesDoAlvo(alvo: string): string[] {
   const nomes = chavesNomeadas(alvo);
   if (/\.\.\.[\w$]+\.version\b/.test(alvo)) nomes.push(...chavesCobertasPeloEsquema());
+  // `...linhaDoRascunhoClonado(src)` (reverter em lib/ai/agents/edicao.ts): as
+  // chaves são as que o corpo da função ESCREVE, lidas no arquivo dela.
+  if (/\.\.\.linhaDoRascunhoClonado\(/.test(alvo)) {
+    const corpo = fonte("lib/ai/agents/linha-da-versao.ts").split("export function linhaDoRascunhoClonado")[1] ?? "";
+    nomes.push(...chavesNomeadas(corpo));
+  }
   return [...new Set(nomes)];
 }
 
@@ -428,7 +449,9 @@ describe("todo INSERT de versão leva todas as chaves de versionShapeSchema", ()
     for (const esperado of [
       "app/api/v1/ai/agents/route.ts",
       "app/api/v1/ai/agents/[id]/versions/route.ts",
-      "app/app/ai/agents/[id]/_actions.ts",
+      "app/app/ai/agents/[id]/_actions.ts", // criação inicial ainda grava via RPC.
+      // O INSERT do rascunho e o do reverter saíram de `_actions.ts` (ver acima).
+      "lib/ai/agents/edicao.ts",
       "lib/ai/agents/duplicate.ts",
       "lib/ai/apply-proposal.ts",
       ...Object.keys(INSERTS_FORA_DA_COBRANCA),
@@ -449,6 +472,23 @@ describe("todo INSERT de versão leva todas as chaves de versionShapeSchema", ()
         if (file === "app/api/v1/ai/agents/[id]/versions/route.ts") {
           const faltando = chavesDeConteudoDaVersao().filter((col) => !source.includes(`${col}: v.${col}`));
           expect(faltando, "RPC de criação deve receber todas as chaves do schema da versão").toEqual([]);
+        }
+        if (file === "lib/ai/agents/edicao.ts") {
+          const draft = source.slice(source.indexOf("export async function salvarRascunhoDaVersao("), source.indexOf("function registrarPublicacao("));
+          expect(draft).toContain("const parsed = versionCreateSchema.safeParse(payload)");
+          expect(draft).toContain("const v = parsed.data");
+          expect(draft).toContain('p_mode: "create"');
+          expect(draft).toContain("p_version_payload: { ...v, created_by: ator.userId }");
+          expect(draft).toContain('p_mode: "patch"');
+          expect(draft).toContain("const patch = versionPatchSchema.safeParse(payload)");
+          expect(draft).toContain("p_version_payload: patch.data");
+          const revert = source.slice(source.indexOf("export async function reverterParaVersao("));
+          expect(revert).toContain("versionCreateSchema.safeParse(linhaDoRascunhoClonado(src))");
+          expect(revert).toContain('admin.rpc("fn_elus_ai_version_create_guarded"');
+          expect(revert).toContain("p_payload: { ...validated.data, created_by: ator.userId }");
+          const clone = fonte("lib/ai/agents/linha-da-versao.ts").split("export function linhaDoRascunhoClonado")[1] ?? "";
+          expect(chavesDeConteudoDaVersao().filter((col) => !chavesNomeadas(clone).includes(col)),
+            "a reversão deve copiar TODAS as chaves do schema").toEqual([]);
         }
         expect(INSERT_SUPABASE.test(source), `${file} reintroduziu INSERT direto`).toBe(false);
         expect(INSERT_SQL.test(source), `${file} reintroduziu INSERT SQL direto`).toBe(false);
