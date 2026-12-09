@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/build-elus360.yml"
+      - ".github/workflows/elus360-release-manual.yml"
       - "Dockerfile*"
       - "docker-compose.prod.yml"
       - "hostgator-setup-kit/**"
