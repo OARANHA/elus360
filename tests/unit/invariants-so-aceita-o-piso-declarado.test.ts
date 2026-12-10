@@ -49,7 +49,7 @@ for EVENTO in pull_request push; do
 done
 true`;
   return execFileSync("bash", ["-c", programa], {
-    env: { ...process.env, SCRIPT_DO_JOB: SCRIPT },
+    env: { ...process.env, SCRIPT_DO_JOB: SCRIPT, ESCOPO: "full", ESCOPO_RESULT: "success" },
     encoding: "utf-8",
   })
     .split("\n")
