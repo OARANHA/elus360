@@ -304,6 +304,15 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
       "WAHA e Redis em runner descartável, somente em PR interna do fork ou dispatch em main. " +
       "Sem execução com sucesso não há prova integrada do upgrade; skipped não autoriza produção.",
   },
+  "elus360-homologacao-kit.yml::kit": {
+    condicao:
+      "github.repository == 'OARANHA/elus360' && " +
+      "((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'test/elus360-kit-v1137-20261209') || " +
+      "(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))",
+    efeito:
+      "Executa o instalador e o updater reais da release publicada em runner hospedado descartável. " +
+      "Sem sucesso não há prova de instalação do kit; skipped não autoriza produção.",
+  },
   "build-elus360.yml::verify-distribution": {
     condicao: "github.repository == 'OARANHA/elus360' && github.event_name == 'pull_request'",
     efeito: "Valida procedência, rollback e AMD64 antes dos builds; um skipped anula a prova.",

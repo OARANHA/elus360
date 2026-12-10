@@ -1,0 +1,28 @@
+# Ensaio do kit REAL sobre a release publicada; nunca VPS nem banco operacional.
+name: ELUS360 — homologacao do kit publicado
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/elus360-homologacao-kit.yml"
+      - "scripts/elus360-homologacao-kit.sh"
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: read
+jobs:
+  kit:
+    if: github.repository == 'OARANHA/elus360' && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'test/elus360-kit-v1137-20261209') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Sintaxe e instalacao real em runner descartavel
+        env:
+          ELUS_KIT_READ_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n scripts/elus360-homologacao-kit.sh
+          bash scripts/elus360-homologacao-kit.sh

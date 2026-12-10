@@ -27,8 +27,21 @@ if [ "$#" -ne 0 ]; then
   candidate_source="$GITHUB_WORKSPACE/hostgator-setup-kit/_common.sh"
   mode=candidate
 fi
-release=v1.137.0
-sha=37f869d784ef2b5a3882b562347627dceffca4de
+# A prova histórica do candidato permanece pinada à v1.137.0.
+# O modo publicado mede exclusivamente a release oficial corrigida.
+if [ "$mode" = candidate ]; then
+  release=v1.137.0
+  sha=37f869d784ef2b5a3882b562347627dceffca4de
+  app_digest=872c70040a0e339933a746c9fbfd89a02a5eb4c2f096294eae3522c7acdd0fce
+  worker_digest=08377e0567ed12a5eba9678151b6c7bfeedabbf2024c66da761c0bfb3e0c3232
+  scheduler_digest=4dc7b09859b6c53abc1ddf71b51225d0af0b66890c15d13e0860ddda46913325
+else
+  release=v1.137.1
+  sha=d85c7c4c667ba78e3d95fbe3385387799459c8ac
+  app_digest=1aca97c5a56f0fe202b8d16e848aa3118e28b4d1c131becdda83b955a7f73d27
+  worker_digest=67f22f03843f69e493ffcf76a56bcc487f676b1b9f2a20547415d29278c4ba85
+  scheduler_digest=2ef90560a309993849043fdc37c66ef69b8cd46489093686c0344fb98da62769
+fi
 domain=elus-kit.test
 work="$(mktemp -d "$RUNNER_TEMP/elus-kit.XXXXXX")"
 chmod 700 "$work"
@@ -139,9 +152,25 @@ run_native() {
   printf 'ELUS_KIT_STEP_OK %s\n' "$step"
 }
 # O instalador escolhe a latest oficial. Recusar antes de instalar se ela mudou.
-latest="$(curl -fsSL --max-time 30 https://api.github.com/repos/OARANHA/elus360/releases/latest)"
-jq -e --arg t "$release" --arg s "$sha" '.tag_name == $t and .target_commitish == $s and .draft == false and .prerelease == false' <<<"$latest" >/dev/null ||
-  no_go 'latest oficial mudou'
+# Apenas o preflight do runner usa o token read-only. O kit publicado continua
+# consultando GitHub/GHCR sem autenticacao herdada, via run_native (env -i).
+check_latest_release() {
+  local code rc=0
+  local -a headers=(-H 'Accept: application/vnd.github+json')
+  if [ -n "${ELUS_KIT_READ_TOKEN:-}" ]; then
+    headers+=(-H "Authorization: Bearer $ELUS_KIT_READ_TOKEN")
+  elif [ "$mode" = published ]; then
+    no_go 'token de leitura do runner ausente'
+  fi
+  code="$(curl -q -sS --max-time 30 "${headers[@]}" -o "$work/latest.json" -w '%{http_code}' https://api.github.com/repos/OARANHA/elus360/releases/latest 2>"$work/latest.err")" || rc=$?
+  unset ELUS_KIT_READ_TOKEN
+  [[ "$code" =~ ^[0-9]{3}$ ]] || code=000
+  printf 'ELUS_KIT_LATEST_HTTP status=%s curl_rc=%s\n' "$code" "$rc"
+  [ "$rc" = 0 ] && [ "$code" = 200 ] || no_go 'consulta latest oficial falhou'
+  jq -e --arg t "$release" --arg s "$sha" '.tag_name == $t and .target_commitish == $s and .draft == false and .prerelease == false' "$work/latest.json" >/dev/null ||
+    no_go 'latest oficial mudou ou resposta invalida'
+}
+check_latest_release
 run_native clone git clone --depth 1 --branch "$release" https://github.com/OARANHA/elus360.git "$work/install"
 cd "$work/install"
 [ "$(git rev-parse HEAD)" = "$sha" ] && [ "$(git remote get-url origin)" = https://github.com/OARANHA/elus360.git ] ||
@@ -255,9 +284,9 @@ assert_health() {
     [ -n "$id" ] && [ "$(docker inspect --format '{{.State.Running}}' "$id")" = true ] ||
       no_go "$role nao esta rodando"
     case "$role" in
-      app) ref="${IMG_NS}/elus360:1.137.0@sha256:872c70040a0e339933a746c9fbfd89a02a5eb4c2f096294eae3522c7acdd0fce";;
-      worker) ref="${IMG_NS}/elus360-worker:1.137.0@sha256:08377e0567ed12a5eba9678151b6c7bfeedabbf2024c66da761c0bfb3e0c3232";;
-      scheduler) ref="${IMG_NS}/elus360-scheduler:1.137.0@sha256:4dc7b09859b6c53abc1ddf71b51225d0af0b66890c15d13e0860ddda46913325";;
+      app) ref="${IMG_NS}/elus360:${release#v}@sha256:${app_digest}";;
+      worker) ref="${IMG_NS}/elus360-worker:${release#v}@sha256:${worker_digest}";;
+      scheduler) ref="${IMG_NS}/elus360-scheduler:${release#v}@sha256:${scheduler_digest}";;
     esac
     actual="$(docker inspect --format '{{.Image}}' "$id")"
     [ "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$actual")" = "$sha" ] ||
