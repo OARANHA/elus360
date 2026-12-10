@@ -2,6 +2,9 @@
 import importlib.util
 import json
 import pathlib
+import contextlib
+import io
+from unittest.mock import patch
 import unittest
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
@@ -23,7 +26,7 @@ class FakeResponse:
 class GateTests(unittest.TestCase):
     def test_current_contract_exact_release(self):
         config = json.loads((ROOT / "deploy" / "elus360-schema-contract.json").read_text())
-        tables = gate.validate_contract(config, "v1.108.4")
+        tables = gate.validate_contract(config, "v1.137.2")
         self.assertIn("importacoes_de_historico", tables)
         self.assertIn("runtime_confirmation", tables["system_version"])
         with self.assertRaises(ValueError):
@@ -37,10 +40,32 @@ class GateTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             gate.validate_contract(config, "v1.108.3")
 
+    def test_offline_publication_gate_never_contacts_database(self):
+        for tag, expected in [("v1.137.2", 0), ("v1.137.1", 3), ("v1.108.4", 3)]:
+            with self.subTest(tag=tag), patch.object(gate, "check_schema") as check:
+                with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
+                    rc = gate.main(["--release", tag, "--contract-only"])
+                self.assertEqual(rc, expected)
+                check.assert_not_called()
+                self.assertNotIn("ELUS360_SCHEMA_GREEN", out.getvalue())
+                self.assertEqual("ELUS360_CONTRACT_OK" in out.getvalue(), expected == 0)
+        workflow = (ROOT / ".github/workflows/elus360-release-manual.yml").read_text()
+        guard = 'python3 scripts/elus360-portainer-schema-gate.py --release "$tag" --contract-only'
+        self.assertIn(guard, workflow)
+        self.assertLess(workflow.index(guard), workflow.index("docker/setup-buildx-action"))
+
+    def test_release_requires_new_routing_and_automation_dependencies(self):
+        config = json.loads((ROOT / "deploy/elus360-schema-contract.json").read_text())
+        tables = gate.validate_contract(config, "v1.137.2")
+        self.assertTrue({"entry_pipeline_id", "entry_stage_id", "conversa_nova_cria_negocio"} <= set(tables["channel_sessions"]))
+        self.assertIn("sector_id", tables["channel_routing_policies"])
+        self.assertTrue({"capacity_unlimited", "online_any_time"} <= set(tables["attendant_availability"]))
+        self.assertIn("last_seen_at", tables["automation_rule_runs"])
+
     def test_release_requires_phone_and_sector_runtime_dependencies(self):
         contract = json.loads((ROOT / "deploy" / "elus360-schema-contract.json").read_text())
-        tables = gate.validate_contract(contract, "v1.108.4")
-        self.assertEqual(len(tables), 11)
+        tables = gate.validate_contract(contract, "v1.137.2")
+        self.assertEqual(len(tables), 15)
         self.assertTrue({"phone_type", "phone_whatsapp"} <= set(tables["contacts"]))
         self.assertIn("sector_id", tables["conversations"])
         self.assertTrue({"id", "organization_id", "contact_id", "phone_number",
@@ -52,7 +77,7 @@ class GateTests(unittest.TestCase):
 
     def test_absent_phone_and_sector_tables_fail_closed_without_rows(self):
         contract = json.loads((ROOT / "deploy" / "elus360-schema-contract.json").read_text())
-        tables = gate.validate_contract(contract, "v1.108.4")
+        tables = gate.validate_contract(contract, "v1.137.2")
         selected = []
         def opener(req, timeout):
             parsed = urlsplit(req.full_url)

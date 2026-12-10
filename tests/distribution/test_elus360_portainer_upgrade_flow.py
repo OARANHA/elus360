@@ -228,8 +228,8 @@ class OfflineUpgradeFlowTests(unittest.TestCase):
             mock_commands = {
                 "gh": """#!/bin/sh
 case "$*" in
-  *"releases/tags/v1.108.4"*) echo true ;;
-  *"git/ref/tags/v1.108.4"*) echo "commit $MOCK_SHA" ;;
+  *"releases/tags/v1.137.2"*) echo true ;;
+  *"git/ref/tags/v1.137.2"*) echo "commit $MOCK_SHA" ;;
   *"branches/main"*) echo "$MOCK_MAIN_SHA" ;;
   *) exit 42 ;;
 esac
@@ -266,10 +266,10 @@ exit 41
                 "ELUS360_SUPABASE_SERVICE_ROLE_KEY": "fixture-only-not-real",
                 "SUPABASE_DB_ADMIN_URL": "postgresql://postgres@db.abcdefghijklmnopqrst.supabase.co:5432/postgres",
                 "ELUS360_BACKUP_POLICY": "verified",
-                "ELUS360_DEPLOY_APPROVAL": "DEPLOY-ELUS360:v1.108.4",
+                "ELUS360_DEPLOY_APPROVAL": "DEPLOY-ELUS360:v1.137.2",
             })
             command = ["bash", str(ROOT / "scripts/elus360-portainer-upgrade.sh"),
-                       "v1.108.4", "--schema-only"]
+                       "v1.137.2", "--schema-only"]
 
             without_token = dict(env)
             without_token.pop("GH_TOKEN")
@@ -307,13 +307,13 @@ exit 41
         env.update({
             "ELUS360_SUPABASE_URL": "https://example.supabase.co",
             "ELUS360_SUPABASE_SERVICE_ROLE_KEY": "fixture-not-a-secret",
-            "ELUS360_DEPLOY_APPROVAL": "DEPLOY-ELUS360:v1.108.4",
+            "ELUS360_DEPLOY_APPROVAL": "DEPLOY-ELUS360:v1.137.2",
             "ELUS360_BACKUP_POLICY": "waived",
         })
         env.pop("ELUS360_PORTAINER_API_KEY", None)
         result = subprocess.run(
             ["bash", str(ROOT / "scripts/elus360-portainer-upgrade.sh"),
-             "v1.108.4", "--schema-only"],
+             "v1.137.2", "--schema-only"],
             cwd=ROOT, env=env, capture_output=True, text=True, timeout=10, check=False,
         )
         self.assertEqual(result.returncode, 3)

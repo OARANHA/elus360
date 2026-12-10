@@ -52,6 +52,8 @@ jobs:
           }
           echo "IMG_NS=$img_ns" >> "$GITHUB_ENV"
           tag="v$VERSION"
+          # Recusar antes de build/push uma release sem contrato operacional correspondente.
+          python3 scripts/elus360-portainer-schema-gate.py --release "$tag" --contract-only
           test "$(git rev-parse HEAD)" = "$EXPECTED"
           git fetch origin main --tags
           test "$(git rev-parse origin/main)" = "$EXPECTED" || { echo "::error::main avancou; refaca o dispatch"; exit 1; }
