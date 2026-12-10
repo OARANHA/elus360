@@ -3029,8 +3029,15 @@ jobs:
 
       - name: Declarar o que este job ainda NÃO cobre
         if: always()
+        env:
+          ALCANCE_E2E: ${{ needs.e2e-alcance.outputs.e2e }}
+          EVENTO_E2E: ${{ github.event_name }}
         run: |
           set -euo pipefail
+          if [ "${EVENTO_E2E:-}" = pull_request ] && [ "${ALCANCE_E2E:-}" = nao ]; then
+            echo "E2E: não aplicável ao escopo do PR; nenhuma spec executada." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           # CONTA, não afirma. A versão anterior deste passo era prosa digitada à
           # mão e dizia "32 de 33" com 39 arquivos no disco — a única coisa que
           # existia para declarar a lacuna estava, ela mesma, desatualizada.

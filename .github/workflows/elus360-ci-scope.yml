@@ -18,6 +18,8 @@ jobs:
         with:
           ref: ${{ github.sha }}
           fetch-depth: 2
+          sparse-checkout: scripts/elus360-ci-scope.mjs
+          sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Classify exact merge tree against its base
         id: scope

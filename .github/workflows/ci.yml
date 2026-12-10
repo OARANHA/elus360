@@ -667,6 +667,7 @@ jobs:
     steps:
       - name: Falhar se qualquer parte não passou
         run: |
+          set -euo pipefail
           [ "${{ needs.elus-doc-scope.result }}" = success ]
           if [ "${{ github.event_name }}" = pull_request ] && [ "${{ needs.elus-doc-scope.outputs.mode }}" = docs ]; then
             [ "${{ needs.verify-parte.result }}" = skipped ]
@@ -675,8 +676,8 @@ jobs:
           fi
           [ "${{ needs.elus-doc-scope.outputs.mode }}" = full ]
           echo "verify-parte: ${{ needs.verify-parte.result }}"
-          # `success` só com TODAS as partes verdes; `skipped` e `cancelled`
-          # reprovam — parte que não rodou não mediu nada.
+          # No escopo completo, `success` exige TODAS as partes verdes.
+          # Fora da exceção documental comprovada, skipped/cancelled reprovam.
           [ "${{ needs.verify-parte.result }}" = "success" ]
 
   # Gate de isolamento multi-tenant + invariantes de governança.
@@ -888,7 +889,7 @@ jobs:
           if [ "$EVENTO" != "pull_request" ]; then
             [ "$PISO" = "sim" ]
           fi
-          # `success` é o único desfecho aceito: o agregado de uma matrix só é
+          # No escopo completo, `success` é o único desfecho aceito: a matrix só é
           # `success` com TODAS as pernas verdes, então uma major sozinha
           # reprovando derruba o check obrigatório. `skipped` também reprova, de
           # propósito — perna pulada não mediu nada.
