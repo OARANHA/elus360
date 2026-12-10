@@ -1,0 +1,32 @@
+# Prova causal da correção OCI sobre a tag imutável v1.137.0.
+# Restrita à branch corretiva: não bloqueia releases futuras por uma base antiga.
+name: ELUS360 — instalacao do candidato OCI
+on:
+  pull_request:
+    paths:
+      - "hostgator-setup-kit/_common.sh"
+      - "tests/shell/instalacao-plataforma-preflight.test.sh"
+      - "scripts/elus360-homologacao-kit.sh"
+      - ".github/workflows/elus360-homologacao-kit-candidato.yml"
+permissions:
+  contents: read
+  packages: read
+jobs:
+  kit-candidato:
+    if: github.repository == 'OARANHA/elus360' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/elus360-ghcr-oci-20261209'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Regressao e instalacao real do candidato (nao e homologacao da release)
+        env:
+          ELUS_KIT_CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n scripts/elus360-homologacao-kit.sh
+          bash tests/shell/instalacao-plataforma-preflight.test.sh
+          bash scripts/elus360-homologacao-kit.sh --candidate-oci

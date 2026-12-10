@@ -13,8 +13,35 @@ done
   no_go 'Docker nao e local'
 [ -z "$(docker ps -aq)" ] || no_go 'runner ja possui containers'
 [ -d "${RUNNER_TEMP:?}" ] || no_go 'temp ausente'
-release=v1.137.0
-sha=37f869d784ef2b5a3882b562347627dceffca4de
+# Este modo mede a correção proposta, não homologa a release imutável.
+mode=published
+candidate_sha=
+candidate_source=
+if [ "$#" -ne 0 ]; then
+  [ "$#" = 1 ] && [ "$1" = --candidate-oci ] || no_go 'argumentos invalidos'
+  [ "${GITHUB_EVENT_NAME:-}" = pull_request ] || no_go 'candidato exige PR'
+  [[ "${ELUS_KIT_CANDIDATE_SHA:-}" =~ ^[a-f0-9]{40}$ ]] || no_go 'SHA candidato ausente'
+  candidate_sha="$(git -C "${GITHUB_WORKSPACE:?}" rev-parse HEAD)"
+  [ "$candidate_sha" = "$ELUS_KIT_CANDIDATE_SHA" ] &&
+    [ -z "$(git -C "$GITHUB_WORKSPACE" status --porcelain)" ] || no_go 'checkout candidato divergente'
+  candidate_source="$GITHUB_WORKSPACE/hostgator-setup-kit/_common.sh"
+  mode=candidate
+fi
+# A prova histórica do candidato permanece pinada à v1.137.0.
+# O modo publicado mede exclusivamente a release oficial corrigida.
+if [ "$mode" = candidate ]; then
+  release=v1.137.0
+  sha=37f869d784ef2b5a3882b562347627dceffca4de
+  app_digest=872c70040a0e339933a746c9fbfd89a02a5eb4c2f096294eae3522c7acdd0fce
+  worker_digest=08377e0567ed12a5eba9678151b6c7bfeedabbf2024c66da761c0bfb3e0c3232
+  scheduler_digest=4dc7b09859b6c53abc1ddf71b51225d0af0b66890c15d13e0860ddda46913325
+else
+  release=v1.137.1
+  sha=d85c7c4c667ba78e3d95fbe3385387799459c8ac
+  app_digest=1aca97c5a56f0fe202b8d16e848aa3118e28b4d1c131becdda83b955a7f73d27
+  worker_digest=67f22f03843f69e493ffcf76a56bcc487f676b1b9f2a20547415d29278c4ba85
+  scheduler_digest=2ef90560a309993849043fdc37c66ef69b8cd46489093686c0344fb98da62769
+fi
 domain=elus-kit.test
 work="$(mktemp -d "$RUNNER_TEMP/elus-kit.XXXXXX")"
 chmod 700 "$work"
@@ -134,6 +161,36 @@ cd "$work/install"
   no_go 'checkout da release incorreto'
 [ -z "$(git status --porcelain)" ] && [ ! -e .env ] && [ ! -e .runtime ] ||
   no_go 'checkout nao esta limpo'
+if [ "$mode" = candidate ]; then
+  # Aplicar somente a alteracao causal comprovada. O checkout local nao
+  # representa uma tag corrigida e nunca pode ser publicado por este job.
+  python3 - "$candidate_source" hostgator-setup-kit/_common.sh <<'PY'
+import pathlib, sys
+source, target = map(pathlib.Path, sys.argv[1:])
+old = (b"Accept: application/vnd.oci.image.index.v1+json,"
+       b"application/vnd.docker.distribution.manifest.list.v2+json,"
+       b"application/vnd.docker.distribution.manifest.v2+json")
+new = old + b",application/vnd.oci.image.manifest.v1+json"
+base = target.read_bytes()
+candidate = source.read_bytes()
+if base.count(old) != 1 or candidate != base.replace(old, new):
+    raise SystemExit("ELUS_KIT_NO_GO: diff candidato nao corresponde exclusivamente ao media type OCI")
+target.write_bytes(candidate)
+PY
+  [ "$(git diff --name-only HEAD)" = hostgator-setup-kit/_common.sh ] ||
+    no_go 'overlay candidato inesperado'
+  printf 'ELUS_KIT_CANDIDATE_OVERLAY_OK base=%s candidate=%s\n' "$sha" "$candidate_sha"
+  # Antes de provisionar Supabase, medir o portao real com a funcao corrigida.
+  env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 bash -c '
+    source hostgator-setup-kit/_common.sh
+    for name in elus360 elus360-worker elus360-scheduler elus360-voice-agent; do
+      status="$(ghcr_status "$name" "$1")"
+      [[ "$status" =~ ^[0-9]{3}$ ]] || status=000
+      printf "ELUS_KIT_CANDIDATE_REGISTRY image=%s http=%s\n" "$name" "$status"
+      [ "$status" = 200 ] || exit 3
+    done
+  ' _ "${release#v}" || no_go 'preflight real do candidato falhou'
+fi
 printf 'ELUS_KIT_RESOURCES\n'
 df -h "$work"
 # Contrato server-only ja existente: o dominio .test nao tem TLS publico.
@@ -190,6 +247,11 @@ prepare_kit_runner_nofile() {
 prepare_kit_runner_nofile
 run_native install bash hostgator-setup-kit/install-single-server.sh --domain "$domain"
 [ "$(git rev-parse HEAD)" = "$sha" ] || no_go 'instalador escolheu outra release'
+if [ "$mode" = candidate ]; then
+  cmp -s "$candidate_source" hostgator-setup-kit/_common.sh &&
+    [ "$(git diff --name-only HEAD)" = hostgator-setup-kit/_common.sh ] ||
+    no_go 'instalador removeu o overlay ou alterou outros arquivos rastreados'
+fi
 # Usar o compose e as conexoes do kit, nao recriar sua topologia.
 source hostgator-setup-kit/_common.sh
 enter_project
@@ -206,9 +268,9 @@ assert_health() {
     [ -n "$id" ] && [ "$(docker inspect --format '{{.State.Running}}' "$id")" = true ] ||
       no_go "$role nao esta rodando"
     case "$role" in
-      app) ref="${IMG_NS}/elus360:1.137.0@sha256:872c70040a0e339933a746c9fbfd89a02a5eb4c2f096294eae3522c7acdd0fce";;
-      worker) ref="${IMG_NS}/elus360-worker:1.137.0@sha256:08377e0567ed12a5eba9678151b6c7bfeedabbf2024c66da761c0bfb3e0c3232";;
-      scheduler) ref="${IMG_NS}/elus360-scheduler:1.137.0@sha256:4dc7b09859b6c53abc1ddf71b51225d0af0b66890c15d13e0860ddda46913325";;
+      app) ref="${IMG_NS}/elus360:${release#v}@sha256:${app_digest}";;
+      worker) ref="${IMG_NS}/elus360-worker:${release#v}@sha256:${worker_digest}";;
+      scheduler) ref="${IMG_NS}/elus360-scheduler:${release#v}@sha256:${scheduler_digest}";;
     esac
     actual="$(docker inspect --format '{{.Image}}' "$id")"
     [ "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$actual")" = "$sha" ] ||
@@ -234,7 +296,7 @@ psql_local() {
   dc_supabase exec -T db psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 "$@"
 }
 assert_health
-echo "ELUS_KIT_INSTALL_OK $sha"
+[ "$mode" != published ] || echo "ELUS_KIT_INSTALL_OK $sha"
 # Fixture usa o schema real e a organizacao criada pelo instalador.
 psql_local -q <<'SQL'
 insert into public.contacts (id,organization_id,name)
@@ -246,6 +308,19 @@ assert_fixture() {
     no_go 'fixture ausente'
 }
 assert_fixture
+if [ "$mode" = candidate ]; then
+  printf 'ELUS_KIT_CANDIDATE_INSTALL_OK base=%s candidate=%s\n' "$sha" "$candidate_sha"
+  cat >> "$GITHUB_STEP_SUMMARY" <<EOF
+### Candidato OCI — instalação real em ambiente descartável
+- Fonte candidata: $candidate_sha; release base $release ($sha).
+- Única alteração na cópia local: negociação de manifesto OCI simples em ghcr_status.
+- Instalador real, Supabase self-hosted, imagens publicadas verificadas, health, Auth e fixture sintética.
+- Docker nofile >=100000; domínio reservado .test.
+- NÃO é homologação da tag publicada nem autorização para merge, publicação ou produção.
+- Update/backup e homologação integral da versão corretiva permanecem gates pós-publicação.
+EOF
+  exit 0
+fi
 # O instalador sempre escolhe latest; refazer a MESMA release exercita update.sh
 # completo, com backup e reconciliacao, mas nao substitui upgrade entre versoes.
 run_native update bash hostgator-setup-kit/update.sh --to "$release" --force

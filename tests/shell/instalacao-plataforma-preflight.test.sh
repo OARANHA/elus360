@@ -4,6 +4,58 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 source "$ROOT/hostgator-setup-kit/_common.sh"
 IMG_NS=ghcr.io/exemplo
 
+
+# Negociação real de ghcr_status, antes dos dublês de preflight abaixo.
+# O registry responde 404 MANIFEST_UNKNOWN quando o cliente não aceita o
+# media type real; medido em ELUS360 v1.137.0 com manifesto OCI simples.
+(
+  curl() {
+    local accept= arg url="${!#}"
+    while (($#)); do
+      arg="$1"; shift
+      if [ "$arg" = -H ]; then
+        case "$1" in 'Accept: '*) accept="${1#Accept: }";; esac
+        shift
+      fi
+    done
+    case "$url" in
+      'https://ghcr.io/token?scope=repository:exemplo/'*)
+        [ "${MOCK_NO_TOKEN:-0}" = 0 ] && printf '{"token":"fixture-token"}'
+        return 0;;
+      'https://ghcr.io/v2/exemplo/'*'/manifests/1.137.0')
+        [ "${MOCK_TRANSPORT:-0}" = 0 ] || return 7
+        case ",$accept," in
+          *",$MOCK_MEDIA,"*) printf '%s' "${MOCK_HTTP:-200}";;
+          *) printf '404';;
+        esac
+        return 0;;
+      *) return 90;;
+    esac
+  }
+  for MOCK_MEDIA in \
+    application/vnd.oci.image.index.v1+json \
+    application/vnd.oci.image.manifest.v1+json \
+    application/vnd.docker.distribution.manifest.list.v2+json \
+    application/vnd.docker.distribution.manifest.v2+json; do
+    test "$(ghcr_status elus360 1.137.0)" = 200 || {
+      echo "✗ ghcr_status não negocia $MOCK_MEDIA"; exit 1; }
+    trio_publicado 1.137.0 || { echo "✗ quatro imagens recusadas para $MOCK_MEDIA"; exit 1; }
+    echo "✓ ghcr_status negocia $MOCK_MEDIA"
+  done
+  for MOCK_HTTP in 403 404 429; do
+    test "$(ghcr_status elus360 1.137.0)" = "$MOCK_HTTP" || exit 1
+    if trio_publicado 1.137.0; then echo "✗ aceitou HTTP $MOCK_HTTP"; exit 1; fi
+  done
+  unset MOCK_HTTP
+  MOCK_NO_TOKEN=1
+  test "$(ghcr_status elus360 1.137.0)" = 000
+  unset MOCK_NO_TOKEN
+  MOCK_TRANSPORT=1
+  test "$(ghcr_status elus360 1.137.0)" = 000
+  if trio_publicado 1.137.0; then echo '✗ aceitou falha de transporte'; exit 1; fi
+  echo '✓ GHCR preserva recusa de acesso, ausência, rate limit, token ausente e rede'
+)
+
 ghcr_status() {
   printf 'REGISTRY %s %s\n' "$1" "$2" >> "$TMP/probes"
   if [ "${TEST_STATUS:-200}" != 200 ]; then printf '%s' "$TEST_STATUS"; return; fi

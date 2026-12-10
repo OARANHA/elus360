@@ -288,6 +288,12 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
       "Prova backup, upgrade entre baselines, isolamento e restore em PostgreSQL descartável somente na PR50 interna. " +
       "Um skipped não comprova recuperação nem autoriza publicar ou implantar.",
   },
+  "elus360-homologacao-kit-candidato.yml::kit-candidato": {
+    condicao: "github.repository == 'OARANHA/elus360' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/elus360-ghcr-oci-20261209'",
+    efeito:
+      "Prova a correção OCI em instalação real descartável, sem publicar nem homologar a tag original. " +
+      "Um job pulado não comprova o candidato.",
+  },
   "elus360-homologacao-integrada.yml::laboratorio": {
     condicao:
       "github.repository == 'OARANHA/elus360' && " +
@@ -301,7 +307,7 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
   "elus360-homologacao-kit.yml::kit": {
     condicao:
       "github.repository == 'OARANHA/elus360' && " +
-      "((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || " +
+      "((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'test/elus360-kit-v1137-20261209') || " +
       "(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))",
     efeito:
       "Executa o instalador e o updater reais da release publicada em runner hospedado descartável. " +
