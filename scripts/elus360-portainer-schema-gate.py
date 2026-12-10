@@ -86,9 +86,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--release", required=True, help="Release publicada, ex.: v1.102.0")
     parser.add_argument("--contract", type=Path, default=CONTRACT)
+    parser.add_argument("--contract-only", action="store_true", help="Valida o manifesto offline, sem conexão ao banco")
     args = parser.parse_args(argv)
     try:
         tables = validate_contract(json.loads(args.contract.read_text(encoding="utf-8")), args.release)
+        if args.contract_only:
+            print(f"ELUS360_CONTRACT_OK: {args.release} ({len(tables)} tabelas; offline, sem banco)")
+            return 0
         base = os.environ.get("ELUS360_SUPABASE_URL", "")
         key = os.environ.get("ELUS360_SUPABASE_SERVICE_ROLE_KEY", "")
         failed = check_schema(base, key, tables)

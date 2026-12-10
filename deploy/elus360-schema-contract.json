@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "release": "v1.108.4",
-  "description": "Contrato de compatibilidade operacional pos-migrations da v1.108.4 do fork ELUS360. Inclui requisitos de contatos, telefones extras e setores presentes no codigo da release alem das oito interfaces anteriores; nao substitui auditoria completa, backup nem homologacao integrada. A v1.108.3 falhou antes de DDL por verificacao secundaria anonima da release no script de schema-only; esta versao usa GitHub API autenticada no workflow oficial e preserva validacao SHA/main/tag antes de DDL.",
+  "release": "v1.137.2",
+  "description": "Contrato mínimo de compatibilidade operacional pós-migrations da v1.137.2 do fork ELUS360. Preserva os requisitos da v1.108.4 e inclui dependências comprovadas de entrada por canal, roteamento e batimento de automações (migrations 9430, 9459, 9513, 9629, 9641 e 9646). Não substitui reconciliação integral do baseline, backup restaurável nem aceite funcional.",
   "tables": {
     "contacts": [
       "id",
@@ -84,6 +84,34 @@
       "organization_id",
       "user_id",
       "sector_id"
+    ],
+    "channel_sessions": [
+      "id",
+      "organization_id",
+      "entry_pipeline_id",
+      "entry_stage_id",
+      "conversa_nova_cria_negocio"
+    ],
+    "channel_routing_policies": [
+      "id",
+      "organization_id",
+      "channel_session_id",
+      "sector_id"
+    ],
+    "attendant_availability": [
+      "organization_id",
+      "user_id",
+      "is_available",
+      "capacity",
+      "capacity_unlimited",
+      "schedule",
+      "online_any_time"
+    ],
+    "automation_rule_runs": [
+      "id",
+      "organization_id",
+      "rule_id",
+      "last_seen_at"
     ]
   }
 }

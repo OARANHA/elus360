@@ -14,6 +14,16 @@ de 9024, 9095 e 9092 para outras ausências documentadas.
 
 ## Regra operacional
 
+Para v1.137.2 e releases posteriores, a publicação numérica valida o manifesto
+com `--contract-only` antes de build/push (offline, não é SCHEMA_GREEN).
+Finalize **todos** os merges de código, contrato e homologação antes de publicar
+quando o destino for a stack GitOps que acompanha main. Preserve a igualdade
+exata tag/main exigida pelos controladores até concluir o deploy; não mova tags
+publicadas nem afrouxe a guarda. Se main avançar, publique uma versão corretiva
+após CI GREEN, sem alterar uma release anterior. O contrato continua mínimo:
+os requisitos adicionais de canal, roteamento e automação de v1.137.2 são
+verificados contra o baseline descartável pelo invariante de schema.
+
 **NÃO é permitido marcar deploy como concluído só porque os contêineres estão
 healthy.** A sequência para uma release do fork `OARANHA/elus360` é:
 
