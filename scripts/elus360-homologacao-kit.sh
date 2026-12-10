@@ -152,9 +152,25 @@ run_native() {
   printf 'ELUS_KIT_STEP_OK %s\n' "$step"
 }
 # O instalador escolhe a latest oficial. Recusar antes de instalar se ela mudou.
-latest="$(curl -fsSL --max-time 30 https://api.github.com/repos/OARANHA/elus360/releases/latest)"
-jq -e --arg t "$release" --arg s "$sha" '.tag_name == $t and .target_commitish == $s and .draft == false and .prerelease == false' <<<"$latest" >/dev/null ||
-  no_go 'latest oficial mudou'
+# Apenas o preflight do runner usa o token read-only. O kit publicado continua
+# consultando GitHub/GHCR sem autenticacao herdada, via run_native (env -i).
+check_latest_release() {
+  local code rc=0
+  local -a headers=(-H 'Accept: application/vnd.github+json')
+  if [ -n "${ELUS_KIT_READ_TOKEN:-}" ]; then
+    headers+=(-H "Authorization: Bearer $ELUS_KIT_READ_TOKEN")
+  elif [ "$mode" = published ]; then
+    no_go 'token de leitura do runner ausente'
+  fi
+  code="$(curl -q -sS --max-time 30 "${headers[@]}" -o "$work/latest.json" -w '%{http_code}' https://api.github.com/repos/OARANHA/elus360/releases/latest 2>"$work/latest.err")" || rc=$?
+  unset ELUS_KIT_READ_TOKEN
+  [[ "$code" =~ ^[0-9]{3}$ ]] || code=000
+  printf 'ELUS_KIT_LATEST_HTTP status=%s curl_rc=%s\n' "$code" "$rc"
+  [ "$rc" = 0 ] && [ "$code" = 200 ] || no_go 'consulta latest oficial falhou'
+  jq -e --arg t "$release" --arg s "$sha" '.tag_name == $t and .target_commitish == $s and .draft == false and .prerelease == false' "$work/latest.json" >/dev/null ||
+    no_go 'latest oficial mudou ou resposta invalida'
+}
+check_latest_release
 run_native clone git clone --depth 1 --branch "$release" https://github.com/OARANHA/elus360.git "$work/install"
 cd "$work/install"
 [ "$(git rev-parse HEAD)" = "$sha" ] && [ "$(git remote get-url origin)" = https://github.com/OARANHA/elus360.git ] ||

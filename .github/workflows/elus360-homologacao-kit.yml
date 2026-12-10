@@ -19,6 +19,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Sintaxe e instalacao real em runner descartavel
+        env:
+          ELUS_KIT_READ_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
