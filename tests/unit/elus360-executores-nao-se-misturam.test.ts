@@ -16,7 +16,7 @@ describe("ELUS360 — contratos dos executores obrigatórios", () => {
     );
   });
 
-  it("ambos os workflows exigem o runner operacional e não pulam Vitest", () => {
+  it("ambos os workflows exigem o runner operacional e Vitest no escopo completo", () => {
     const oficial = readFileSync(".github/workflows/ci.yml", "utf8");
     const candidata = readFileSync(".github/workflows/elus360-v1102-candidate.yml", "utf8");
     expect(oficial).toMatch(/- name: ELUS operational tests \(node:test\)[\s\S]*?run: pnpm test:operational/);
@@ -28,9 +28,22 @@ describe("ELUS360 — contratos dos executores obrigatórios", () => {
     expect(candidata).toContain("parte: [1, 2, 3, 4, 5, 6, 7]");
     expect(candidata).toContain("pnpm test:unit --project produto --shard=${{ matrix.parte }}/6");
     expect(candidata).toContain("pnpm test:unit --project cercas");
-    // O check Full unit suite segue obrigatório e reprova shard skipped/cancelado.
-    expect(candidata).toContain("needs: [unit-shards]");
-    expect(candidata).toContain("if: ${{ always() }}");
-    expect(candidata).toContain('test "$SHARDS_RESULT" = success');
+    // O agregador exige o classificador e a matriz; só aceita skipped no PR
+    // documental comprovado. No escopo completo exige success de todos os shards.
+    const inicio = candidata.indexOf("\n  unit:\n");
+    const fim = candidata.indexOf("\n  governance:\n", inicio);
+    expect(inicio).toBeGreaterThanOrEqual(0);
+    expect(fim).toBeGreaterThan(inicio);
+    const unit = candidata.slice(inicio, fim);
+    expect(unit).toContain("needs: [elus-doc-scope, unit-shards]");
+    expect(unit).toContain("if: ${{ always() }}");
+    expect(unit).toContain("RESULT: ${{ needs.elus-doc-scope.result }}");
+    expect(unit).toContain("MODE: ${{ needs.elus-doc-scope.outputs.mode }}");
+    expect(unit).toContain('set -euo pipefail');
+    expect(unit).toContain('[ "$RESULT" = success ]');
+    expect(unit).toContain('if [ "$MODE:$EVENT" = docs:pull_request ]; then');
+    expect(unit).toContain('[ "$SHARDS_RESULT" = skipped ]');
+    expect(unit).toContain('[ "$MODE" = full ]');
+    expect(unit).toContain('[ "$SHARDS_RESULT" = success ]');
   });
 });
