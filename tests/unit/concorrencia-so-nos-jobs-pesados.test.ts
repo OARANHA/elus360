@@ -30,9 +30,10 @@ const PESADOS: Record<string, string[]> = {
   "publish-image.yml": ["build-and-push", "juntar-manifestos", "imagem-do-app-sobe", "imagens-de-fundo-sobem"],
 };
 const SEM_GRUPO: Record<string, string[]> = {
-  "ci.yml": ["verify", "invariants", "invariants-alcance"],
-  "e2e.yml": ["e2e", "e2e-alcance"],
-  "publish-image.yml": ["imagens-ok", "promover-stable", "a-tag-veio-da-main"],
+  "ci.yml": ["verify", "invariants", "invariants-alcance", "elus-doc-scope"],
+  "e2e.yml": ["e2e", "e2e-alcance", "elus-doc-scope"],
+  "publish-image.yml": ["imagens-ok", "promover-stable", "a-tag-veio-da-main", "elus-doc-scope"],
+  "perf.yml": ["elus-doc-scope"],
 };
 
 // Todos os jobs declarados de um workflow — o bloco `jobs:`, recortado pela

@@ -17,7 +17,14 @@ env:
   CI: "true"
 
 jobs:
+  elus-doc-scope:
+    uses: ./.github/workflows/elus360-ci-scope.yml
+    permissions:
+      contents: read
+
   sql-source-parity:
+    needs: [elus-doc-scope]
+    if: needs.elus-doc-scope.outputs.mode != 'docs'
     name: SQL source parity - official v1.102 + ELUS
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -55,6 +62,8 @@ jobs:
         run: test -z "$(git status --porcelain)"
 
   typecheck:
+    needs: [elus-doc-scope]
+    if: needs.elus-doc-scope.outputs.mode != 'docs'
     name: Global TypeScript - full tsconfig
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -81,6 +90,8 @@ jobs:
           pnpm exec tsc --noEmit -p tsconfig.typecheck.json --extendedDiagnostics
 
   lint:
+    needs: [elus-doc-scope]
+    if: needs.elus-doc-scope.outputs.mode != 'docs'
     name: ESLint and channels restrictions
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -98,6 +109,8 @@ jobs:
   # para "cercas". A suite monolitica atingiu 45 min no run 43913188778.
   # fail-fast false garante que todos os shards informem seu resultado.
   unit-shards:
+    needs: [elus-doc-scope]
+    if: needs.elus-doc-scope.outputs.mode != 'docs'
     name: Full unit suite - parte ${{ matrix.parte }}/7
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -123,7 +136,7 @@ jobs:
   # cancelada, skipped ou falha. Nao eleva o timeout monolitico nem omite testes.
   unit:
     name: Full unit suite
-    needs: [unit-shards]
+    needs: [elus-doc-scope, unit-shards]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -131,11 +144,23 @@ jobs:
       - name: Exigir sete partes aprovadas
         env:
           SHARDS_RESULT: ${{ needs.unit-shards.result }}
+          MODE: ${{ needs.elus-doc-scope.outputs.mode }}
+          RESULT: ${{ needs.elus-doc-scope.result }}
+          EVENT: ${{ github.event_name }}
         run: |
-          echo "unit-shards=$SHARDS_RESULT"
-          test "$SHARDS_RESULT" = success
+          set -euo pipefail
+          [ "$RESULT" = success ]
+          if [ "$MODE:$EVENT" = docs:pull_request ]; then
+            [ "$SHARDS_RESULT" = skipped ]
+            echo "Documentary-only PR: candidate suite not applicable" >> "$GITHUB_STEP_SUMMARY"
+          else
+            [ "$MODE" = full ]
+            [ "$SHARDS_RESULT" = success ]
+          fi
 
   governance:
+    needs: [elus-doc-scope]
+    if: needs.elus-doc-scope.outputs.mode != 'docs'
     name: ELUS governance and migration collision
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -161,6 +186,8 @@ jobs:
       - run: pnpm checar:colisao-de-migration
 
   build:
+    needs: [elus-doc-scope]
+    if: needs.elus-doc-scope.outputs.mode != 'docs'
     name: Production Next.js build
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -177,6 +204,8 @@ jobs:
         run: pnpm build
 
   shell:
+    needs: [elus-doc-scope]
+    if: needs.elus-doc-scope.outputs.mode != 'docs'
     name: Installation and update shell tests
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -190,6 +219,8 @@ jobs:
       - run: pnpm test:shell
 
   db-clean:
+    needs: [elus-doc-scope]
+    if: needs.elus-doc-scope.outputs.mode != 'docs'
     name: PostgreSQL disposable baseline, RLS and idempotency
     runs-on: ubuntu-24.04
     # Duas execucoes cortadas aos 35 min no run 48125415869, durante invariantes.
@@ -220,6 +251,8 @@ jobs:
         run: pnpm test:db
 
   db-update:
+    needs: [elus-doc-scope]
+    if: needs.elus-doc-scope.outputs.mode != 'docs'
     name: PostgreSQL disposable schema update with seeded data
     runs-on: ubuntu-24.04
     timeout-minutes: 35

@@ -159,7 +159,10 @@ it("verify executa sua asserção real: cancelado/skipped/failure não são prov
   const script = corpo.join("\n");
   expect(script).toContain("needs.verify-parte.result");
   for (const resultado of ["success", "failure", "skipped", "cancelled"]) {
-    const concreto = script.replace(/\$\{\{ needs\.verify-parte\.result \}\}/g, resultado);
+    const concreto = script.replace(/\$\{\{ needs\.verify-parte\.result \}\}/g, resultado)
+      .replaceAll("${{ needs.elus-doc-scope.result }}", "success")
+      .replaceAll("${{ needs.elus-doc-scope.outputs.mode }}", "full")
+      .replaceAll("${{ github.event_name }}", "pull_request");
     const filho = spawnSync("bash", ["-e", "-c", concreto], {
       encoding: "utf8",
       env: { PATH: process.env.PATH, NODE_ENV: "test" },

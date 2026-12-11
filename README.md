@@ -2,7 +2,7 @@
 
 🇧🇷 Português · [🇺🇸 English](README.en.md) · [🇪🇸 Español](README.es.md)
 
-<img src="public/brand/elus/logo-horizontal.png" alt="ELUS360 by Wandora" width="540">
+<img src="docs/brand/elus360-official.webp" alt="ELUS360 Official by Wandora" width="540">
 
 # ELUS360 — Plataforma de CRM, atendimento e inteligência artificial
 

@@ -74,6 +74,11 @@ env:
 # tests/unit/publicacao-cancela-so-o-que-se-supera.test.ts.
 
 jobs:
+  elus-doc-scope:
+    uses: ./.github/workflows/elus360-ci-scope.yml
+    permissions:
+      contents: read
+
   # Nenhuma tag publica sem estar CONTIDA na `main`.
   #
   # `on: push: tags: ["v*"]` reage a tag de QUALQUER ramo, e nenhuma das três
@@ -91,6 +96,7 @@ jobs:
   # (output `imagem`). Mora aqui, e não num job próprio, porque job novo disputa
   # vaga numa fila que já é o gargalo — e este job já roda em todo evento.
   a-tag-veio-da-main:
+    needs: [elus-doc-scope]
     runs-on: ubuntu-latest
     # Sem o bloco, o token herda o default do REPOSITÓRIO — configuração que vive
     # fora do repo. Mesma razão do `permissions: {}` de `imagens-ok`.
@@ -118,8 +124,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR: ${{ github.event.pull_request.number }}
+          ELUS_DOC_SCOPE: ${{ needs.elus-doc-scope.outputs.mode }}
         run: |
           set -uo pipefail
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && [ "$ELUS_DOC_SCOPE" = docs ]; then
+            echo "imagem=nao" >> "$GITHUB_OUTPUT"; echo "Documentary-only PR — not applicable"; exit 0
+          fi
           if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
             echo "imagem=sim" >> "$GITHUB_OUTPUT"; echo "evento ${GITHUB_EVENT_NAME}: constrói"; exit 0
           fi
