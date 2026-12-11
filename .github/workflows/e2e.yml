@@ -60,6 +60,11 @@ permissions:
 # no agregador — razão medida e a tabela por evento no cabeçalho do ci.yml.
 
 jobs:
+  elus-doc-scope:
+    uses: ./.github/workflows/elus360-ci-scope.yml
+    permissions:
+      contents: read
+
   # O PR ALCANÇA ALGO QUE O E2E MEDE? Responde em segundos, antes das partes.
   #
   # O e2e é o maior consumidor da fila: 56% dos minutos de runner medidos de 15 a
@@ -76,6 +81,7 @@ jobs:
   # Roda nas máquinas do GitHub sempre: é de segundos, e não pode depender do
   # executor próprio estar de pé para decidir nada.
   e2e-alcance:
+    needs: [elus-doc-scope]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -159,8 +165,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR: ${{ github.event.pull_request.number }}
+          ELUS_DOC_SCOPE: ${{ needs.elus-doc-scope.outputs.mode }}
         run: |
           set -uo pipefail
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && [ "$ELUS_DOC_SCOPE" = docs ]; then
+            echo "e2e=nao" >> "$GITHUB_OUTPUT"; echo "Documentary-only PR — not applicable"; exit 0
+          fi
           if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
             echo "e2e=sim" >> "$GITHUB_OUTPUT"; echo "evento ${GITHUB_EVENT_NAME}: roda"; exit 0
           fi
@@ -3019,8 +3029,15 @@ jobs:
 
       - name: Declarar o que este job ainda NÃO cobre
         if: always()
+        env:
+          ALCANCE_E2E: ${{ needs.e2e-alcance.outputs.e2e }}
+          EVENTO_E2E: ${{ github.event_name }}
         run: |
           set -euo pipefail
+          if [ "${EVENTO_E2E:-}" = pull_request ] && [ "${ALCANCE_E2E:-}" = nao ]; then
+            echo "E2E: não aplicável ao escopo do PR; nenhuma spec executada." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           # CONTA, não afirma. A versão anterior deste passo era prosa digitada à
           # mão e dizia "32 de 33" com 39 arquivos no disco — a única coisa que
           # existia para declarar a lacuna estava, ela mesma, desatualizada.

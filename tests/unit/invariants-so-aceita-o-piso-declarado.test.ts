@@ -9,7 +9,8 @@
  *
  * Como nos irmãos (imagens-ok, e2e), o script do agregador é EXECUTADO contra a
  * matriz inteira de desfechos, e o conjunto do que passa tem de ser exatamente o
- * declarado. `skipped` da matriz nunca passa: sem major nenhuma, nada foi medido.
+ * declarado no escopo completo. O escopo documental tem testes separados em
+ * tests/operational/elus360-ci-scope.test.mjs; nunca se apresenta pulo como medição.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -49,7 +50,7 @@ for EVENTO in pull_request push; do
 done
 true`;
   return execFileSync("bash", ["-c", programa], {
-    env: { ...process.env, SCRIPT_DO_JOB: SCRIPT },
+    env: { ...process.env, SCRIPT_DO_JOB: SCRIPT, ESCOPO: "full", ESCOPO_RESULT: "success" },
     encoding: "utf-8",
   })
     .split("\n")

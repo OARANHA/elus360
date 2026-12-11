@@ -91,6 +91,11 @@ permissions:
 # esta política não converte cancelamento em prova nem dispensa os cinco gates.
 
 jobs:
+  elus-doc-scope:
+    uses: ./.github/workflows/elus360-ci-scope.yml
+    permissions:
+      contents: read
+
   # A suíte de unit em OITO partes paralelas (duas até 22/09/2026, três até
   # 23/10/2026, seis até 16/11/2026, sete até 01/12/2026), mais duas partes sem
   # unit: a NONA com cercas e o kit bash menos o seu arquivo mais pesado, a
@@ -258,6 +263,8 @@ jobs:
   # 10. Não entra agora porque muda onde um vermelho de typecheck esconde o
   # lint e mistura duas causas numa só medição. Custo: um job a mais por rodada.
   verify-parte:
+    needs: [elus-doc-scope]
+    if: needs.elus-doc-scope.outputs.mode != 'docs'
     # Guarda de travamento. O DETECTOR de crescimento é o passo `Orçamento de
     # tempo` no fim de cada parte; a medição que justifica o número está em
     # `TETOS`, em tests/unit/preambulo-do-ci-nao-come-o-relogio.test.ts.
@@ -653,16 +660,24 @@ jobs:
   # concurrency, de propósito: ver o cabeçalho deste arquivo.
   verify:
     if: always()
-    needs: [verify-parte]
+    needs: [elus-doc-scope, verify-parte]
     runs-on: ubuntu-latest
     # Nenhuma permissão: este job só lê o resultado de `needs`.
     permissions: {}
     steps:
       - name: Falhar se qualquer parte não passou
         run: |
+          set -euo pipefail
+          [ "${{ needs.elus-doc-scope.result }}" = success ]
+          if [ "${{ github.event_name }}" = pull_request ] && [ "${{ needs.elus-doc-scope.outputs.mode }}" = docs ]; then
+            [ "${{ needs.verify-parte.result }}" = skipped ]
+            echo "Documentary-only PR: full unit suite not applicable" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          [ "${{ needs.elus-doc-scope.outputs.mode }}" = full ]
           echo "verify-parte: ${{ needs.verify-parte.result }}"
-          # `success` só com TODAS as partes verdes; `skipped` e `cancelled`
-          # reprovam — parte que não rodou não mediu nada.
+          # No escopo completo, `success` exige TODAS as partes verdes.
+          # Fora da exceção documental comprovada, skipped/cancelled reprovam.
           [ "${{ needs.verify-parte.result }}" = "success" ]
 
   # Gate de isolamento multi-tenant + invariantes de governança.
@@ -757,7 +772,8 @@ jobs:
     # tests/unit/preambulo-do-ci-nao-come-o-relogio.test.ts (TETOS).
     # ELUS360: runner publico isolado, nunca private VPS
     runs-on: ubuntu-24.04
-    needs: [invariants-alcance]
+    needs: [elus-doc-scope, invariants-alcance]
+    if: needs.elus-doc-scope.outputs.mode != 'docs'
     concurrency:
       group: ${{ github.workflow }}-invariants-majors-pg${{ matrix.pg }}-${{ github.event.pull_request.number || github.ref }}${{ github.event_name == 'pull_request' && github.run_attempt != '1' && format('-reentrada-{0}', github.event.pull_request.head.sha) || '' }}${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt != '1' && format('-reentrada-{0}', github.sha) || '' }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
@@ -842,7 +858,7 @@ jobs:
   # sempre um check que nenhum run produz, e NENHUM PR mergearia.
   invariants:
     if: always()
-    needs: [invariants-alcance, invariants-majors]
+    needs: [elus-doc-scope, invariants-alcance, invariants-majors]
     runs-on: ubuntu-latest
     # Nenhuma permissão: este job só lê o resultado de `needs`.
     permissions: {}
@@ -853,6 +869,8 @@ jobs:
           PORTAO: ${{ needs.invariants-alcance.result }}
           PISO: ${{ needs.invariants-alcance.outputs.piso }}
           MAJORS: ${{ needs.invariants-majors.result }}
+          ESCOPO: ${{ needs.elus-doc-scope.outputs.mode }}
+          ESCOPO_RESULT: ${{ needs.elus-doc-scope.result }}
         run: |
           set -euo pipefail
           echo "evento=${EVENTO} invariants-alcance=${PORTAO} piso=${PISO:-<vazio>}"
@@ -860,11 +878,18 @@ jobs:
           # A pergunta tem de ter sido RESPONDIDA: portão que falhou deixa a
           # matriz `skipped`, e isso não pode ler como aprovação.
           [ "$PORTAO" = "success" ]
+          [ "$ESCOPO_RESULT" = success ]
+          if [ "$EVENTO" = pull_request ] && [ "$ESCOPO" = docs ]; then
+            [ "$MAJORS" = skipped ]
+            echo "Documentary-only PR: database suite not applicable" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          [ "$ESCOPO" = full ]
           # Fora de pull_request o piso é OBRIGATÓRIO: a `main` mede as duas.
           if [ "$EVENTO" != "pull_request" ]; then
             [ "$PISO" = "sim" ]
           fi
-          # `success` é o único desfecho aceito: o agregado de uma matrix só é
+          # No escopo completo, `success` é o único desfecho aceito: a matrix só é
           # `success` com TODAS as pernas verdes, então uma major sozinha
           # reprovando derruba o check obrigatório. `skipped` também reprova, de
           # propósito — perna pulada não mediu nada.

@@ -64,6 +64,12 @@ const DIR = join(process.cwd(), ".github/workflows");
  * que desliga um job de entrega fica visível em code review.
  */
 const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string }> = {
+  "ci.yml::elus-doc-scope": { condicao: null, efeito: "Classificação documental obrigatória; falha não autoriza pular." },
+  "perf.yml::elus-doc-scope": { condicao: null, efeito: "Classificação documental obrigatória; falha não autoriza pular." },
+  "e2e.yml::elus-doc-scope": { condicao: null, efeito: "Classificação documental obrigatória; falha não autoriza pular." },
+  "publish-image.yml::elus-doc-scope": { condicao: null, efeito: "Classificação documental obrigatória; falha não autoriza pular." },
+  "elus360-v1102-candidate.yml::elus-doc-scope": { condicao: null, efeito: "Classificação documental obrigatória; falha não autoriza pular." },
+  "elus360-ci-scope.yml::classify": { condicao: null, efeito: "Classifica a árvore exata; incerteza exige suite completa." },
   // --- a cadeia que leva o conserto até a VPS ---------------------------------
   "release.yml::abrir-pr-de-release": {
     condicao: "github.repository == 'melgarafael/DeskcommCRM' && github.event_name == 'workflow_dispatch'",
@@ -155,7 +161,7 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
   // Mesmo mecanismo, mesmo desfecho: `skipped` conta como check satisfeito.
   // Desligar qualquer um destes faz o PR entrar sem ter sido testado.
   "ci.yml::verify-parte": {
-    condicao: null,
+    condicao: "needs.elus-doc-scope.outputs.mode != 'docs'",
     efeito: "São as partes da suíte (typecheck + lint + test:unit); sem elas o `verify` não tem o que ler.",
   },
   // A suíte foi dividida em partes (tempo medido, ver ci.yml); o nome que a
@@ -187,7 +193,7 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
   // `cancelled` em vez de medir as duas — cobertura declarada que o CI cancela é
   // o modo de falha que a #454 fecha.
   "ci.yml::invariants-majors": {
-    condicao: null,
+    condicao: "needs.elus-doc-scope.outputs.mode != 'docs'",
     efeito:
       "São as duas majors que este repo diz suportar: pg15 é o PISO real do `baseline.sql` " +
       "(`security_invoker` em view) e onde quem digita `pnpm test:db` na própria máquina cai por " +
@@ -242,7 +248,7 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
       "ler o resultado das partes e reprovar `skipped`.",
   },
   "perf.yml::build-and-size": {
-    condicao: null,
+    condicao: "always()",
     efeito: "Este é o check obrigatório `build-and-size` (`pnpm build` em Node 22).",
   },
   "mysql-integracao.yml::integracao-mysql": {
@@ -366,14 +372,14 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
       "um skipped não comprova diagnóstico, composição nem homologação. " +
       "Não altera main, publica imagens ou executa DDL.",
   },
-  "elus360-v1102-candidate.yml::sql-source-parity": { condicao: null, efeito: "Paridade SQL da candidata." },
-  "elus360-v1102-candidate.yml::typecheck": { condicao: null, efeito: "TypeScript global da candidata." },
-  "elus360-v1102-candidate.yml::lint": { condicao: null, efeito: "Lint da candidata." },
+  "elus360-v1102-candidate.yml::sql-source-parity": { condicao: "needs.elus-doc-scope.outputs.mode != 'docs'", efeito: "Paridade SQL da candidata." },
+  "elus360-v1102-candidate.yml::typecheck": { condicao: "needs.elus-doc-scope.outputs.mode != 'docs'", efeito: "TypeScript global da candidata." },
+  "elus360-v1102-candidate.yml::lint": { condicao: "needs.elus-doc-scope.outputs.mode != 'docs'", efeito: "Lint da candidata." },
   // A candidata executa seis shards de produto e todas as cercas no sétimo.
   // O agregador só é confiável porque roda MESMO se um shard falha ou é pulado:
   // a sua condição precisa ser exatamente a expressão abaixo (não um prefixo).
   "elus360-v1102-candidate.yml::unit-shards": {
-    condicao: null,
+    condicao: "needs.elus-doc-scope.outputs.mode != 'docs'",
     efeito:
       "A matriz executa toda a suite: 6 shards do produto e o projeto cercas. " +
       "Se o job sumir ou for desabilitado, o agregado perde a evidencia.",
@@ -386,11 +392,11 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
       "always() e obrigatorio para avaliar falhas anteriores; uma condicao " +
       "extra pode tornar a verificacao skipped e falsamente verde.",
   },
-  "elus360-v1102-candidate.yml::governance": { condicao: null, efeito: "Governança e migrations." },
-  "elus360-v1102-candidate.yml::build": { condicao: null, efeito: "Build Next.js." },
-  "elus360-v1102-candidate.yml::shell": { condicao: null, efeito: "Instalação e shell." },
-  "elus360-v1102-candidate.yml::db-clean": { condicao: null, efeito: "Baseline e RLS descartáveis." },
-  "elus360-v1102-candidate.yml::db-update": { condicao: null, efeito: "Upgrade Postgres com dados descartáveis." },
+  "elus360-v1102-candidate.yml::governance": { condicao: "needs.elus-doc-scope.outputs.mode != 'docs'", efeito: "Governança e migrations." },
+  "elus360-v1102-candidate.yml::build": { condicao: "needs.elus-doc-scope.outputs.mode != 'docs'", efeito: "Build Next.js." },
+  "elus360-v1102-candidate.yml::shell": { condicao: "needs.elus-doc-scope.outputs.mode != 'docs'", efeito: "Instalação e shell." },
+  "elus360-v1102-candidate.yml::db-clean": { condicao: "needs.elus-doc-scope.outputs.mode != 'docs'", efeito: "Baseline e RLS descartáveis." },
+  "elus360-v1102-candidate.yml::db-update": { condicao: "needs.elus-doc-scope.outputs.mode != 'docs'", efeito: "Upgrade Postgres com dados descartáveis." },
   "importar-deskcomm-v194.yml::historico": { condicao: null, efeito: "Verificação histórica de importação." },
   // --- e o que legitimamente tem interruptor -----------------------------------
   "acolhida.yml::acolher": {
