@@ -2624,7 +2624,7 @@ WACALLS_API_TOKEN=fixo-wacalls-token'
     : > "${VPS_LOG}.stdin"
     (cd "$VPS_PROJ" && env PATH="$VPS_RAIZ/bin:$PATH" DOCKER_LOG="$VPS_LOG" \
       CRONTAB_SANDBOX="$CRONTAB_SANDBOX" SUPABASE_ACCESS_TOKEN= \
-      DESKCOMM_RELEASES_LATEST_URL=https://api.github.com/repos/exemplo/releases/latest \
+      DESKCOMM_RELEASES_LATEST_URL= \
       bash "$VPS_RAIZ/install.sh" --yes </dev/null 2>&1 || true) | sed -E 's/\x1b\[[0-9;]*m//g'
   }
 

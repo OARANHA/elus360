@@ -333,7 +333,7 @@ describe.skipIf(!temAwk)("recriar o que falta: o comando INTEIRO, nunca o nome",
     }
 
     /** O script sem o pin — a forma SABOTADA, para medir o ambiente. */
-    const semPin = (s: string) => s.replace(/\bLC_ALL=\S+ /g, "").replace(/\bLC_COLLATE=\S+ /g, "");
+
 
     /**
      * Se o `comm` reclamou — em QUALQUER idioma, sem citar a mensagem.
@@ -472,8 +472,8 @@ describe.skipIf(!temAwk)("recriar o que falta: o comando INTEIRO, nunca o nome",
         return undefined;
       }
       for (const loc of disponiveis) {
-        // Sonda: a mesma comparação SEM o pin, com o locale candidato.
-        const r = comparar(SONDA.esperadas, SONDA.existentes, "sort -u", semPin(linhaDeComparacao()), loc);
+        // Sonda: sort sem pin e comm em C, com o locale candidato.
+        const r = comparar(SONDA.esperadas, SONDA.existentes, "sort -u", linhaDeComparacao(), loc);
         // ⚠️ O aviso do `comm` NÃO é reprodução do defeito. Medido em 2026-11-30
         // neste host (uutils coreutils): os três locales avisam "arquivo não
         // está em ordem" com as regras reais e devolvem `faltando` VAZIO.
@@ -552,8 +552,10 @@ describe.skipIf(!temAwk)("recriar o que falta: o comando INTEIRO, nunca o nome",
       }
     });
 
-    it("⛔ SABOTAGEM: sem o pin, as MESMAS listas acusam regra que existe", () => {
-      // A metade que importa: prova que o caso acima sabe ficar vermelho.
+    it("⛔ SABOTAGEM: sem o pin do sort, as MESMAS listas acusam regra que existe", () => {
+      // A metade que importa: remove o pin do sort, mantendo o comm em C.
+      // Reproduz colações divergentes inclusive com GNU sort e GNU comm,
+      // que concordam entre si quando ambos herdam o mesmo locale.
       //
       // ⚠️ Sem locale hostil, este ambiente NÃO exercita o defeito — e o verde
       // do caso anterior não é prova de nada nele. Por isso a guarda é falha, e
@@ -562,7 +564,7 @@ describe.skipIf(!temAwk)("recriar o que falta: o comando INTEIRO, nunca o nome",
       expect(hostil, "nenhum locale deste host embaralhou a sonda sintética").toBeDefined();
       if (!hostil) return; // o expect acima já derrubou o caso; aqui é só o tipo
 
-      const r = comparar(SONDA.esperadas, SONDA.existentes, "sort -u", semPin(linhaDeComparacao()), hostil);
+      const r = comparar(SONDA.esperadas, SONDA.existentes, "sort -u", linhaDeComparacao(), hostil);
       // O `comm` reclamou — em português aqui (uutils), em inglês no GNU.
       // Citar a frase de um dos dois amarraria o caso ao ambiente de quem roda.
       expect(reclamou(r.stderr)).toBe(true);

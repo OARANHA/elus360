@@ -62,7 +62,8 @@ describe("test:shell", () => {
     );
     const release = local || "v1.91.0";
     for (const tag of [release, "v1.63.0"]) {
-      expect(output).toContain(`${remote} +refs/tags/${tag}:refs/tags/${tag}`);
+      const tagRemote = tag === "v1.63.0" ? "https://github.com/melgarafael/DeskcommCRM.git" : remote;
+      expect(output).toContain(`${tagRemote} +refs/tags/${tag}:refs/tags/${tag}`);
     }
     expect(output).toContain(`CONFERENCIA_KIT_RELEASE=${release}\n`);
   });
