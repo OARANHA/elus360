@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "release": "v1.137.2",
-  "description": "Contrato mínimo de compatibilidade operacional pós-migrations da v1.137.2 do fork ELUS360. Preserva os requisitos da v1.108.4 e inclui dependências comprovadas de entrada por canal, roteamento e batimento de automações (migrations 9430, 9459, 9513, 9629, 9641 e 9646). Não substitui reconciliação integral do baseline, backup restaurável nem aceite funcional.",
+  "release": "v1.152.0",
+  "description": "Contrato mínimo de compatibilidade operacional pós-migrations da v1.152.0 do fork ELUS360. Preserva integralmente os requisitos da v1.137.2 e inclui colunas e tabelas obrigatórias adicionadas pelo baseline até a migration 9731 (incluindo canais, entrada de mensagens, Meta, agenda e propostas). Exclui tabelas provisionadas apenas sob demanda por módulos opcionais. Não substitui reconciliação integral do baseline, backup restaurável nem aceite funcional.",
   "tables": {
     "contacts": [
       "id",
@@ -16,7 +16,8 @@
       "city",
       "state",
       "phone_type",
-      "phone_whatsapp"
+      "phone_whatsapp",
+      "avatar_source"
     ],
     "conversations": [
       "id",
@@ -63,7 +64,8 @@
     "calendar_event_types": [
       "id",
       "organization_id",
-      "reminder_meta_template_id"
+      "reminder_meta_template_id",
+      "teto_de_vagas_por_dia"
     ],
     "contact_phones": [
       "id",
@@ -90,7 +92,9 @@
       "organization_id",
       "entry_pipeline_id",
       "entry_stage_id",
-      "conversa_nova_cria_negocio"
+      "conversa_nova_cria_negocio",
+      "label_color",
+      "health_probe_at"
     ],
     "channel_routing_policies": [
       "id",
@@ -112,6 +116,65 @@
       "organization_id",
       "rule_id",
       "last_seen_at"
+    ],
+    "channel_knobs": [
+      "horario_por_dia",
+      "conversas_novas_por_hora",
+      "conversas_novas_por_dia"
+    ],
+    "agent_inbox_items": [
+      "negocios"
+    ],
+    "meta_ads_click_refs": [
+      "client_ip_address",
+      "client_user_agent"
+    ],
+    "mensagens_agendadas": [
+      "media_storage_path",
+      "media_filename",
+      "media_mime",
+      "media_size_bytes"
+    ],
+    "meta_ads_conversion_rules": [
+      "meta_event_da_pagina"
+    ],
+    "channel_session_health": [
+      "episode_started_at",
+      "episode_drops",
+      "episode_origin"
+    ],
+    "messages": [
+      "abre_conversa"
+    ],
+    "calendar_service_professionals": [
+      "position"
+    ],
+    "proposal_templates": [
+      "mostrar_itens",
+      "mostrar_condicoes"
+    ],
+    "channel_comments": [
+      "id",
+      "organization_id",
+      "channel_session_id",
+      "provider",
+      "platform",
+      "external_id",
+      "post_id",
+      "post_url",
+      "author_id",
+      "author_username",
+      "author_name",
+      "text",
+      "contact_id",
+      "comment_created_at",
+      "created_at"
+    ],
+    "efeitos_da_entrada": [
+      "message_id",
+      "organization_id",
+      "iniciado_em",
+      "concluido_em"
     ]
   }
 }

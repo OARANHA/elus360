@@ -26,7 +26,7 @@ class FakeResponse:
 class GateTests(unittest.TestCase):
     def test_current_contract_exact_release(self):
         config = json.loads((ROOT / "deploy" / "elus360-schema-contract.json").read_text())
-        tables = gate.validate_contract(config, "v1.137.2")
+        tables = gate.validate_contract(config, "v1.152.0")
         self.assertIn("importacoes_de_historico", tables)
         self.assertIn("runtime_confirmation", tables["system_version"])
         with self.assertRaises(ValueError):
@@ -41,7 +41,7 @@ class GateTests(unittest.TestCase):
             gate.validate_contract(config, "v1.108.3")
 
     def test_offline_publication_gate_never_contacts_database(self):
-        for tag, expected in [("v1.137.2", 0), ("v1.137.1", 3), ("v1.108.4", 3)]:
+        for tag, expected in [("v1.152.0", 0), ("v1.137.2", 3), ("v1.137.1", 3), ("v1.108.4", 3)]:
             with self.subTest(tag=tag), patch.object(gate, "check_schema") as check:
                 with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
                     rc = gate.main(["--release", tag, "--contract-only"])
@@ -56,7 +56,7 @@ class GateTests(unittest.TestCase):
 
     def test_release_requires_new_routing_and_automation_dependencies(self):
         config = json.loads((ROOT / "deploy/elus360-schema-contract.json").read_text())
-        tables = gate.validate_contract(config, "v1.137.2")
+        tables = gate.validate_contract(config, "v1.152.0")
         self.assertTrue({"entry_pipeline_id", "entry_stage_id", "conversa_nova_cria_negocio"} <= set(tables["channel_sessions"]))
         self.assertIn("sector_id", tables["channel_routing_policies"])
         self.assertTrue({"capacity_unlimited", "online_any_time"} <= set(tables["attendant_availability"]))
@@ -64,8 +64,8 @@ class GateTests(unittest.TestCase):
 
     def test_release_requires_phone_and_sector_runtime_dependencies(self):
         contract = json.loads((ROOT / "deploy" / "elus360-schema-contract.json").read_text())
-        tables = gate.validate_contract(contract, "v1.137.2")
-        self.assertEqual(len(tables), 15)
+        tables = gate.validate_contract(contract, "v1.152.0")
+        self.assertEqual(len(tables), 26)
         self.assertTrue({"phone_type", "phone_whatsapp"} <= set(tables["contacts"]))
         self.assertIn("sector_id", tables["conversations"])
         self.assertTrue({"id", "organization_id", "contact_id", "phone_number",
@@ -75,9 +75,48 @@ class GateTests(unittest.TestCase):
         self.assertTrue({"organization_id", "user_id", "sector_id"}
                         <= set(tables["attendant_sector_members"]))
 
+    def test_v1152_requires_new_unconditional_runtime_schema(self):
+        contract = json.loads((ROOT / "deploy" / "elus360-schema-contract.json").read_text())
+        tables = gate.validate_contract(contract, "v1.152.0")
+        required = {
+            "contacts": ["avatar_source"],
+            "channel_sessions": ["label_color","health_probe_at"],
+            "calendar_event_types": ["teto_de_vagas_por_dia"],
+            "channel_knobs": ["horario_por_dia","conversas_novas_por_hora","conversas_novas_por_dia"],
+            "agent_inbox_items": ["negocios"],
+            "meta_ads_click_refs": ["client_ip_address","client_user_agent"],
+            "mensagens_agendadas": ["media_storage_path","media_filename","media_mime","media_size_bytes"],
+            "meta_ads_conversion_rules": ["meta_event_da_pagina"],
+            "channel_session_health": ["episode_started_at","episode_drops","episode_origin"],
+            "messages": ["abre_conversa"],
+            "calendar_service_professionals": ["position"],
+            "proposal_templates": ["mostrar_itens","mostrar_condicoes"],
+            "channel_comments": ["id","organization_id","channel_session_id","provider","platform","external_id","post_id","post_url","author_id","author_username","author_name","text","contact_id","comment_created_at","created_at"],
+            "efeitos_da_entrada": ["message_id","organization_id","iniciado_em","concluido_em"],
+        }
+        for table, columns in required.items():
+            with self.subTest(table=table):
+                self.assertTrue(set(columns) <= set(tables[table]))
+        # Tables created only by optional module provisioning cannot block all deployments.
+        for table in ("hotelaria_propriedades", "hotelaria_reservas",
+                      "hotelaria_recebimentos", "canvas_ai_histories",
+                      "feegow_conexoes", "feegow_recibos", "feegow_cadastros"):
+            self.assertNotIn(table, tables)
+        # A REST schema missing one new required column must fail closed.
+        def opener(req, timeout):
+            parsed = urlsplit(req.full_url)
+            if parsed.path == "/rest/v1/channel_sessions":
+                self.assertIn("health_probe_at", parse_qs(parsed.query)["select"][0].split(","))
+                raise HTTPError(req.full_url, 400, "column absent", {}, None)
+            return FakeResponse()
+        self.assertEqual(
+            gate.check_schema("https://abcdefghijklmnopqrst.supabase.co", "fake", tables, opener),
+            ["channel_sessions: HTTP 400"],
+        )
+
     def test_absent_phone_and_sector_tables_fail_closed_without_rows(self):
         contract = json.loads((ROOT / "deploy" / "elus360-schema-contract.json").read_text())
-        tables = gate.validate_contract(contract, "v1.137.2")
+        tables = gate.validate_contract(contract, "v1.152.0")
         selected = []
         def opener(req, timeout):
             parsed = urlsplit(req.full_url)
