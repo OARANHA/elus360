@@ -1,0 +1,218 @@
+{
+  "schema_version": 1,
+  "base_head": "071d2cd0c1253716ee26cd6f8a9676ec8c719780",
+  "target_sha": "c52b822abfe2a51df3753028bda414d99a62b44d",
+  "merge_base": "09c81836aa343507c7018544730660bd82515a6e",
+  "resolutions": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "stages": [
+        "07860c1ace6e984719e46c67f6fb7c38bf3406be",
+        "09cbec3be98d8f0531432f7d8f96229ff2b30f05",
+        "532bd3f5315f61749cb19723b2dad6255a934b9c"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Preserva runner público e diagnósticos TypeScript upstream.",
+      "result_blob": "258505d7d97e270d94beae7266b860660e5a4502"
+    },
+    {
+      "path": "curso/montar.ts",
+      "stages": [
+        "e4e8a22c463527e7520198f717d5855bb749aeb0",
+        "b64818abb2484e1e94d0dfb5cd95a4b9aa9c72d7",
+        "63415549ba81df3898d4ea4d2ed9ad973006994f"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Adota montagem white-label oficial com marca ELUS360 padrão.",
+      "result_blob": "80322d97f2905c8f32045442b8365d0d10f60268"
+    },
+    {
+      "path": "hostgator-setup-kit/_common.sh",
+      "stages": [
+        "e7642b7c41cda2b2005cd3150c28f36b5559d4a2",
+        "c86f02e4fef39f168a462eb287045894dc5683b4",
+        "959b8a8a7b4f96c0bf413d6652c872f3cf423532"
+      ],
+      "modes": [
+        "100755",
+        "100644",
+        "100755"
+      ],
+      "strategy": "materialized",
+      "reason": "Integra WAHA, diagnóstico buildx e no-build, preservando namespace e proveniência ELUS.",
+      "result_blob": "82fe8654bdcccbc2f82e49599f20f4091e9a708a"
+    },
+    {
+      "path": "hostgator-setup-kit/update.sh",
+      "stages": [
+        "0dbfabbe9a6bb69dd95fa263bbb48c3fedb10135",
+        "0f6eed7a9ee0861ca090a37a213129085e8354d9",
+        "1da68f1bd4d6fc824c943501aed9ac85793e00a3"
+      ],
+      "modes": [
+        "100755",
+        "100755",
+        "100755"
+      ],
+      "strategy": "materialized",
+      "reason": "Preserva preflight OCI em ambas arquiteturas, sem build local no entrypoint; mantém motivo upstream.",
+      "result_blob": "e439397f470dd9fec5d0565575c086386a1f7aaf"
+    },
+    {
+      "path": "lib/i18n/dicionario.ts",
+      "stages": [
+        "e3dd61649f715c243ff6a0d496c698928632f440",
+        "0c415a9019f0981c022e2832922e6488ff6c31ca",
+        "68445695b872c174ff5ca81e8a17a07b1cf02b73"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Combina novas traduções upstream e bloco ELUS.",
+      "result_blob": "137417e86a08d5e32eac51576cc3b2a08c09e69e"
+    },
+    {
+      "path": "scripts/test-update-pull-policy.sh",
+      "stages": [
+        "04b037dbeeca24d603311507e3154f445a84c224",
+        "c3520dc9a40c4aa9777d8f58c282e4236d010339",
+        "c34141fa3859c2b23f67c0b0376a26e689520184"
+      ],
+      "modes": [
+        "100755",
+        "100755",
+        "100755"
+      ],
+      "strategy": "materialized",
+      "reason": "Preserva fixture Git isolada e integra mudança de WAHA da versão alvo.",
+      "result_blob": "71e2299de1464cc9f8cedbfd0c68d765ca10e500"
+    },
+    {
+      "path": "supabase/baseline.sql",
+      "stages": [
+        "99f3120dd9884f5975fef57b79b31f805647df97",
+        "f5812930208b8d3574a3a11d6fef5a0048398eb8",
+        "dd5c325815afbef8a5c593414197a7099bbb1860"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "baseline_forward",
+      "reason": "Recompõe baseline oficial com as quatro migrations ELUS imutáveis e varredura ACL final.",
+      "result_blob": "e403eda7cc7f93c880faf096b5f13d120f3068eb",
+      "migrations": [
+        [
+          "supabase/migrations/20261028235959_9900_elus_ai_autonomy_guarded.sql",
+          "b4fd132fdd482c017a823f2baf013b20b2850c2d"
+        ],
+        [
+          "supabase/migrations/20261106140000_9901_elus_ai_agent_create_fields.sql",
+          "b91a939129f637db5f8bbc74019ac9694d335a93"
+        ],
+        [
+          "supabase/migrations/20261106160000_9902_elus_molde_chutes_pt409.sql",
+          "f718675d50b4ae1dc81373b15139acda4767ec13"
+        ],
+        [
+          "supabase/migrations/20261106170000_9903_elus_agent_version_columns.sql",
+          "7d6af15a5306912fe3b1fe595ff277a56a7afbb6"
+        ]
+      ]
+    },
+    {
+      "path": "tests/invariants/lgpd-alcanca-fichas-fundidas.test.ts",
+      "stages": [
+        "3de97074ecf3bd084441a5d1a0885e71fb0c7104",
+        "a105361757dcaeebb94733bfcd81f10829df74ac",
+        "87287620d2e622c6c9bfd2abbd7764b10ab25429"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Adota correção upstream de delimitador SQL.",
+      "result_blob": "87287620d2e622c6c9bfd2abbd7764b10ab25429"
+    },
+    {
+      "path": "tests/shell/atualizacao-plataforma-preflight.test.sh",
+      "stages": [
+        "2c376b186430f50da59f83a23e8b2bbb96d32ed2",
+        "a38c600acbb1f79f45fce7a2f2f954fb3e855b71",
+        "9507bce4e2deeadd50e7fcca1ac4c9ec9be691a7"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Preserva contrato OCI ELUS e cobre pin WAHA e diagnóstico buildx.",
+      "result_blob": "294024b4b47337503473048a21b628e0b8d7aa34"
+    },
+    {
+      "path": "tests/shell/atualizacao-preflight-e-rollback.test.sh",
+      "stages": [
+        "a454380e4874253d1a6cbdf5a98c13ab4128b44a",
+        "50624b5577b9c364cdb7cc86e69f20da879e525e",
+        "34185c7787347ba3effab5a57d7208e942dd02fe"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Preserva atualização sem build e provas de rollback; integra política WAHA upstream.",
+      "result_blob": "0f719d39a5e7f7c818d36dcbcdf5c503245f3e7f"
+    },
+    {
+      "path": "tests/shell/guarda-arm-nao-mata-a-recuperacao.test.sh",
+      "stages": [
+        "0d7ff4301c8e671c568ebda55004680d5d4cf0fd",
+        "0b1b590e532d4dc11f7c6297d253129c2db10f93",
+        "ab55fdf71280b6387f678a72ebbeafb1ce3d6d95"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Preserva contrato ELUS de quatro imagens nativas e recusa de arquitetura não suportada.",
+      "result_blob": "0b1b590e532d4dc11f7c6297d253129c2db10f93"
+    },
+    {
+      "path": "tests/shell/update-guard.test.sh",
+      "stages": [
+        "f87756c7e88e4554082362146974e66ad0bf08f8",
+        "9f16261a337122d4637fdb05ef3921cfe7cbf960",
+        "b199adf07ac10848644a8d3144640877b5d67e97"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Preserva dublês de OCI e contrato ELUS de atualização; mantém novas verificações não conflitantes.",
+      "result_blob": "238cb0c2c868cbce01f274b0910a8971caffb884"
+    }
+  ]
+}

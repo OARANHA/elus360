@@ -45,12 +45,23 @@ jobs:
           if target.is_file():
               # A etapa anterior já comprovou tag oficial, ancestralidade, paridade SQL e migrations.
               config = json.loads(target.read_text())
-              report = json.loads(Path("config/elus360-g02-resolutions.json").read_text())
+              report = json.loads(Path(config.get("resolution_manifest", "config/elus360-g02-resolutions.json")).read_text())
               assert report["target_sha"] == config["expected_sha"]
               assert report["base_head"] == config["base_head"]
               assert report["merge_base"] == config["expected_merge_base"]
               paths = [entry["path"] for entry in report["resolutions"]]
-              assert len(paths) == 30 and len(set(paths)) == len(paths)
+              assert len(set(paths)) == len(paths)
+              if config.get("resolution_manifest"):
+                  import subprocess
+                  assert paths
+                  for entry in report["resolutions"]:
+                      refs = [config["expected_merge_base"], config["base_head"], config["expected_sha"]]
+                      def blob(ref):
+                          return subprocess.check_output(["git", "rev-parse", ref + ":" + entry["path"]], text=True).strip()
+                      assert [blob(ref) for ref in refs] == entry["stages"]
+                      assert blob("HEAD") == entry["result_blob"]
+              else:
+                  assert len(paths) == 30
               print("materialized_resolution_manifest source_sha=" + report["target_sha"])
           else:
               report = json.loads(Path("docs/elus360/upgrade-v1102-candidate.json").read_text())

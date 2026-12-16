@@ -19,6 +19,7 @@ manifesto_tem_plataforma() {
   printf 'OCI %s %s\n' "$1" "$2" >> "$TMP/probes"
   [ "$TEST_BAD_IMAGE" != "$1" ]
 }
+motivo_sem_buildx() { return 0; }
 TEST_OFFLINE=0 TEST_MISSING=__none__ TEST_BAD_IMAGE=__none__
 ok() { local name="$1"; shift; "$@" > "$TMP/out" 2>&1 || { echo "✗ $name: $(cat "$TMP/out")"; exit 1; }; echo "✓ $name"; }
 reject() { local name="$1"; shift; if "$@" > "$TMP/out" 2>&1; then echo "✗ $name foi aceito"; exit 1; fi; echo "✓ $name"; }
@@ -29,19 +30,27 @@ for img in elus360 elus360-worker elus360-scheduler elus360-voice-agent; do
   grep -Fq "REGISTRY $img 1.102.0" "$TMP/probes" || { echo "✗ GHCR não sondou $img"; exit 1; }
   grep -Fq "OCI $IMG_NS/$img:1.102.0 linux/amd64" "$TMP/probes" || { echo "✗ OCI não sondou $img"; exit 1; }
 done
-grep -Fq "OCI devlikeapro/waha:latest-2026.10.1 linux/amd64" "$TMP/probes" || { echo '✗ WAHA atual não sondada'; exit 1; }
+grep -Fq "OCI devlikeapro/waha:latest-2026.11.1 linux/amd64" "$TMP/probes" || { echo '✗ WAHA atual não sondada'; exit 1; }
 
 : > "$TMP/probes"
 ok 'ARM64 com quatro imagens e WAHA compatíveis' preflight_plataforma_atualizacao v1.102.0 linux/arm64
 grep -Fq "OCI $IMG_NS/elus360:1.102.0 linux/arm64" "$TMP/probes" || { echo '✗ OCI ARM64 não sondado'; exit 1; }
-grep -Fq 'OCI devlikeapro/waha:noweb-arm-2026.10.1 linux/arm64' "$TMP/probes"
+grep -Fq 'OCI devlikeapro/waha:noweb-arm-2026.11.1 linux/arm64' "$TMP/probes"
 test "$WAHA_IMAGE" = devlikeapro/waha:latest-2026.7.2
 WAHA_IMAGE=devlikeapro/waha:noweb-arm-2026.7.2
 : > "$TMP/probes"
 ok 'pin ARM64 antigo do kit migra só na sonda ARM64' preflight_plataforma_atualizacao v1.102.0 linux/arm64
-grep -Fq 'OCI devlikeapro/waha:noweb-arm-2026.10.1 linux/arm64' "$TMP/probes"
+grep -Fq 'OCI devlikeapro/waha:noweb-arm-2026.11.1 linux/arm64' "$TMP/probes"
 ! grep -Fq '2026.7.2' "$TMP/probes" || { echo '✗ a sonda ARM64 mediu o pin antigo'; exit 1; }
 test "$WAHA_IMAGE" = devlikeapro/waha:noweb-arm-2026.7.2
+for arq in amd64 arm64; do
+  case "$arq" in amd64) pin=latest ;; arm64) pin=noweb-arm ;; esac
+  WAHA_IMAGE="devlikeapro/waha:$pin-2026.10.1"
+  : > "$TMP/probes"
+  ok "pin 2026.10.1 migra para $arq" preflight_plataforma_atualizacao v1.102.0 "linux/$arq"
+  grep -Fq "OCI devlikeapro/waha:$pin-2026.11.1 linux/$arq" "$TMP/probes"
+  test "$WAHA_IMAGE" = "devlikeapro/waha:$pin-2026.10.1"
+done
 : > "$TMP/probes"
 reject 'riscv64 é recusada' preflight_plataforma_atualizacao v1.102.0 linux/riscv64
 test ! -s "$TMP/probes" || { echo '✗ registro consultado antes de negar riscv64'; exit 1; }
@@ -69,14 +78,14 @@ reject 'tag malformada não é versão oficial' preflight_plataforma_atualizacao
 # pelo próprio kit. Escolha Plus/customizada do operador permanece intacta.
 printf 'WAHA_IMAGE=devlikeapro/waha:latest-2026.7.2\n' > "$TMP/env-waha"
 gravar_imagens "$TMP/env-waha" 1.102.0 >/dev/null 2>&1
-grep -qx 'WAHA_IMAGE=devlikeapro/waha:latest-2026.10.1' "$TMP/env-waha" || { echo '✗ pin antigo não migrou no .env'; exit 1; }
+grep -qx 'WAHA_IMAGE=devlikeapro/waha:latest-2026.11.1' "$TMP/env-waha" || { echo '✗ pin antigo não migrou no .env'; exit 1; }
 printf 'WAHA_IMAGE=registry.exemplo/waha-plus:custom\n' > "$TMP/env-waha-custom"
 gravar_imagens "$TMP/env-waha-custom" 1.102.0 >/dev/null 2>&1
 grep -qx 'WAHA_IMAGE=registry.exemplo/waha-plus:custom' "$TMP/env-waha-custom" || { echo '✗ WAHA customizada foi trocada'; exit 1; }
 echo '✓ gravar_imagens migra só o pin antigo do kit e preserva WAHA customizada'
 printf '\n' > "$TMP/env-waha-ausente"
 WAHA_IMAGE=devlikeapro/waha:latest-2026.7.2 gravar_imagens "$TMP/env-waha-ausente" 1.102.0 >/dev/null 2>&1
-grep -qx 'WAHA_IMAGE=devlikeapro/waha:latest-2026.10.1' "$TMP/env-waha-ausente" || { echo '✗ pin antigo exportado sem linha no .env não migrou'; exit 1; }
+grep -qx 'WAHA_IMAGE=devlikeapro/waha:latest-2026.11.1' "$TMP/env-waha-ausente" || { echo '✗ pin antigo exportado sem linha no .env não migrou'; exit 1; }
 echo '✓ pin antigo exportado pelo updater antigo migra mesmo sem linha no .env'
 
 # Confere a sequência no updater real, não só funções isoladas.
@@ -87,7 +96,7 @@ release="$(linha 'elus360_release_publicada_no_main "$TARGET_TAG"')"
 dono="$(linha 'recusar_projeto_de_outra_arvore || refuse')"
 fetch="$(linha 'git fetch --tags --quiet origin')"
 manifestos="$(linha 'ELUS_VEREDITO_IMAGENS=')"
-preflight="$(linha 'if ! preflight_plataforma_atualizacao "$TARGET_TAG"')"
+preflight="$(linha 'elif ! MOTIVO_PLATAFORMA="$(preflight_plataforma_atualizacao "$TARGET_TAG"')"
 # O backup usa BACKUP_ESPERA_LOCK=300 antes de bash; conferir a chamada
 # efetiva sem atrelar a guarda ao prefixo opcional de ambiente.
 backup="$(linha 'bash "$KIT_DIR/backup.sh"; then')"
@@ -185,3 +194,15 @@ echo '✓ bootstrap ARM64 indica kit exato; falha fechado sem proveniência/OCI,
 dup="$(cat "$ROOT"/hostgator-setup-kit/{_i18n,_manifestos,_common,_supabase-images,manutencao}.sh | grep -oE '^[A-Za-z_][A-Za-z0-9_]*\(\)' | sort | uniq -d)"
 test -z "$dup" || { echo "✗ função duplicada no kit: $dup"; exit 1; }
 echo '✓ sem helpers com nomes duplicados'
+
+# Diagnóstico upstream #5821: ausência do plugin é distinta de falha de registro.
+(
+  source "$ROOT/hostgator-setup-kit/_common.sh"
+  docker() { return 1; }
+  com_prazo() { shift; "$@"; }
+  ghcr_status() { echo "registro não deveria ser consultado" >&2; return 99; }
+  if preflight_plataforma_atualizacao v1.102.0 linux/arm64 >"$TMP/diag-buildx" 2>&1; then exit 1; fi
+  grep -Fq 'o plugin buildx do Docker não está instalado' "$TMP/diag-buildx"
+  ! grep -Fq 'registro não deveria ser consultado' "$TMP/diag-buildx"
+)
+echo '✓ falta de buildx é diagnosticada antes da consulta ao registro'
