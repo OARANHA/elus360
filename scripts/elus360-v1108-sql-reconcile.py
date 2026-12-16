@@ -106,7 +106,7 @@ def verify_materialized_target():
         git('merge-base', '--is-ancestor', commit, 'HEAD')
     if git('merge-base', base, actual).decode().strip() != ancestor:
         fail('materialized ancestry differs from target')
-    manifest = json.loads(Path('config/elus360-g02-resolutions.json').read_text())
+    manifest = json.loads(Path(target.get('resolution_manifest', 'config/elus360-g02-resolutions.json')).read_text())
     if (manifest['base_head'], manifest['target_sha'], manifest['merge_base']) != (base, actual, ancestor):
         fail('resolution manifest pins do not match target')
     entries = [e for e in manifest['resolutions'] if e['path'] == str(BASELINE)]

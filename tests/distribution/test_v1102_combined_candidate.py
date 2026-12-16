@@ -54,9 +54,13 @@ class IntegratedCandidate(unittest.TestCase):
         self.assertIn("pnpm test:unit --project produto --shard=${{ matrix.parte }}/6", candidate)
         self.assertIn("pnpm test:unit --project cercas", candidate)
         # Check estável + agregação que exige SUCCESS de TODOS os shards.
-        self.assertIn("unit:\n    name: Full unit suite\n    needs: [unit-shards]", candidate)
+        self.assertIn("unit:\n    name: Full unit suite\n    needs: [elus-doc-scope, unit-shards]", candidate)
         self.assertIn("SHARDS_RESULT: ${{ needs.unit-shards.result }}", candidate)
-        self.assertIn('test "$SHARDS_RESULT" = success', candidate)
+        self.assertIn('[ "$SHARDS_RESULT" = success ]', candidate)
+        self.assertIn('[ "$RESULT" = success ]', candidate)
+        self.assertIn('if [ "$MODE:$EVENT" = docs:pull_request ]; then', candidate)
+        self.assertIn('[ "$SHARDS_RESULT" = skipped ]', candidate)
+        self.assertIn('[ "$MODE" = full ]', candidate)
         self.assertNotIn("timeout-minutes: 45", candidate)
 
     def test_merged_bash_syntax(self):

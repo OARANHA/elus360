@@ -7,6 +7,7 @@
  *
  * Mantém o DeskcommCRM intacto quando a feature flag está desligada.
  */
+import type { Idioma } from "@/lib/i18n/idiomas";
 import type { FonteDeAmbiente } from "@/lib/instalacao/ambiente";
 
 export type EstadoChutesIncluido = "modelo_disponivel" | "catalogo_pendente";
@@ -37,8 +38,13 @@ export function estadoChutesIncluido(modeloComFerramentas: boolean): EstadoChute
 
 export function textoChutesIncluido(
   estado: EstadoChutesIncluido,
-  idioma: "pt-BR" | "es",
+  idioma: Idioma,
 ): string {
+  if (idioma === "en") {
+    return estado === "modelo_disponivel"
+      ? "ELUS360 AI included — available to activate when you continue"
+      : "ELUS360 AI included — platform configuration pending";
+  }
   if (idioma === "es") {
     return estado === "modelo_disponivel"
       ? "IA ELUS360 incluida — disponible para activar al continuar"

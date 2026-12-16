@@ -132,6 +132,7 @@ if [ "${1:-}" = compose ]; then
       printf 'healthy\n{"data":{"status":"healthy","version":"1.102.0","checks":{"supabase":{"status":"ok","latency_ms":12}}}}\n'
       exit 0 ;;
     *" pull"*)
+      printf '%s %s\n' "${WAHA_IMAGE:-}" "${WAHA_PULL_POLICY:-}" >> "$DUB/waha-pull"
       if [ -f "$DUB/pull-ok" ]; then
         printf '1.102.0\n' >> "$DUB/imagens-locais"
         exit 0
@@ -431,6 +432,25 @@ if [ -f "$DIAG3" ] && grep -qiE 'concluído|sucesso' "$DIAG3"; then
   ok "sucesso deixou diagnóstico persistido"
 else
   nao "diagnóstico positivo" "status concluído" "$(tail -4 "$DIAG3" 2>/dev/null | tr '\n' ' ')"
+fi
+
+# Controle dos casos 9b/9c: tag com número de versão não é perguntada de novo.
+if [ "$(head -1 "$DUB/waha-pull" 2>/dev/null)" = "devlikeapro/waha:latest-2026.11.1 missing" ]; then
+  ok "WAHA de tag fixa desce com missing (o pin que já está no disco não é baixado de novo)"
+else
+  nao "WAHA fixo com missing" "devlikeapro/waha:latest-2026.11.1 missing" "$(head -1 "$DUB/waha-pull" 2>/dev/null || echo 'nenhum pull')"
+fi
+
+# O WAHA feito na própria VPS (`WAHA_IMAGE=waha-local:…`) é o outro defeito da
+# #5580: sem `pull_policy`, o `docker compose pull` tentava buscá-lo num registro
+# onde ele não existe e falhava em TODA atualização. O comportamento do Compose
+# com `missing` foi medido à parte (v5.5.1: "Skipped Image is already present
+# locally", rc 0); aqui se vigia que a chave continua no serviço.
+WAHA_BLOCO="$(awk '/^  waha:$/{f=1; next} f && /^  [a-z]/{exit} f' "$RAIZ/docker-compose.prod.yml")"
+if printf '%s\n' "$WAHA_BLOCO" | grep -qE '^    pull_policy: \$\{WAHA_PULL_POLICY:-missing\}$'; then
+  ok "o serviço waha declara pull_policy missing (imagem local não derruba o pull)"
+else
+  nao "pull_policy do waha" 'pull_policy: ${WAHA_PULL_POLICY:-missing}' "$(printf '%s\n' "$WAHA_BLOCO" | grep pull_policy || echo ausente)"
 fi
 
 # ════════════════════════════════════════════════════════════════════════════

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "target_sha": "09c81836aa343507c7018544730660bd82515a6e",
+  "target_sha": "695b899f90a80fb947fea39b80fabf542aaf48b5",
   "renames": [
     {
       "from": "supabase/migrations/20261106140000_9222_materiais_da_empresa.sql",

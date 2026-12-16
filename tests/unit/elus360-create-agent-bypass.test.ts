@@ -3,6 +3,7 @@ import { EscritaDePlatformAdminNegada } from "@/lib/auth/recusa-de-escrita-de-ad
 
 vi.mock("@/lib/auth/server", () => ({
   loadAuthUser: vi.fn(),
+  mfaEmDivida: vi.fn(),
   resolveActiveOrg: vi.fn(),
 }));
 vi.mock("@/lib/auth/requirePlatformAdmin", () => ({
@@ -18,7 +19,7 @@ vi.mock("@/lib/audit", () => ({ audit: vi.fn(async () => undefined) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { createMcpAgentAction } from "@/app/app/ai/agents/[id]/_actions";
-import { loadAuthUser, resolveActiveOrg } from "@/lib/auth/server";
+import { loadAuthUser, mfaEmDivida, resolveActiveOrg } from "@/lib/auth/server";
 import { requirePlatformAdminEscrita } from "@/lib/auth/requirePlatformAdmin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { validarEscopoDaVersao } from "@/lib/ai/agents/escopo";
@@ -72,6 +73,7 @@ function platformUser(support: unknown = null) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(mfaEmDivida).mockResolvedValue(false);
   writes = 0;
   grantModel = false;
   revokeBeforeWrite = false;
@@ -178,16 +180,19 @@ describe("ELUS360: criação de agente por server action não confia no bypass d
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("sessão de suporte/impersonação não herda bypass de plataforma", async () => {
-    vi.mocked(loadAuthUser).mockResolvedValueOnce(platformUser({ status: "active" }) as never);
-    expect(await createMcpAgentAction(PAYLOAD)).toMatchObject({
-      ok: false, error: "forbidden_platform_ai",
-    });
+  it("sessão de suporte/impersonação não escreve nem herda bypass", async () => {
+    vi.mocked(loadAuthUser).mockResolvedValueOnce(platformUser({ status: "active", access_mode: "support_readonly" }) as never);
+    expect(await createMcpAgentAction(PAYLOAD)).toMatchObject({ ok: false, error: "forbidden_role" });
     expect(requirePlatformAdminEscrita).not.toHaveBeenCalled();
-    expect(rpc).toHaveBeenCalledWith(
-      "fn_elus_ai_agent_create_guarded",
-      expect.objectContaining({ p_platform_bypass: false }),
-    );
+    expect(rpc).not.toHaveBeenCalled();
+    expect(writes).toBe(0);
+  });
+
+  it("MFA em dívida bloqueia também o admin do tenant com grant", async () => {
+    grantModel = true;
+    vi.mocked(mfaEmDivida).mockResolvedValueOnce(true);
+    expect(await createMcpAgentAction(PAYLOAD)).toMatchObject({ ok: false, error: "mfa_required" });
+    expect(rpc).not.toHaveBeenCalled();
     expect(writes).toBe(0);
   });
 
