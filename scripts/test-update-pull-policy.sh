@@ -35,7 +35,7 @@
 #     dela não está em `waha_pin_antigo_do_kit` — quem decide é a marca
 #     `WAHA_IMAGE_PADRAO_DO_KIT`.
 # A6/A7. A escolha do operador fica: no `.env` (WAHA Plus) e exportada à mão.
-# A8. Sabotagem: sem as chamadas de `reavaliar_waha_padrao_no_ambiente`, A5 e
+# A8. Sabotagem: sem as chamadas de `reavaliar_waha_padrao_no_ambiente`, A5b
 #     A5b caem; A6 e A7 continuam verdes.
 #
 # ── Como o dublê mede (e por que ele mede o defeito de verdade) ──────────────

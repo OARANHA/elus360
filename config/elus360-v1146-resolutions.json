@@ -98,7 +98,7 @@
       ],
       "strategy": "materialized",
       "reason": "Preserva fixture Git isolada e integra mudança de WAHA da versão alvo.",
-      "result_blob": "71e2299de1464cc9f8cedbfd0c68d765ca10e500"
+      "result_blob": "cc737ec58077d0dbc310e0d6c0399aeeb8c80748"
     },
     {
       "path": "supabase/baseline.sql",
@@ -212,7 +212,7 @@
       ],
       "strategy": "materialized",
       "reason": "Preserva dublês de OCI e contrato ELUS de atualização; mantém novas verificações não conflitantes.",
-      "result_blob": "238cb0c2c868cbce01f274b0910a8971caffb884"
+      "result_blob": "bfb0bfc3ba36bc0cacd13f722a13fa8f25ef4ed1"
     }
   ]
 }
