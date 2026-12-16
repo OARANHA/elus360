@@ -227,7 +227,22 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/preparar-node
         timeout-minutes: 5
-      - run: pnpm test:shell
+      - name: Resolve and prove official DeskcommCRM release tags (no mutable latest API)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 \
+            https://github.com/melgarafael/DeskcommCRM.git \
+            +refs/tags/v1.102.0:refs/tags/v1.102.0 \
+            +refs/tags/v1.63.0:refs/tags/v1.63.0
+          pinned="$(git rev-parse 'refs/tags/v1.102.0^{commit}')"
+          test "$pinned" = "4b5815721710c9b1e99078322593838fda1ee740"
+          git cat-file -e 'refs/tags/v1.63.0^{commit}'
+          echo "official_release=v1.102.0 official_commit=$pinned"
+      - name: Shell tests with pinned official release compatibility
+        env:
+          CONFERENCIA_KIT_RELEASE: "v1.102.0"
+        run: pnpm test:shell
 
   db-clean:
     needs: [elus-doc-scope]

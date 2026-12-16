@@ -10,8 +10,7 @@
 #
 # O QUE ESTE ARQUIVO PROVA: com a imagem do app no disco e a porta ocupada, o
 # update.sh NÃO chama o overlay de build, sai com erro e diz qual porta e qual
-# processo a ocupa; e, como contrapeso, sem a imagem no disco (arquitetura sem
-# manifest) a recuperação por build local continua acontecendo.
+# processo a ocupa; e, como contrapeso, arquitetura não suportada é recusada sem build automático.
 #
 # NÃO PROVA nada numa VPS de verdade: docker, ss, curl, crontab, psql e uname
 # são dublês, e nenhum contêiner sobe.
@@ -44,6 +43,7 @@ fi
 trap '[ "${DK_KEEP:-0}" = 1 ] || rm -rf "$WORK"' EXIT
 
 REAL_UNAME="$(command -v uname)"
+REAL_GIT="$(command -v git)"; export REAL_GIT
 FAILS=0
 check() {  # check <descrição> <comando de verificação...>
   if "${@:2}"; then printf '  ✓ %s\n' "$1"; else printf '  ✗ %s\n' "$1"; FAILS=$((FAILS + 1)); fi
@@ -119,9 +119,14 @@ STUB
 cat > "$WORK/bin/curl" <<'STUB'
 #!/usr/bin/env bash
 case "$*" in
-  *ghcr.io/token*) printf '%s' '{"token":"teste"}' ;;
+  *api.github.com/repos/OARANHA/elus360/releases/tags/v0.9.0*)
+    printf '{\n "tag_name":"v0.9.0",\n "draft":false,\n "prerelease":false,\n "published_at":"2026-11-07T00:00:00Z"\n}\n' ;;
+  *api.github.com/repos/OARANHA/elus360/compare/main...v0.9.0*)
+    printf '{\n "status":"behind"\n}\n' ;;
+  *api.github.com/*) exit 90 ;;
+  *ghcr.io/token*) printf '{"token":"fixture"}' ;;
   *ghcr.io/v2/*) printf 200 ;;
-  *) printf '{"tag_name":"v0.9.0"}' ;;
+  *) printf '{"data":{}}\n200' ;;
 esac
 STUB
 # `uname -m` é a ARQUITETURA que o teste escolhe, e é o único uso dublado: o
@@ -139,7 +144,27 @@ cat > "$WORK/bin/psql" <<'STUB'
 #!/usr/bin/env bash
 exit 0
 STUB
-chmod +x "$WORK/bin/docker" "$WORK/bin/crontab" "$WORK/bin/flock" "$WORK/bin/curl" "$WORK/bin/uname" "$WORK/bin/psql"
+cat > "$WORK/bin/git" <<'STUB'
+#!/usr/bin/env bash
+args=("$@")
+while [ "${args[0]:-}" = "-C" ]; do args=("${args[@]:2}"); done
+case "${args[0]:-}" in
+  ls-remote)
+    case " ${args[*]} " in
+      *" refs/tags/v0.9.0 "*)
+        sha="$("$REAL_GIT" rev-parse --verify refs/tags/v0.9.0)" || exit 91
+        printf '%s\trefs/tags/v0.9.0\n' "$sha" ;;
+      *) exit 92 ;;
+    esac ;;
+  fetch)
+    [ "${args[1]:-}" = "--tags" ] && [ "${args[2]:-}" = "--quiet" ] &&
+      [ "${args[3]:-}" = origin ] || exit 93
+    "$REAL_GIT" rev-parse --verify refs/tags/v0.9.0 >/dev/null || exit 94 ;;
+  push|pull|clone|submodule) exit 95 ;;
+  *) exec "$REAL_GIT" "$@" ;;
+esac
+STUB
+chmod +x "$WORK/bin/git" "$WORK/bin/docker" "$WORK/bin/crontab" "$WORK/bin/flock" "$WORK/bin/curl" "$WORK/bin/uname" "$WORK/bin/psql"
 export DOCKER_LOG="$WORK/docker.log" FAKE_CRONTAB="$WORK/crontab.txt"
 export PATH="$WORK/bin:$PATH"
 
@@ -158,7 +183,7 @@ montar_instalacao() {  # montar_instalacao <raiz> <0|1 sem .env> [WAHA_IMAGE]
   printf 'services:\n  app:\n    image: \${APP_IMAGE:-x}\n' > "$proj/docker-compose.prod.yml"
   if [ "$sem_env" = 0 ]; then
     cat > "$proj/.env" <<ENV
-APP_IMAGE=${NS}/deskcommcrm:0.9.0
+APP_IMAGE=${NS}/elus360:0.9.0
 APP_PULL_POLICY=missing
 WAHA_IMAGE=${waha}
 SUPABASE_DB_URL=postgresql://x/y
@@ -189,6 +214,7 @@ ENV
     echo topo > topo.txt
     git add -A
     git commit --quiet -m "topo da main"
+    git remote add origin https://github.com/OARANHA/elus360.git
   ) >/dev/null 2>&1
 }
 
@@ -224,15 +250,13 @@ check "mostra o processo que segura a porta (tailscaled)" grep -q 'tailscaled' "
 check "a saída do Docker continua na tela" grep -q 'address already in use' "$OUT1"
 
 echo
-echo '── 2. Contrapeso: sem a imagem no disco (arquitetura sem manifest) a recuperação continua'
+echo '── 2. Arquitetura não suportada: recusa sem build automático'
 R2="$WORK/caso2"; mkdir -p "$R2"; montar_instalacao "$R2" 0
 OUT2="$WORK/saida2.txt"
 rodar_update "$R2" riscv64 0 0 "$OUT2"; RC2="$RC"
-check "a construção local é executada" \
-  grep -q -- '-f docker-compose.build.yml build' "$DOCKER_LOG"
-check "o update.sh termina com 0 (rc=$RC2)" test "$RC2" -eq 0
-check "e não diz que a falha não é de imagem" \
-  nao_contem 'um serviço não subiu' "$OUT2"
+check "recusa arquitetura não suportada (rc=$RC2)" test "$RC2" -eq 3
+check "sem construção local" nao_contem '-f docker-compose.build.yml build' "$DOCKER_LOG"
+check "sem subir serviços" nao_contem 'up -d' "$DOCKER_LOG"
 
 echo
 echo '── 3. Caminho comum: imagens no disco e nada ocupado sobe sem construir'
@@ -243,7 +267,7 @@ check "sai com 0 (rc=$RC3)" test "$RC3" -eq 0
 check "sem construção local" nao_contem '-f docker-compose.build.yml build' "$DOCKER_LOG"
 
 if [ "$FAILS" -eq 0 ]; then
-  echo "OK — porta ocupada não vira construção, e a recuperação de arquitetura segue de pé."
+  echo "OK — porta ocupada não vira construção, e arquitetura não suportada é recusada."
 else
   echo "FALHOU — $FAILS prova(s)."
 fi
