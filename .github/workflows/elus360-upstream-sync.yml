@@ -13,6 +13,7 @@ on:
       - ".github/workflows/elus360-upstream-sync.yml"
       - "config/elus360-upgrade-target.json"
       - "config/elus360-g02-resolutions.json"
+      - "config/elus360-v*-resolutions.json"
       - "scripts/elus360-g02-resolve.py"
   push:
     branches: [main]
@@ -121,10 +122,48 @@ jobs:
           git -c user.name=ELUS360-diagnostic -c user.email=diagnostic@invalid merge --no-commit --no-ff "$TARGET" > "$REPORTS/merge.log" 2>&1 || merge_rc=$?
           test "$merge_rc" = 1
           test "$(git rev-parse MERGE_HEAD)" = "$TARGET"
-          python3 "$GITHUB_WORKSPACE/scripts/elus360-g02-resolve.py" \
-            --manifest "$GITHUB_WORKSPACE/config/elus360-g02-resolutions.json" \
-            --report "$REPORTS/partial-merge.json"
-          python3 -c 'import json,sys,subprocess; c=json.load(open(sys.argv[1])); subprocess.run(["git","diff","--cached","--binary","--",*[r["path"] for r in c["resolutions"]+c.get("upstream_edits",[])+c.get("auto_merged_edits",[])]],check=True)' "$GITHUB_WORKSPACE/config/elus360-g02-resolutions.json" > "$REPORTS/resolved-batch.patch"
+          MANIFEST="$(node -p 'require(process.argv[1]).resolution_manifest || ""' "$REPORTS/target.json")"
+          if [ -n "$MANIFEST" ]; then
+            # Materialized merge: verify the exact real conflict stages, then replay
+            # only the reviewed conflict blobs from the committed PR source.
+            python3 - "$GITHUB_WORKSPACE" "$MANIFEST" "$REPORTS" <<'PY2'
+          import json, subprocess, sys
+          from pathlib import Path
+          workspace, manifest, reports = map(Path, sys.argv[1:])
+          data = json.loads((workspace / manifest).read_text())
+          pins = json.loads((reports / "target.json").read_text())
+          assert (data["base_head"], data["target_sha"], data["merge_base"]) == (pins["base_head"], pins["expected_sha"], pins["expected_merge_base"])
+          def git(*args, cwd=None):
+              return subprocess.check_output(["git", *args], cwd=cwd)
+          conflicts = {}
+          for row in git("ls-files", "-u", "-z").split(b"\0"):
+              if row:
+                  meta, path = row.decode().split("\t", 1)
+                  mode, blob, stage = meta.split()
+                  conflicts.setdefault(path, {})[int(stage)] = (mode, blob)
+          entries = data["resolutions"]
+          assert len(entries) == len(conflicts) and set(conflicts) == {x["path"] for x in entries}
+          for entry in entries:
+              path = entry["path"]
+              stages = conflicts[path]
+              assert [stages[i][0] for i in (1,2,3)] == entry["modes"]
+              assert [stages[i][1] for i in (1,2,3)] == entry["stages"]
+              result = git("rev-parse", "HEAD:" + path, cwd=workspace).decode().strip()
+              assert result == entry["result_blob"]
+              row = git("ls-tree", "HEAD", "--", path, cwd=workspace).decode().strip()
+              mode = row.split()[0]
+              assert mode in ("100644", "100755")
+              git("update-index", "--add", "--cacheinfo", mode, result, path)
+              git("checkout-index", "-f", "--", path)
+          (reports / "partial-merge.json").write_text(json.dumps({"resolved": len(entries), "unresolved": []}, indent=2))
+          PY2
+            git diff --cached --binary -- $(python3 -c 'import json,sys; print(" ".join(x["path"] for x in json.load(open(sys.argv[1]))["resolutions"]))' "$GITHUB_WORKSPACE/$MANIFEST") > "$REPORTS/resolved-batch.patch"
+          else
+            python3 "$GITHUB_WORKSPACE/scripts/elus360-g02-resolve.py" \
+              --manifest "$GITHUB_WORKSPACE/config/elus360-g02-resolutions.json" \
+              --report "$REPORTS/partial-merge.json"
+            python3 -c 'import json,sys,subprocess; c=json.load(open(sys.argv[1])); subprocess.run(["git","diff","--cached","--binary","--",*[r["path"] for r in c["resolutions"]+c.get("upstream_edits",[])+c.get("auto_merged_edits",[])]],check=True)' "$GITHUB_WORKSPACE/config/elus360-g02-resolutions.json" > "$REPORTS/resolved-batch.patch"
+          fi
           git ls-files -u -z > "$REPORTS/remaining-stages.z"
           if [ ! -s "$REPORTS/remaining-stages.z" ]; then
             # No product code execution or repository write: syntax and index identity only.

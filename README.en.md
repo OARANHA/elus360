@@ -95,12 +95,16 @@ doesn't recreate the user, and resumes where it stopped.
 
 ### Another host? (Hostinger, Coolify, Dokploy, CapRover…)
 
-It works. If your VPS already ships with its **own reverse proxy** occupying ports 80/443, the
-installer **detects that on its own** and publishes the CRM through it, instead of trying to
-start a Caddy that wouldn't fit. In one specific case — a proxy on `--network host`, as
-Hostinger does — it **asks instead of guessing**, because publishing behind the wrong proxy
-"successfully" installs a mute website. Details in
-[`hostgator-setup-kit/README.md`](hostgator-setup-kit/README.md).
+With **Supabase Cloud**, `install.sh` detects an existing Traefik reverse proxy on ports 80
+and 443 and publishes the CRM through it. If it finds Traefik using host networking
+(`--network host`), the interactive installer asks you to confirm that it serves your domain.
+
+With **Supabase on the same VPS**, `install-single-server.sh` defaults to Caddy, which needs
+those same ports. To use your host's Traefik, prefix the installer command with
+`REVERSE_PROXY=traefik`. If Traefik uses a separate Docker network, also set `TRAEFIK_NETWORK`
+to that network's name in the same command. Leave `TRAEFIK_NETWORK` unset for host networking.
+See the [Coolify installation command](docs/saas/coolify.md#passo-5--instalar-o-crm-e-o-banco)
+and the [kit's reverse proxy guide](hostgator-setup-kit/README.md#vps-que-já-vem-com-proxy-próprio-hostinger-coolify-dokploy).
 
 ### First access
 
@@ -157,10 +161,25 @@ If the new version comes up broken, the agent **rolls back to the previous image
 and records that rollback in `.env` — without it, the next restart would silently bring the
 broken app back.
 
-> Under the hood: the app only records the request; the executor is the agent `install.sh` left
-> on your VPS, on a cron that checks **every 5 minutes** — so the update starts within 5 minutes
-> of the click. If that agent is down, the screen says **"Atualização automática indisponível"**
-> and shows the command below — it never pretends it worked.
+> The app records the request. The agent installed on your VPS checks **every 5 minutes** by
+> default. Without a maintenance window, it starts the update at the next check. If the agent
+> is offline, the screen shows **"Automatic update unavailable"** and the terminal command below.
+
+**Schedule an overnight update.** To limit when the agent starts an update requested from the
+screen, set a maintenance window in the installation's `.env` file in the project root.
+
+```dotenv
+SYSTEM_UPDATE_WINDOW=*/5 2-5 * * *
+SYSTEM_UPDATE_WINDOW_TZ=America/Sao_Paulo
+```
+
+In this example, the agent can start an update every five minutes from 2:00 a.m. through 5:55 a.m.
+A request made at 10:00 a.m. stays pending. The screen shows the scheduled time and the agent
+starts the update when the window opens at 2:00 a.m. the next day. You only need to request it
+once. Use an IANA time zone name for `SYSTEM_UPDATE_WINDOW_TZ`. The default is `America/Sao_Paulo`.
+
+Put comments on separate lines in `.env`. An inline comment becomes part of the value. If the
+window is invalid, the agent logs a warning in `.update-agent.log` and proceeds with the request.
 
 ### From the terminal
 
@@ -505,7 +524,19 @@ This is a **self-hosted** project: each person runs the CRM on their **own infra
 - **Support is community-based and "as-is".** No SLA — it's open source maintained by goodwill.
 - **You are responsible for your installation.** Updates are not automatic (you click, or run `update.sh`, when you want), and keeping/backing up your server is on you.
 - **Data protection:** whoever **hosts** the instance is the **controller** of the personal data processed there (customers, conversations, orders), with the legal obligations that follow. The project maintainers are **neither** controllers nor processors of your instance, and have no access to your database, your WhatsApp or your storage.
-- **Telemetry (Sentry):** `install.sh` **asks** during installation and respects your answer; in non-interactive mode, with no `SENTRY_DSN` set, telemetry is **off**. If you accept the community Sentry, what gets sent are **error reports** (stack traces) with national IDs, phone numbers and emails replaced, sensitive headers stripped, and webhook/invite tokens redacted from URLs — **no** performance tracing and **no** session replay, both pinned to 0 on that path. To turn it off at any time: `SENTRY_DSN=off` in `.env`. To send to **your** Sentry (there, with performance and replay): `SENTRY_DSN=<your-dsn>`. What is redacted, and why, lives in [`lib/sentry/scrub.ts`](lib/sentry/scrub.ts); DSN resolution in [`lib/sentry/dsn.ts`](lib/sentry/dsn.ts).
+- **Telemetry (Sentry)** — `install.sh` asks whether to send error reports. In
+  non-interactive mode, telemetry stays **off** unless you set `SENTRY_DSN`.
+  If you opt in to the community Sentry, error reports include stack traces.
+  The app replaces national IDs, phone numbers and email addresses, removes
+  sensitive headers and redacts webhook and invitation tokens from URLs.
+  Performance tracing and continuous session replay are off. An error report
+  can include a replay of the moments before the error. Text and media are
+  masked, and the same URL redactions apply. Pages with credentials in the URL
+  are excluded from replay. See [replay handling](lib/sentry/replay.ts).
+  Set `SENTRY_DSN=off` in `.env` to turn telemetry off at any time. To use your
+  own Sentry with performance tracing and session replay, set
+  `SENTRY_DSN=<your-dsn>`. See [data redaction](lib/sentry/scrub.ts) and
+  [DSN resolution](lib/sentry/dsn.ts).
 
 ---
 
