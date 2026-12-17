@@ -21,7 +21,7 @@ import { marcaDaSaida } from "@/lib/branding/saida";
 import { CHANGELOG_MAX_BYTES } from "@/lib/system/changelog";
 import { canTransition, type RunStatus } from "@/lib/system/update-run";
 import { logger } from "@/lib/logger";
-import { runtimeConfirmationSchema, supportsForcedUpdate } from "@/lib/system/runtime-identity";
+import { runtimeConfirmationSchema, runtimeIdentity, supportsForcedUpdate } from "@/lib/system/runtime-identity";
 import {
   enviarAvisoDeJanelaPerdidaNoWhatsapp,
   montarMensagemDeJanelaPerdida,
@@ -57,6 +57,15 @@ const heartbeat = z.object({
   has_known_release: z.boolean().optional().default(true),
   changelog: z.string().max(CHANGELOG_MAX_BYTES),
   runtime_confirmation: runtimeConfirmationSchema.nullable().optional(),
+});
+
+/**
+ * Portainer observer: authenticated evidence only. It does not inspect or
+ * dispatch update runs and cannot invoke an updater on the host.
+ */
+const runtimeObservation = z.object({
+  kind: z.literal("runtime_observation"),
+  runtime_confirmation: runtimeConfirmationSchema,
 });
 
 const runProgress = z.object({
@@ -147,6 +156,7 @@ const windowMissed = z.object({
 
 const body = z.discriminatedUnion("kind", [
   heartbeat,
+  runtimeObservation,
   runProgress,
   runScheduled,
   runResult,
@@ -295,6 +305,41 @@ export async function POST(req: NextRequest): Promise<Response> {
 
   const db = createAdminClient();
   const payload = parsed.data;
+
+  if (payload.kind === "runtime_observation") {
+    const recebidoEm = new Date().toISOString();
+    const observacao = {
+      ...payload.runtime_confirmation,
+      supports_forced_update: false,
+    };
+    if (runtimeIdentity(observacao, recebidoEm).status !== "confirmed") {
+      return fail("validation_failed", "Observação incompleta ou vencida.", 422);
+    }
+    const runtime = observacao.services.find((service) => service.role === "app");
+    if (!runtime?.base_version || !runtime.revision || !runtime.base_revision) {
+      return fail("validation_failed", "Identidade do app ausente.", 422);
+    }
+    const { data: gravado, error } = await db
+      .from("system_version")
+      .update({
+        runtime_confirmation: observacao,
+        current_version: runtime.base_version,
+        current_sha: runtime.revision,
+        off_release: runtime.revision !== runtime.base_revision,
+        agent_last_seen_at: recebidoEm,
+        updated_at: recebidoEm,
+      })
+      .eq("id", 1)
+      .select("id")
+      .maybeSingle();
+    if (error || !gravado) {
+      logger.error("[system/agent] observação de runtime não gravada", {
+        error: error?.message ?? "system_version ausente",
+      });
+      return fail("internal_error", "Não consegui gravar o estado.", 500);
+    }
+    return ok({ runtime_confirmed: true });
+  }
 
   if (payload.kind === "heartbeat") {
     const recebidoEm = new Date().toISOString();
