@@ -248,7 +248,8 @@ export async function GET(_req: NextRequest): Promise<Response> {
     // frente da publicada" para quem nunca gravou este campo (linha ainda
     // não tocada por nenhum heartbeat, coluna com o default da migration).
     has_known_release: version?.has_known_release ?? true,
-    agent_online: !observerOnly && !Number.isNaN(lastSeen) && now.getTime() - lastSeen < AGENT_OFFLINE_AFTER_MS,
+    agent_online:
+      !observerOnly && !Number.isNaN(lastSeen) && now.getTime() - lastSeen < AGENT_OFFLINE_AFTER_MS,
     // A IDADE DO RETRATO (#3488). `agent_online` sozinho não alcança: com 24h
     // de paciência, o retrato fica quatro horas velho e a tela continua
     // afirmando "é a mais recente" com convicção total. Este campo é a mesma
