@@ -311,6 +311,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     const observacao = {
       ...payload.runtime_confirmation,
       supports_forced_update: false,
+      observer_only: true,
     };
     if (runtimeIdentity(observacao, recebidoEm).status !== "confirmed") {
       return fail("validation_failed", "Observação incompleta ou vencida.", 422);
@@ -344,7 +345,7 @@ export async function POST(req: NextRequest): Promise<Response> {
   if (payload.kind === "heartbeat") {
     const recebidoEm = new Date().toISOString();
     const observacao = payload.runtime_confirmation
-      ? { ...payload.runtime_confirmation, supports_forced_update: payload.supports_forced_update }
+      ? { ...payload.runtime_confirmation, supports_forced_update: payload.supports_forced_update, observer_only: false }
       : null;
     const { error } = await db
       .from("system_version")
