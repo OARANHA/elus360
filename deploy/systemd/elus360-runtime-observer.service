@@ -1,0 +1,27 @@
+[Unit]
+Description=ELUS360 Portainer runtime confirmation (read-only)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=wandora-exec
+Group=wandora-exec
+WorkingDirectory=/opt/wandora/ops-workspace/elus360-runtime-observer
+LoadCredential=portainer_api_key:/etc/elus360/runtime-observer-portainer-key
+LoadCredential=heartbeat_secret:/etc/elus360/runtime-observer-heartbeat-secret
+Environment=ELUS360_PORTAINER_API_KEY_FILE=%d/portainer_api_key
+Environment=ELUS360_HEARTBEAT_SECRET_FILE=%d/heartbeat_secret
+ExecStart=/usr/bin/python3 /opt/wandora/ops-workspace/elus360-runtime-observer/scripts/elus360-portainer-redeploy.py --heartbeat --release auto
+TimeoutStartSec=120s
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+LockPersonality=yes
+RestrictSUIDSGID=yes
+UMask=0077
