@@ -112,9 +112,28 @@ def verify_materialized_target():
     entries = [e for e in manifest['resolutions'] if e['path'] == str(BASELINE)]
     if len(entries) != 1 or entries[0]['strategy'] != 'baseline_forward':
         fail('baseline resolution not uniquely identified')
-    pins = entries[0]['migrations']
-    if [p for p, _ in pins] != MIGRATIONS:
+    pins = entries[0].get('migrations')
+    if pins is None:
+        # From v1.153.0 onward the concise resolution manifest records the
+        # materialized baseline blob, while the existing base pins the four ELUS
+        # forward migrations. Never infer a new chain from filenames on disk.
+        if tag != 'v1.153.0' or not entries[0].get('result_blob'):
+            fail('migration pins missing from resolution manifest')
+        base_migrations = migration_tree(base)
+        pins = [[path, base_migrations.get(path)] for path in MIGRATIONS]
+        if any(blob is None for _, blob in pins):
+            fail('ELUS forward migration absent from pinned base')
+    if [p for p, _ in pins] != MIGRATIONS or any(
+        not isinstance(blob, str) or not re.fullmatch(r'[0-9a-f]{40}', blob)
+        for _, blob in pins
+    ):
         fail('unexpected ELUS migration chain')
+    result_blob = entries[0].get('result_blob')
+    if result_blob is not None and (
+        not re.fullmatch(r'[0-9a-f]{40}', result_blob) or
+        git('rev-parse', f'HEAD:{BASELINE}').decode().strip() != result_blob
+    ):
+        fail('materialized baseline differs from resolution result pin')
     official = git('show', f'{actual}:{BASELINE}')
     if git('rev-parse', f'{actual}:{BASELINE}').decode().strip() != entries[0]['stages'][2]:
         fail('official baseline blob differs from resolution pin')
@@ -129,7 +148,10 @@ def verify_materialized_target():
     # A collision with an already distributed ELUS timestamp is resolved ONLY
     # by renaming a new upstream file, preserving its SQL blob and sequence.
     mapping = json.loads(RENAME_CONFIG.read_text())
-    if mapping['schema_version'] != 1 or mapping['target_sha'] != actual:
+    # The v1.153.0 candidate inherits the already-approved 9222 rename from
+    # its integrated v1.152.0 ancestor. Do not re-rename or alter the SQL blob.
+    rename_source = ancestor if tag == 'v1.153.0' else actual
+    if mapping['schema_version'] != 1 or mapping['target_sha'] != rename_source:
         fail('migration rename manifest target mismatch')
     canonical = re.compile(r'supabase/migrations/(\d{14})_(\d{4}_.+\.sql)')
     renamed = {}
@@ -138,6 +160,7 @@ def verify_materialized_target():
         a, b = canonical.fullmatch(old), canonical.fullmatch(new)
         if (not a or not b or a[2] != b[2] or a[1] == b[1] or old in renamed or
             old in base_tree or new in expected or official_tree.get(old) != blob or
+            base_tree.get(new) != blob or
             not any(Path(p).name.startswith(a[1] + '_') for p, _ in pins)):
             fail('unjustified upstream migration rename: ' + old)
         expected[new] = expected.pop(old)
