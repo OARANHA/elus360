@@ -1,5 +1,9 @@
-# ELUS360 AutoSync — candidato v1.153.0
+---
+impacto: capacidade_nova
+secao: adicionado
+titulo: AutoSync prepara candidato ELUS360 sobre DeskcommCRM v1.153.0
+---
 
-- Integra DeskcommCRM v1.153.0 com dois pais Git, preservando as migrations ELUS e governança da IA.
-- Reconciliado baseline/dicionário e declarado contrato mínimo de staging, sem aprovação de banco.
-- Pendente: CI, ensaio SQL descartável, validação funcional, merge e produção sob autorização.
+Integra a versão oficial DeskcommCRM v1.153.0 como candidata de atualização, preservando a ancestralidade Git e as personalizações ELUS360.
+
+O AutoSync detecta versões estáveis e prepara revisão humana; não autoriza merge, alteração de banco, publicação de release ou deploy. A homologação SQL descartável e o aceite funcional continuam pendentes.
