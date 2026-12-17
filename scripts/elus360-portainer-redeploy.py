@@ -262,7 +262,7 @@ def operator_secret(name: str) -> str:
         value = Path(file_name).read_text(encoding="utf-8").strip()
     else:
         value = os.environ.get(name, "").strip()
-    if not value or len(value) > 4096 or any(c in value for c in "\\r\\n"):
+    if not value or len(value) > 4096 or any(c in value for c in "\r\n"):
         raise ValueError("credencial ausente ou invalida")
     return value
 
