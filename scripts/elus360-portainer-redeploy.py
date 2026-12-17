@@ -225,22 +225,49 @@ def observe_runtime(key: str, tag: str, refs: dict[str, str], sha: str) -> dict:
                 services=services, issues=[])
 
 
+def observed_portainer_release(key: str) -> str:
+    """Derive a candidate from the three pinned stack images, never from a fixed timer version."""
+    stack = http_json(f"{PORTAINER}/api/stacks/{STACK_ID}", key=key)
+    if (stack.get("Id") != STACK_ID or stack.get("Name") != "elus" or
+        stack.get("EndpointId") != ENDPOINT_ID or stack.get("Type") != 2 or
+        (stack.get("GitConfig") or {}).get("URL") != f"https://github.com/{REPO}" or
+        (stack.get("GitConfig") or {}).get("ReferenceName") != "refs/heads/main"):
+        raise ValueError("stack fora do destino permitido")
+    items = stack.get("Env")
+    if not isinstance(items, list) or not all(isinstance(e, dict) for e in items):
+        raise ValueError("variaveis da stack ausentes")
+    names = [e.get("name") for e in items]
+    if len(names) != len(set(names)):
+        raise ValueError("variaveis duplicadas")
+    by_name = {e.get("name"): e.get("value") for e in items}
+    versions = set()
+    for var, package, _ in SERVICES:
+        pin = by_name.get(var)
+        pattern = rf"^{re.escape(IMAGE_NS)}/{re.escape(package)}:([0-9]+\\.[0-9]+\\.[0-9]+)@sha256:[a-f0-9]{{64}}$"
+        match = re.fullmatch(pattern, pin) if isinstance(pin, str) else None
+        if match is None:
+            raise ValueError("pin de imagem ausente ou invalido")
+        versions.add(match.group(1))
+    if len(versions) != 1:
+        raise ValueError("versoes de imagem divergentes")
+    return "v" + versions.pop()
+
+
 def send_runtime_heartbeat(key: str, tag: str) -> None:
     secret = os.environ.get("ELUS360_HEARTBEAT_SECRET", "")
     if not secret:
         raise ValueError("ELUS360_HEARTBEAT_SECRET ausente")
+    if tag == "auto":
+        tag = observed_portainer_release(key)
     refs, sha = official_release(tag, require_current_main=False)
     snapshot = observe_runtime(key, tag, refs, sha)
-    payload = dict(kind="heartbeat", current_version=tag[1:], current_sha=sha,
-                   off_release=False, latest_version="", compare_failed=True,
-                   has_known_release=True, changelog="", supports_forced_update=False,
-                   runtime_confirmation=snapshot)
+    payload = dict(kind="runtime_observation", runtime_confirmation=snapshot)
     req = Request("https://elus.wandora.com.br/api/v1/system/agent",
                   headers={"Authorization": "Bearer " + secret, "Content-Type": "application/json"},
                   data=json.dumps(payload).encode(), method="POST")
     with build_opener(NoRedirect()).open(req, timeout=25) as response:
-        if response.status != 200:
-            raise ValueError("heartbeat recusado")
+        if response.status != 200 or json.load(response).get("data", {}).get("runtime_confirmed") is not True:
+            raise ValueError("heartbeat nao confirmado pelo CRM")
     # Never consume update_requested or execute an update.
     print("ELUS360_HEARTBEAT_ACCEPTED")
 
