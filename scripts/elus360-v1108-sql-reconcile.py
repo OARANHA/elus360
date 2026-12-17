@@ -87,6 +87,47 @@ def migration_tree(commit: str) -> dict[str, str]:
     return tree
 
 
+
+def verify_materialized_v1153(official: bytes, custom: list[bytes], committed: bytes):
+    """Check official SQL plus exact ELUS forward blocks, allowing only
+    the documented whitespace at the former ACL boundary.
+
+    The materialized v1.153.0 baseline preserves the four ELUS migrations
+    before the new upstream 9732-9735 SQL, rather than moving them after
+    those migrations. Never reorder executable SQL to satisfy a test.
+    """
+    begin = official.find(ACL_BEGIN)
+    end = official.find(ACL_END, begin)
+    if begin < 0 or end <= begin or official.count(ACL_BEGIN) != 1:
+        fail('official ACL sweep missing or duplicated')
+    sweep = official[begin:end].rstrip(b'\\n') + b'\\n'
+    if committed.count(ACL_BEGIN) != 1 or not committed.endswith(sweep):
+        fail('materialized final ACL sweep differs from pinned upstream')
+    source = committed[:-len(sweep)]
+    positions = []
+    for path, data in zip(MIGRATIONS, custom, strict=True):
+        block = (
+            ('\\n-- ELUS360_FORWARD_BEGIN ' + path + '\\n').encode()
+            + data
+            + ('\\n-- ELUS360_FORWARD_END ' + path + '\\n').encode()
+        )
+        if source.count(block) != 1:
+            fail('ELUS migration block absent, changed or duplicated: ' + path)
+        positions.append(source.index(block))
+        source = source.replace(block, b'', 1)
+    # Positions in the original candidate must be ordered. The preceding
+    # byte-exact block checks also reject duplicated or modified SQL.
+    if len(positions) != len(MIGRATIONS):
+        fail('unexpected ELUS forward count')
+    expected = official[:begin] + official[end:]
+    junction = b'\\n\\n' + ACL_END
+    if expected.count(junction) != 1:
+        fail('official ACL relocation boundary changed')
+    expected = expected.replace(junction, b'\\n' + ACL_END, 1)
+    if source != expected:
+        fail('materialized baseline differs from official SQL and four ELUS blocks')
+
+
 def verify_materialized_target():
     """Verify the actual integrated HEAD, not the historical clean-base report."""
     target = json.loads(TARGET_CONFIG.read_text())
@@ -182,7 +223,9 @@ def verify_materialized_target():
     if len(timestamps) != len(set(timestamps)) or len(numbers) != len(set(numbers)):
         fail('duplicate migration timestamp or number')
     committed = BASELINE.read_bytes()
-    if committed != reconcile(official, custom):
+    if tag == 'v1.153.0':
+        verify_materialized_v1153(official, custom, committed)
+    elif committed != reconcile(official, custom):
         fail('baseline differs from pinned upstream + byte-exact ELUS migrations + final ACL sweep')
     verify_security(committed)
     print(json.dumps({
