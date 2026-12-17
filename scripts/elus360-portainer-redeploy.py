@@ -253,10 +253,22 @@ def observed_portainer_release(key: str) -> str:
     return "v" + versions.pop()
 
 
+def operator_secret(name: str) -> str:
+    """Allow root-provisioned systemd credentials without exporting token values."""
+    file_name = os.environ.get(name + "_FILE", "")
+    if file_name:
+        if not os.path.isabs(file_name):
+            raise ValueError("caminho de credencial deve ser absoluto")
+        value = Path(file_name).read_text(encoding="utf-8").strip()
+    else:
+        value = os.environ.get(name, "").strip()
+    if not value or len(value) > 4096 or any(c in value for c in "\\r\\n"):
+        raise ValueError("credencial ausente ou invalida")
+    return value
+
+
 def send_runtime_heartbeat(key: str, tag: str) -> None:
-    secret = os.environ.get("ELUS360_HEARTBEAT_SECRET", "")
-    if not secret:
-        raise ValueError("ELUS360_HEARTBEAT_SECRET ausente")
+    secret = operator_secret("ELUS360_HEARTBEAT_SECRET")
     if tag == "auto":
         tag = observed_portainer_release(key)
     refs, sha = official_release(tag, require_current_main=False)
@@ -283,9 +295,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.heartbeat:
             if args.execute or args.pre_migration:
                 raise ValueError("heartbeat nao pode combinar com deploy")
-            key = os.environ.get("ELUS360_PORTAINER_API_KEY", "")
-            if not key:
-                raise ValueError("ELUS360_PORTAINER_API_KEY ausente")
+            key = operator_secret("ELUS360_PORTAINER_API_KEY")
             send_runtime_heartbeat(key, args.release)
             return 0
         if args.execute and args.pre_migration:
