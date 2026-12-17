@@ -98,9 +98,18 @@ jobs:
           cd "$WORKTREE"
           test "$(git rev-parse HEAD)" = "$BASE"
           node scripts/elus360-upstream-sync.mjs fetch-ref --release "$RELEASE" --expected-sha "$TARGET" > "$REPORTS/fetch.json"
-          test "$(git merge-base HEAD "$TARGET")" = "$MERGE_BASE"
+          if ! git merge-base --is-ancestor "$TARGET" "$BASE"; then
+            test "$(git merge-base HEAD "$TARGET")" = "$MERGE_BASE"
+          fi
           git diff --no-renames --name-status -z "$MERGE_BASE" "$BASE" > "$REPORTS/overlay-paths.z"
           git diff --no-renames --name-status -z "$MERGE_BASE" "$TARGET" > "$REPORTS/upstream-paths.z"
+          if git merge-base --is-ancestor "$TARGET" "$BASE"; then
+            # A candidata integra exatamente esta release por merge commit.
+            # Não repetir um segundo merge contra base histórica.
+            git merge-base --is-ancestor "$MERGE_BASE" "$BASE"
+            echo 'G02_TARGET_ALREADY_ANCESTOR — provenance check only; gates semânticos/SQL continuam externos.'
+            exit 0
+          fi
           rc=0
           node scripts/elus360-upstream-sync.mjs inspect --target "$RELEASE" > "$REPORTS/inspect.json" || rc=$?
           test "$rc" = 0 || test "$rc" = 2
@@ -120,6 +129,16 @@ jobs:
           # No repository write token is available and no merged code is executed.
           merge_rc=0
           git -c user.name=ELUS360-diagnostic -c user.email=diagnostic@invalid merge --no-commit --no-ff "$TARGET" > "$REPORTS/merge.log" 2>&1 || merge_rc=$?
+          if [ "$merge_rc" = 0 ]; then
+            if [ -z "$(git rev-parse MERGE_HEAD 2>/dev/null || true)" ]; then
+              echo 'G02: release upstream já ancestral da base; verificando a árvore integrada em vez de recriar conflitos.' > "$REPORTS/partial-merge.json"
+              test "$(git merge-base "$TARGET" HEAD)" = "$TARGET"
+              test "$(git rev-parse HEAD)" = "$BASE"
+              test -z "$(git status --porcelain)"
+              echo 'G02_UPSTREAM_ALREADY_INTEGRATED: nenhuma resolução histórica reexecutada.'
+              exit 0
+            fi
+          fi
           test "$merge_rc" = 1
           test "$(git rev-parse MERGE_HEAD)" = "$TARGET"
           MANIFEST="$(node -p 'require(process.argv[1]).resolution_manifest || ""' "$REPORTS/target.json")"

@@ -163,3 +163,18 @@ Recuperação: registrar este checkpoint na branch da PR #50, provocando uma nov
 - [Contrato da camada ELUS](./extension-contract.md)
 - [Atualizador original](../../hostgator-setup-kit/update.sh)
 - [Origem oficial](https://github.com/melgarafael/DeskcommCRM)
+
+## AutoSync v1 — candidato v1.153.0 (17/12/2026)
+
+- Base ELUS360: 0eb70c85f4a46adc14ce2db37d8bf6838adaa630 (tag v1.152.1).
+- Upstream oficial DeskcommCRM v1.153.0: 640dc051e4fbb728c4fc84673feda2f016fd711b; merge-base efetivo v1.152.0: 695b899f90a80fb947fea39b80fabf542aaf48b5.
+- Inspeção: 214 caminhos upstream, 515 overlay, 8 sobrepostos e 2 conflitos em lib/i18n/dicionario.ts e supabase/baseline.sql.
+- O merge real de dois pais preserva o conteúdo ELUS e as migrations 9900–9903. O baseline inclui as migrations upstream 9732–9735 e mantém a varredura final anon após funções.
+- config/elus360-v1153-resolutions.json registra os SHAs do conflito e do resultado sem escolher ours/theirs globalmente.
+- A alteração do G02 evita repetir merge quando o target já é ancestral da candidata.
+- Gate de saída: CI, migrations em Supabase descartável, análise semântica, versão real do host e aceite funcional permanecem pendentes. Não autoriza auto-merge, deploy ou DDL de produção.
+
+
+### Execução automática: limite de autoridade
+
+O workflow .github/workflows/elus360-autosync.yml consulta diariamente (09:23 UTC) releases estáveis oficiais, seleciona a maior versão semanticamente, confirma o SHA da tag e apenas abre PR Draft quando o merge textual for limpo; conflitos bloqueiam sem criar candidata. A detecção de novas releases oficiais é uma tarefa de acompanhamento, não uma autorização para alterar a main. O processo de candidata usa a tag oficial imutável (SHA pinado), branch baseada na main vigente e simulação de merge da infraestrutura Git já existente. Conflitos sem manifesto revisado interrompem a candidata. A única publicação permitida ao automatizador é uma PR em Draft; não são permitidos auto-merge, build/deploy, execução de migration em produção nem criação de release ELUS. A ativação do workflow de monitoramento depende do merge desta PR pelo proprietário.

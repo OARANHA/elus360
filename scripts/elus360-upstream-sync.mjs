@@ -284,6 +284,22 @@ function inspect(config, targetRelease) {
   const head = gitText(["rev-parse", "--verify", "HEAD^{commit}"]);
   const base = selectBase(config, targetCommit);
   const baseVersion = base.version ?? (base.release ? parseRelease(base.release).version : null);
+  if (targetCommit === base.commit && !base.repair_required && head !== targetCommit && isAncestor(targetCommit, head) && gitText(["rev-list", "--min-parents=2", "--ancestry-path", targetCommit + ".." + head]) !== "") {
+    return {
+      report: {
+        schema_version: 1,
+        tool: "elus360-upstream-sync",
+        mode: "already_integrated",
+        head_sha: head,
+        target: { release: parsedTarget.release, commit: targetCommit, ref: targetRef },
+        ancestry: { integrated_upstream_is_head_ancestor: true, repair_required: false },
+        counts: { predicted_conflict_paths: 0 },
+        predicted_merge: { clean: true, conflicts: [] },
+        limits: ["Proveniência Git confirmada; não constitui homologação semântica, SQL ou runtime."],
+      },
+      exitCode: 0,
+    };
+  }
   if (targetCommit === base.commit || (baseVersion && compareVersions(parsedTarget, { version: baseVersion }) <= 0)) {
     throw new Error("release_nao_progressiva");
   }
