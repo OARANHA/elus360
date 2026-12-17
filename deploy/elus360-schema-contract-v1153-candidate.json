@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "release": "v1.153.0-candidate",
+  "description": "Contrato mínimo de compatibilidade do candidato ELUS360 sobre a base DeskcommCRM v1.153.0, pendente de validação em banco descartável (não é declaração de homologação). Preserva o contrato anterior v1.152.1 e acrescenta colunas 9732 (SMS) e 9734 (motivo da queda). 9733 é índice único e 9735 é migração operacional; validar separadamente. Não autoriza DDL em produção.",
+  "tables": {
+    "contacts": [
+      "id",
+      "organization_id",
+      "name",
+      "last_activity_at",
+      "zip_code",
+      "street",
+      "number",
+      "complement",
+      "district",
+      "city",
+      "state",
+      "phone_type",
+      "phone_whatsapp",
+      "avatar_source"
+    ],
+    "conversations": [
+      "id",
+      "organization_id",
+      "contact_id",
+      "last_message_at",
+      "last_message_preview",
+      "unread_count_for_assignee",
+      "sector_id"
+    ],
+    "importacoes_de_historico": [
+      "id",
+      "organization_id",
+      "channel_session_id",
+      "status",
+      "origem",
+      "escopo",
+      "desde",
+      "ate",
+      "evento_de_saida_id",
+      "numero_esperado"
+    ],
+    "system_version": [
+      "current_version",
+      "runtime_confirmation",
+      "agent_last_seen_at"
+    ],
+    "ai_agent_mcp_servers": [
+      "id",
+      "organization_id",
+      "agent_id"
+    ],
+    "mcp_oauth_pedidos": [
+      "id",
+      "organization_id",
+      "servidor_id"
+    ],
+    "contato_mcp_credenciais": [
+      "id",
+      "organization_id",
+      "servidor_id",
+      "contact_id"
+    ],
+    "calendar_event_types": [
+      "id",
+      "organization_id",
+      "reminder_meta_template_id",
+      "teto_de_vagas_por_dia"
+    ],
+    "contact_phones": [
+      "id",
+      "organization_id",
+      "contact_id",
+      "phone_number",
+      "tipo",
+      "whatsapp",
+      "wa_lid"
+    ],
+    "attendant_sectors": [
+      "id",
+      "organization_id",
+      "name",
+      "schedule"
+    ],
+    "attendant_sector_members": [
+      "organization_id",
+      "user_id",
+      "sector_id"
+    ],
+    "channel_sessions": [
+      "id",
+      "organization_id",
+      "entry_pipeline_id",
+      "entry_stage_id",
+      "conversa_nova_cria_negocio",
+      "label_color",
+      "health_probe_at",
+      "twilio_phone_number_sid",
+      "twilio_account_sid"
+    ],
+    "channel_routing_policies": [
+      "id",
+      "organization_id",
+      "channel_session_id",
+      "sector_id"
+    ],
+    "attendant_availability": [
+      "organization_id",
+      "user_id",
+      "is_available",
+      "capacity",
+      "capacity_unlimited",
+      "schedule",
+      "online_any_time"
+    ],
+    "automation_rule_runs": [
+      "id",
+      "organization_id",
+      "rule_id",
+      "last_seen_at"
+    ],
+    "channel_knobs": [
+      "horario_por_dia",
+      "conversas_novas_por_hora",
+      "conversas_novas_por_dia"
+    ],
+    "agent_inbox_items": [
+      "negocios"
+    ],
+    "meta_ads_click_refs": [
+      "client_ip_address",
+      "client_user_agent"
+    ],
+    "mensagens_agendadas": [
+      "media_storage_path",
+      "media_filename",
+      "media_mime",
+      "media_size_bytes"
+    ],
+    "meta_ads_conversion_rules": [
+      "meta_event_da_pagina"
+    ],
+    "channel_session_health": [
+      "episode_started_at",
+      "episode_drops",
+      "episode_origin"
+    ],
+    "messages": [
+      "abre_conversa"
+    ],
+    "calendar_service_professionals": [
+      "position"
+    ],
+    "proposal_templates": [
+      "mostrar_itens",
+      "mostrar_condicoes"
+    ],
+    "channel_comments": [
+      "id",
+      "organization_id",
+      "channel_session_id",
+      "provider",
+      "platform",
+      "external_id",
+      "post_id",
+      "post_url",
+      "author_id",
+      "author_username",
+      "author_name",
+      "text",
+      "contact_id",
+      "comment_created_at",
+      "created_at"
+    ],
+    "efeitos_da_entrada": [
+      "message_id",
+      "organization_id",
+      "iniciado_em",
+      "concluido_em"
+    ],
+    "llm_calls": [
+      "motivo_da_queda"
+    ]
+  }
+}
