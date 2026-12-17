@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 test("ELUS360 Portainer runtime observer: exact image identity, divergence and authenticated envelope", () => {
@@ -108,4 +109,20 @@ with patch.object(m, "http_json", side_effect=fake_http), \
   assert.equal(result.error, undefined);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /ELUS360_HEARTBEAT_ACCEPTED/);
+});
+test("Portainer observation must not dispatch host-update runs", () => {
+  const route = readFileSync("app/api/v1/system/agent/route.ts", "utf8");
+  const start = route.indexOf('if (payload.kind === "runtime_observation")');
+  const end = route.indexOf('if (payload.kind === "heartbeat")', start);
+  assert.ok(start > 0 && end > start);
+  const observationBranch = route.slice(start, end);
+  assert.match(observationBranch, /observer_only: true/);
+  assert.doesNotMatch(observationBranch, /system_update_runs|latest_version|changelog_raw|update_requested/);
+
+  const update = readFileSync("app/api/v1/system/update/route.ts", "utf8");
+  assert.match(update, /observer\.data\.observer_only === true/);
+
+  const version = readFileSync("app/api/v1/system/version/route.ts", "utf8");
+  assert.match(version, /update_available:\s*!observerOnly &&/);
+  assert.match(version, /agent_online:\s*!observerOnly &&/);
 });
