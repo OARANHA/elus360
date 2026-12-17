@@ -352,7 +352,6 @@ export async function POST(req: NextRequest): Promise<Response> {
       ? {
           ...payload.runtime_confirmation,
           supports_forced_update: payload.supports_forced_update,
-          observer_only: false,
         }
       : null;
     const { error } = await db
