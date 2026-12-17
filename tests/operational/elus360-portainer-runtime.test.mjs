@@ -18,6 +18,18 @@ spec = importlib.util.spec_from_file_location("elus360_portainer_runtime_tested"
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 
+with patch.dict(os.environ, {"ELUS360_HEARTBEAT_SECRET": "render-secret"}, clear=True):
+    assert m.operator_secret("ELUS360_HEARTBEAT_SECRET") == "render-secret"
+with patch.dict(os.environ, {"ELUS360_HEARTBEAT_SECRET": "render" + chr(10) + "secret"}, clear=True):
+    try:
+        m.operator_secret("ELUS360_HEARTBEAT_SECRET")
+        raise AssertionError("multiline secret accepted")
+    except ValueError:
+        pass
+with patch.dict(os.environ, {"ELUS360_HEARTBEAT_SECRET_FILE": "/run/credentials/unit/heartbeat_secret"}, clear=True), \
+     patch.object(m.Path, "read_text", return_value="render-secret" + chr(10)):
+    assert m.operator_secret("ELUS360_HEARTBEAT_SECRET") == "render-secret"
+
 sha = "a" * 40
 digest = "b" * 64
 iid = "sha256:" + "c" * 64
@@ -125,4 +137,17 @@ test("Portainer observation must not dispatch host-update runs", () => {
   const version = readFileSync("app/api/v1/system/version/route.ts", "utf8");
   assert.match(version, /update_available:\s*!observerOnly &&/);
   assert.match(version, /agent_online:\s*!observerOnly &&/);
+});
+
+test("systemd observer is periodic, least-privilege and cannot execute the legacy updater", () => {
+  const service = readFileSync("deploy/systemd/elus360-runtime-observer.service", "utf8");
+  const timer = readFileSync("deploy/systemd/elus360-runtime-observer.timer", "utf8");
+  assert.match(service, /ExecStart=.*--heartbeat --release auto/);
+  assert.match(service, /LoadCredential=portainer_api_key:/);
+  assert.match(service, /LoadCredential=heartbeat_secret:/);
+  assert.match(service, /NoNewPrivileges=yes/);
+  assert.match(service, /ProtectSystem=strict/);
+  assert.doesNotMatch(service, /docker\.sock|agent\.sh|update\.sh|--execute|--pre-migration/);
+  assert.match(timer, /OnUnitInactiveSec=5min/);
+  assert.match(timer, /Unit=elus360-runtime-observer\.service/);
 });
