@@ -35,13 +35,23 @@ export function VersionFooter({
   // número vazio, apontando para uma tela que não tem o que oferecer.
   const alerta = data.is_owner && data.update_available;
 
-  const instalada = (
+  const execucaoNaoConfirmada = data.identity && data.identity.status !== "confirmed";
+  const tituloCompleto = execucaoNaoConfirmada
+    ? `${titulo} · ${t("Execução não confirmada")}`
+    : titulo;
+  const instalada = collapsed ? (
     <p
-      className={cn("px-3 py-1 text-[11px] text-muted-foreground", collapsed && "px-0 text-center")}
-      title={titulo}
+      className="min-w-0 max-w-full overflow-hidden px-0 py-1 text-center text-[10px] leading-tight text-muted-foreground"
+      title={tituloCompleto}
+      aria-label={tituloCompleto}
     >
-      {collapsed && label ? label.split(".").slice(0, 2).join(".") : titulo}
-      {data.identity && data.identity.status !== "confirmed" && (
+      {label ? label.split(".").slice(0, 2).join(".") : "—"}
+      {execucaoNaoConfirmada && <span className="block" aria-hidden="true">?</span>}
+    </p>
+  ) : (
+    <p className="min-w-0 max-w-full break-words px-3 py-1 text-[11px] text-muted-foreground" title={tituloCompleto}>
+      {titulo}
+      {execucaoNaoConfirmada && (
         <span className="block text-[10px]">{t("Execução não confirmada")}</span>
       )}
     </p>

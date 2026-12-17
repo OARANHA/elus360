@@ -62,6 +62,7 @@ export async function GET(_req: NextRequest): Promise<Response> {
   const now = new Date();
   const identity = runtimeIdentity(version?.runtime_confirmation, version?.agent_last_seen_at, now);
   const observation = runtimeConfirmationSchema.safeParse(version?.runtime_confirmation);
+  const observerOnly = observation.success && observation.data.observer_only === true;
   const current =
     identity.status === "legacy" ? (version?.current_version ?? "") : (identity.base_version ?? "");
 
@@ -221,6 +222,7 @@ export async function GET(_req: NextRequest): Promise<Response> {
     smtp_configured: smtpConfigurado,
     latest_version: latest,
     update_available:
+      !observerOnly &&
       // `!acabouDeInstalar` é o degrau histórico: na janela logo após um
       // sucesso, o host ainda não bateu, `current` nomeia a versão antiga e a
       // tela reofereceria "Atualizar agora" para o que acabou de ser instalado.
@@ -246,7 +248,8 @@ export async function GET(_req: NextRequest): Promise<Response> {
     // frente da publicada" para quem nunca gravou este campo (linha ainda
     // não tocada por nenhum heartbeat, coluna com o default da migration).
     has_known_release: version?.has_known_release ?? true,
-    agent_online: !Number.isNaN(lastSeen) && now.getTime() - lastSeen < AGENT_OFFLINE_AFTER_MS,
+    agent_online:
+      !observerOnly && !Number.isNaN(lastSeen) && now.getTime() - lastSeen < AGENT_OFFLINE_AFTER_MS,
     // A IDADE DO RETRATO (#3488). `agent_online` sozinho não alcança: com 24h
     // de paciência, o retrato fica quatro horas velho e a tela continua
     // afirmando "é a mais recente" com convicção total. Este campo é a mesma

@@ -8,8 +8,8 @@
     "repository": "OARANHA/elus360"
   },
   "integrated_upstream": {
-    "release": "v1.108.0",
-    "commit": "0b60c5abaace17922ae645399a6a6183a5f5c357",
+    "release": "v1.153.0",
+    "commit": "640dc051e4fbb728c4fc84673feda2f016fd711b",
     "fork_release": "ELUS360 v1.108.4",
     "fork_commit": "14c4cb0d893a92d14cb4695ef8b7f251ee1856b1",
     "fork_tree": "bd1b5674ce8232dd3c2edff56c8132fad4a1b7fa",
@@ -20,7 +20,7 @@
       "deleted": 0,
       "total": 469
     },
-    "registration": "git merge -s ours, sem alterar arquivos; obrigatório merge commit na integração da branch, nunca squash/rebase"
+    "registration": "Integração por merge commit real (dois pais, segundo pai upstream v1.153.0); não usar squash/rebase. fork_commit/fork_tree abaixo documentam o baseline histórico v1.108.4, não a release atual."
   },
   "conflict_policy": [
     {

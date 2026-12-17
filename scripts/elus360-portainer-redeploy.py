@@ -15,6 +15,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from datetime import datetime, timezone
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -75,7 +76,7 @@ def digest_refs(notes: str, tag: str) -> dict[str, str]:
     return refs
 
 
-def official_release(tag: str) -> tuple[dict[str, str], str]:
+def official_release(tag: str, *, require_current_main: bool = True) -> tuple[dict[str, str], str]:
     if not TAG.fullmatch(tag):
         raise ValueError("release deve ser vN.N.N")
     release = http_json(f"https://api.github.com/repos/{REPO}/releases/tags/{tag}")
@@ -96,7 +97,7 @@ def official_release(tag: str) -> tuple[dict[str, str], str]:
         raise ValueError("tag Git invalida")
     if tag_ref.get("object", {}).get("type") != "commit":
         raise ValueError("tags anotadas exigem validacao adicional")
-    if actual_main != tag_sha:
+    if require_current_main and actual_main != tag_sha:
         raise ValueError("main divergiu da release; publique uma nova release antes do GitOps")
     return digest_refs(release.get("body") or "", tag), tag_sha
 
@@ -171,13 +172,132 @@ def inspect_containers(key: str, refs: dict[str, str]) -> bool:
     return True
 
 
+def observe_runtime(key: str, tag: str, refs: dict[str, str], sha: str) -> dict:
+    """Read only the deployed stack; never trust a tag or health alone."""
+    prefix = f"{PORTAINER}/api/endpoints/{ENDPOINT_ID}/docker"
+    stack_url = f"{PORTAINER}/api/stacks/{STACK_ID}"
+    stack = http_json(stack_url, key=key)
+    _, pins = stack_environment(stack, refs)
+    if deployed_commit_hash(stack) != sha or any(pins[var] != refs[name] for var, name, _ in SERVICES):
+        raise ValueError("stack nao corresponde a release publicada")
+    def collect():
+        rows = http_json(prefix + "/containers/json?all=1", key=key)
+        result = []
+        for var, name, container_name in SERVICES:
+            matches = [r for r in rows if "/" + container_name in r.get("Names", [])]
+            if len(matches) != 1:
+                raise ValueError("container ausente ou ambiguo")
+            cid = matches[0].get("Id", "")
+            if not re.fullmatch(r"[a-f0-9]{64}", cid):
+                raise ValueError("ID de container invalido")
+            c = http_json(prefix + "/containers/" + cid + "/json", key=key)
+            labels = c.get("Config", {}).get("Labels") or {}
+            role = var.removesuffix("_IMAGE").lower()
+            iid = c.get("Image", "")
+            if (c.get("Id") != cid or labels.get("com.docker.compose.project") != "elus"
+                    or labels.get("com.docker.compose.service") != role
+                    or not DIGEST.fullmatch(iid)):
+                raise ValueError("identidade do container invalida")
+            image = http_json(prefix + "/images/" + iid + "/json", key=key)
+            digest = refs[name].split("@", 1)[1]
+            expected = f"{IMAGE_NS}/{name}@{digest}"
+            meta = image.get("Config", {}).get("Labels") or {}
+            state = c.get("State", {})
+            verified = (image.get("Id") == iid and expected in (image.get("RepoDigests") or [])
+                        and meta.get("org.opencontainers.image.source") == f"https://github.com/{REPO}"
+                        and meta.get("org.opencontainers.image.revision") == sha)
+            result.append(dict(role=role, container_id=cid, image_id=iid, revision=sha if verified else None,
+                               base_version=tag[1:] if verified else None, base_revision=sha if verified else None,
+                               source_verified=verified, running=state.get("Running") is True,
+                               healthy=state.get("Health", {}).get("Status") == "healthy"))
+        return result
+    services = collect()
+    if services != collect():
+        raise ValueError("runtime mudou durante coleta")
+    assert_stack_unchanged(stack, http_json(stack_url, key=key))
+    if not all(s["source_verified"] and s["running"] and s["healthy"] for s in services):
+        raise ValueError("runtime sem evidencia completa")
+    health = http_json("https://elus.wandora.com.br/api/v1/health", timeout=15).get("data", {})
+    if health.get("version") != sha or health.get("status") != "healthy":
+        raise ValueError("health publica diverge da release")
+    return dict(schema=1, collected_at=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+                project="elus", published_release=tag, supports_forced_update=False,
+                services=services, issues=[])
+
+
+def observed_portainer_release(key: str) -> str:
+    """Derive a candidate from the three pinned stack images, never from a fixed timer version."""
+    stack = http_json(f"{PORTAINER}/api/stacks/{STACK_ID}", key=key)
+    if (stack.get("Id") != STACK_ID or stack.get("Name") != "elus" or
+        stack.get("EndpointId") != ENDPOINT_ID or stack.get("Type") != 2 or
+        (stack.get("GitConfig") or {}).get("URL") != f"https://github.com/{REPO}" or
+        (stack.get("GitConfig") or {}).get("ReferenceName") != "refs/heads/main"):
+        raise ValueError("stack fora do destino permitido")
+    items = stack.get("Env")
+    if not isinstance(items, list) or not all(isinstance(e, dict) for e in items):
+        raise ValueError("variaveis da stack ausentes")
+    names = [e.get("name") for e in items]
+    if len(names) != len(set(names)):
+        raise ValueError("variaveis duplicadas")
+    by_name = {e.get("name"): e.get("value") for e in items}
+    versions = set()
+    for var, package, _ in SERVICES:
+        pin = by_name.get(var)
+        pattern = rf"^{re.escape(IMAGE_NS)}/{re.escape(package)}:([0-9]+\.[0-9]+\.[0-9]+)@sha256:[a-f0-9]{{64}}$"
+        match = re.fullmatch(pattern, pin) if isinstance(pin, str) else None
+        if match is None:
+            raise ValueError("pin de imagem ausente ou invalido")
+        versions.add(match.group(1))
+    if len(versions) != 1:
+        raise ValueError("versoes de imagem divergentes")
+    return "v" + versions.pop()
+
+
+def operator_secret(name: str) -> str:
+    """Allow root-provisioned systemd credentials without exporting token values."""
+    file_name = os.environ.get(name + "_FILE", "")
+    if file_name:
+        if not os.path.isabs(file_name):
+            raise ValueError("caminho de credencial deve ser absoluto")
+        value = Path(file_name).read_text(encoding="utf-8").strip()
+    else:
+        value = os.environ.get(name, "").strip()
+    if not value or len(value) > 4096 or any(c in value for c in "\r\n"):
+        raise ValueError("credencial ausente ou invalida")
+    return value
+
+
+def send_runtime_heartbeat(key: str, tag: str) -> None:
+    secret = operator_secret("ELUS360_HEARTBEAT_SECRET")
+    if tag == "auto":
+        tag = observed_portainer_release(key)
+    refs, sha = official_release(tag, require_current_main=False)
+    snapshot = observe_runtime(key, tag, refs, sha)
+    payload = dict(kind="runtime_observation", runtime_confirmation=snapshot)
+    req = Request("https://elus.wandora.com.br/api/v1/system/agent",
+                  headers={"Authorization": "Bearer " + secret, "Content-Type": "application/json"},
+                  data=json.dumps(payload).encode(), method="POST")
+    with build_opener(NoRedirect()).open(req, timeout=25) as response:
+        if response.status != 200 or json.load(response).get("data", {}).get("runtime_confirmed") is not True:
+            raise ValueError("heartbeat nao confirmado pelo CRM")
+    # Never consume update_requested or execute an update.
+    print("ELUS360_HEARTBEAT_ACCEPTED")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--release", required=True)
     parser.add_argument("--execute", action="store_true", help="Mutacao protegida; exige aprovacao exata")
     parser.add_argument("--pre-migration", action="store_true", help="Somente release+Portainer; sem schema, sem mutacao")
+    parser.add_argument("--heartbeat", action="store_true", help="Observacao e heartbeat; nunca redeploy")
     args = parser.parse_args(argv)
     try:
+        if args.heartbeat:
+            if args.execute or args.pre_migration:
+                raise ValueError("heartbeat nao pode combinar com deploy")
+            key = operator_secret("ELUS360_PORTAINER_API_KEY")
+            send_runtime_heartbeat(key, args.release)
+            return 0
         if args.execute and args.pre_migration:
             raise ValueError("nao e permitido pular schema gate durante redeploy")
         refs, sha = official_release(args.release)

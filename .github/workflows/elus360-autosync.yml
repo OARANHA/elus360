@@ -1,0 +1,79 @@
+name: ELUS360 AutoSync - stable release discovery
+
+on:
+  schedule:
+    - cron: "23 9 * * *"
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Official stable tag (optional)
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: elus360-autosync
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    if: github.repository == 'OARANHA/elus360'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Detect stable official release
+        id: discovery
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ELUS_TARGET_RELEASE: ${{ inputs.release }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ELUS_INTEGRATED_RELEASE="$(node -p 'require("./config/elus360-upstream-sync.json").integrated_upstream.release')"
+          node scripts/elus360-autosync.mjs > "$RUNNER_TEMP/decision.json"
+          cat "$RUNNER_TEMP/decision.json"
+          echo "status=$(node -p 'require(process.argv[1]).status' "$RUNNER_TEMP/decision.json")" >> "$GITHUB_OUTPUT"
+          echo "release=$(node -p 'require(process.argv[1]).release || ""' "$RUNNER_TEMP/decision.json")" >> "$GITHUB_OUTPUT"
+          echo "sha=$(node -p 'require(process.argv[1]).sha || ""' "$RUNNER_TEMP/decision.json")" >> "$GITHUB_OUTPUT"
+      - name: Open draft only when textual merge is conflict-free
+        if: steps.discovery.outputs.status == 'candidate'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_RELEASE: ${{ steps.discovery.outputs.release }}
+          TARGET_SHA: ${{ steps.discovery.outputs.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          BRANCH="autosync/deskcommcrm-${TARGET_RELEASE}"
+          if [ "$(gh pr list --state open --head "$BRANCH" --json number --jq 'length')" != 0 ]; then
+            echo "Already open: $BRANCH"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote add upstream https://github.com/melgarafael/DeskcommCRM.git
+          node scripts/elus360-upstream-sync.mjs fetch-ref --release "$TARGET_RELEASE" --expected-sha "$TARGET_SHA"
+          rc=0
+          node scripts/elus360-upstream-sync.mjs inspect --target "$TARGET_RELEASE" > "$RUNNER_TEMP/inspect.json" || rc=$?
+          test "$rc" = 0 || test "$rc" = 2
+          cat "$RUNNER_TEMP/inspect.json"
+          if [ "$rc" != 0 ]; then
+            echo 'BLOCKED: conflicts require a human review.'
+            exit 0
+          fi
+          git switch -c "$BRANCH"
+          git merge --no-ff --no-edit "refs/elus-upstream/tags/$TARGET_RELEASE"
+          node -e 'const fs=require("fs"); const p="config/elus360-upstream-sync.json"; const c=JSON.parse(fs.readFileSync(p)); c.integrated_upstream.release=process.env.TARGET_RELEASE; c.integrated_upstream.commit=process.env.TARGET_SHA; fs.writeFileSync(p,JSON.stringify(c,null,2)+"\n");'
+          git add config/elus360-upstream-sync.json
+          git commit -m "chore(autosync): provenance $TARGET_RELEASE"
+          git push --set-upstream origin "$BRANCH"
+          gh pr create --draft --base main --head "$BRANCH" --title "AutoSync DeskcommCRM $TARGET_RELEASE - review required" --body "Candidate from the official stable tag $TARGET_RELEASE ($TARGET_SHA). No auto-merge, release, image, SQL or production deployment."

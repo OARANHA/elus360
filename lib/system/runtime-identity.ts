@@ -11,6 +11,8 @@ export const runtimeConfirmationSchema = z.object({
   collected_at: z.string().datetime(),
   project: z.string().min(1).max(128),
   supports_forced_update: z.boolean().optional(),
+  /** Read-only Portainer reporter. It never executes update runs. */
+  observer_only: z.boolean().optional(),
   published_release: release.nullable().optional(),
   services: z
     .array(
@@ -168,6 +170,7 @@ export function supportsForcedUpdate(
   return (
     snapshot.success &&
     snapshot.data.supports_forced_update === true &&
+    snapshot.data.observer_only !== true &&
     identity.status === "confirmed" &&
     identity.customized === false
   );

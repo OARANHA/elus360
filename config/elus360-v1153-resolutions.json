@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "base_head": "0eb70c85f4a46adc14ce2db37d8bf6838adaa630",
+  "target_sha": "640dc051e4fbb728c4fc84673feda2f016fd711b",
+  "merge_base": "695b899f90a80fb947fea39b80fabf542aaf48b5",
+  "resolutions": [
+    {
+      "path": "lib/i18n/dicionario.ts",
+      "stages": [
+        "92663e16841360be4102c44310a7a2adafaf3986",
+        "807d69ed48e505f5955fd4785d5813535763dbf1",
+        "efe320bb5a285f985f1f58c240ca92cb7f3fb856"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Conserva entradas de i18n upstream de QR e traduções próprias ELUS.",
+      "result_blob": "ad956df08dc8d629a5c84650276b287017c57e14"
+    },
+    {
+      "path": "supabase/baseline.sql",
+      "stages": [
+        "7f09bda148c73798b04dfa1015c7ed4939e80b32",
+        "6cd32f8a90154e52c756d791ee150d25ef458ad7",
+        "c36cb708e03f0e576c0ad420c9d27d37fe9b4c31"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "baseline_forward",
+      "reason": "Une migrations oficiais 9732-9735 e os quatro forward ELUS 9900-9903; uma única varredura final de anon após funções.",
+      "result_blob": "0533aa62479723f471a12526604cfacd187ce1c4"
+    }
+  ]
+}

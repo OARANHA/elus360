@@ -37,6 +37,7 @@ function place(dir, path, content) {
 function writeConfig(dir, integratedCommit) {
   const source = JSON.parse(readFileSync(CONFIG, "utf8"));
   source.integrated_upstream.commit = integratedCommit;
+  source.integrated_upstream.release = "v1.108.0";
   write(dir, "config/elus360-upstream-sync.json", JSON.stringify(source, null, 2) + "\n");
 }
 
@@ -108,6 +109,27 @@ function withFixture(factory, body) {
   const dir = factory();
   try { body(dir); } finally { rmSync(dir, { recursive: true, force: true }); }
 }
+
+test("target já integrado é idempotente e informa proveniência, sem alterar checkout", () => {
+  withFixture(() => fixture({
+    forkFiles: { "lib/elus360/custom.ts": "elus\n" },
+    targetFiles: { "upstream-feature.txt": "oficial\n" },
+  }), (dir) => {
+    const target = cmd(dir, "rev-parse", "refs/elus-upstream/tags/v1.137.0^{commit}");
+    cmd(dir, "merge", "--no-ff", "-m", "integrar oficial", target);
+    writeConfig(dir, target);
+    commitAll(dir, "atualiza proveniencia");
+    const before = cmd(dir, "rev-parse", "HEAD");
+    const result = run(dir);
+    assert.equal(result.status, 0, result.stderr);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.mode, "already_integrated");
+    assert.equal(report.ancestry.integrated_upstream_is_head_ancestor, true);
+    assert.equal(report.counts.predicted_conflict_paths, 0);
+    assert.equal(cmd(dir, "rev-parse", "HEAD"), before);
+    assert.equal(cmd(dir, "status", "--porcelain"), "");
+  });
+});
 
 test("previsão limpa sai 0 e não altera HEAD nem worktree", () => {
   withFixture(() => fixture({

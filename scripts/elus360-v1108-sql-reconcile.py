@@ -87,6 +87,48 @@ def migration_tree(commit: str) -> dict[str, str]:
     return tree
 
 
+
+def verify_materialized_v1153(official: bytes, custom: list[bytes], committed: bytes):
+    """Check official SQL plus exact ELUS forward blocks, allowing only
+    the documented whitespace at the former ACL boundary.
+
+    The materialized v1.153.0 baseline preserves the four ELUS migrations
+    before the new upstream 9732-9735 SQL, rather than moving them after
+    those migrations. Never reorder executable SQL to satisfy a test.
+    """
+    begin = official.find(ACL_BEGIN)
+    end = official.find(ACL_END, begin)
+    if begin < 0 or end <= begin or official.count(ACL_BEGIN) != 1:
+        fail('official ACL sweep missing or duplicated')
+    sweep = official[begin:end].rstrip(b'\n') + b'\n'
+    if committed.count(ACL_BEGIN) != 1 or not committed.endswith(sweep):
+        fail('materialized final ACL sweep differs from pinned upstream')
+    source = committed[:-len(sweep)]
+    original_source = source
+    positions = []
+    for path, data in zip(MIGRATIONS, custom, strict=True):
+        block = (
+            ('\n-- ELUS360_FORWARD_BEGIN ' + path + '\n').encode()
+            + data
+            + ('\n-- ELUS360_FORWARD_END ' + path + '\n').encode()
+        )
+        if source.count(block) != 1:
+            fail('ELUS migration block absent, changed or duplicated: ' + path)
+        positions.append(original_source.index(block))
+        source = source.replace(block, b'', 1)
+    # Positions in the original candidate must be ordered. The preceding
+    # byte-exact block checks also reject duplicated or modified SQL.
+    if positions != sorted(positions) or len(set(positions)) != len(MIGRATIONS):
+        fail('unexpected ELUS forward count')
+    expected = official[:begin] + official[end:]
+    junction = b'\n\n' + ACL_END
+    if expected.count(junction) != 1:
+        fail('official ACL relocation boundary changed')
+    expected = expected.replace(junction, b'\n' + ACL_END, 1)
+    if source != expected:
+        fail('materialized baseline differs from official SQL and four ELUS blocks')
+
+
 def verify_materialized_target():
     """Verify the actual integrated HEAD, not the historical clean-base report."""
     target = json.loads(TARGET_CONFIG.read_text())
@@ -112,9 +154,28 @@ def verify_materialized_target():
     entries = [e for e in manifest['resolutions'] if e['path'] == str(BASELINE)]
     if len(entries) != 1 or entries[0]['strategy'] != 'baseline_forward':
         fail('baseline resolution not uniquely identified')
-    pins = entries[0]['migrations']
-    if [p for p, _ in pins] != MIGRATIONS:
+    pins = entries[0].get('migrations')
+    if pins is None:
+        # From v1.153.0 onward the concise resolution manifest records the
+        # materialized baseline blob, while the existing base pins the four ELUS
+        # forward migrations. Never infer a new chain from filenames on disk.
+        if tag != 'v1.153.0' or not entries[0].get('result_blob'):
+            fail('migration pins missing from resolution manifest')
+        base_migrations = migration_tree(base)
+        pins = [[path, base_migrations.get(path)] for path in MIGRATIONS]
+        if any(blob is None for _, blob in pins):
+            fail('ELUS forward migration absent from pinned base')
+    if [p for p, _ in pins] != MIGRATIONS or any(
+        not isinstance(blob, str) or not re.fullmatch(r'[0-9a-f]{40}', blob)
+        for _, blob in pins
+    ):
         fail('unexpected ELUS migration chain')
+    result_blob = entries[0].get('result_blob')
+    if result_blob is not None and (
+        not re.fullmatch(r'[0-9a-f]{40}', result_blob) or
+        git('rev-parse', f'HEAD:{BASELINE}').decode().strip() != result_blob
+    ):
+        fail('materialized baseline differs from resolution result pin')
     official = git('show', f'{actual}:{BASELINE}')
     if git('rev-parse', f'{actual}:{BASELINE}').decode().strip() != entries[0]['stages'][2]:
         fail('official baseline blob differs from resolution pin')
@@ -129,7 +190,10 @@ def verify_materialized_target():
     # A collision with an already distributed ELUS timestamp is resolved ONLY
     # by renaming a new upstream file, preserving its SQL blob and sequence.
     mapping = json.loads(RENAME_CONFIG.read_text())
-    if mapping['schema_version'] != 1 or mapping['target_sha'] != actual:
+    # The v1.153.0 candidate inherits the already-approved 9222 rename from
+    # its integrated v1.152.0 ancestor. Do not re-rename or alter the SQL blob.
+    rename_source = ancestor if tag == 'v1.153.0' else actual
+    if mapping['schema_version'] != 1 or mapping['target_sha'] != rename_source:
         fail('migration rename manifest target mismatch')
     canonical = re.compile(r'supabase/migrations/(\d{14})_(\d{4}_.+\.sql)')
     renamed = {}
@@ -138,6 +202,7 @@ def verify_materialized_target():
         a, b = canonical.fullmatch(old), canonical.fullmatch(new)
         if (not a or not b or a[2] != b[2] or a[1] == b[1] or old in renamed or
             old in base_tree or new in expected or official_tree.get(old) != blob or
+            base_tree.get(new) != blob or
             not any(Path(p).name.startswith(a[1] + '_') for p, _ in pins)):
             fail('unjustified upstream migration rename: ' + old)
         expected[new] = expected.pop(old)
@@ -159,7 +224,9 @@ def verify_materialized_target():
     if len(timestamps) != len(set(timestamps)) or len(numbers) != len(set(numbers)):
         fail('duplicate migration timestamp or number')
     committed = BASELINE.read_bytes()
-    if committed != reconcile(official, custom):
+    if tag == 'v1.153.0':
+        verify_materialized_v1153(official, custom, committed)
+    elif committed != reconcile(official, custom):
         fail('baseline differs from pinned upstream + byte-exact ELUS migrations + final ACL sweep')
     verify_security(committed)
     print(json.dumps({
