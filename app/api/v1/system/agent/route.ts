@@ -21,7 +21,11 @@ import { marcaDaSaida } from "@/lib/branding/saida";
 import { CHANGELOG_MAX_BYTES } from "@/lib/system/changelog";
 import { canTransition, type RunStatus } from "@/lib/system/update-run";
 import { logger } from "@/lib/logger";
-import { runtimeConfirmationSchema, runtimeIdentity, supportsForcedUpdate } from "@/lib/system/runtime-identity";
+import {
+  runtimeConfirmationSchema,
+  runtimeIdentity,
+  supportsForcedUpdate,
+} from "@/lib/system/runtime-identity";
 import {
   enviarAvisoDeJanelaPerdidaNoWhatsapp,
   montarMensagemDeJanelaPerdida,
@@ -345,7 +349,11 @@ export async function POST(req: NextRequest): Promise<Response> {
   if (payload.kind === "heartbeat") {
     const recebidoEm = new Date().toISOString();
     const observacao = payload.runtime_confirmation
-      ? { ...payload.runtime_confirmation, supports_forced_update: payload.supports_forced_update, observer_only: false }
+      ? {
+          ...payload.runtime_confirmation,
+          supports_forced_update: payload.supports_forced_update,
+          observer_only: false,
+        }
       : null;
     const { error } = await db
       .from("system_version")
