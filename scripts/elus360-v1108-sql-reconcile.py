@@ -100,30 +100,31 @@ def verify_materialized_v1153(official: bytes, custom: list[bytes], committed: b
     end = official.find(ACL_END, begin)
     if begin < 0 or end <= begin or official.count(ACL_BEGIN) != 1:
         fail('official ACL sweep missing or duplicated')
-    sweep = official[begin:end].rstrip(b'\\n') + b'\\n'
+    sweep = official[begin:end].rstrip(b'\n') + b'\n'
     if committed.count(ACL_BEGIN) != 1 or not committed.endswith(sweep):
         fail('materialized final ACL sweep differs from pinned upstream')
     source = committed[:-len(sweep)]
+    original_source = source
     positions = []
     for path, data in zip(MIGRATIONS, custom, strict=True):
         block = (
-            ('\\n-- ELUS360_FORWARD_BEGIN ' + path + '\\n').encode()
+            ('\n-- ELUS360_FORWARD_BEGIN ' + path + '\n').encode()
             + data
-            + ('\\n-- ELUS360_FORWARD_END ' + path + '\\n').encode()
+            + ('\n-- ELUS360_FORWARD_END ' + path + '\n').encode()
         )
         if source.count(block) != 1:
             fail('ELUS migration block absent, changed or duplicated: ' + path)
-        positions.append(source.index(block))
+        positions.append(original_source.index(block))
         source = source.replace(block, b'', 1)
     # Positions in the original candidate must be ordered. The preceding
     # byte-exact block checks also reject duplicated or modified SQL.
-    if len(positions) != len(MIGRATIONS):
+    if positions != sorted(positions) or len(set(positions)) != len(MIGRATIONS):
         fail('unexpected ELUS forward count')
     expected = official[:begin] + official[end:]
-    junction = b'\\n\\n' + ACL_END
+    junction = b'\n\n' + ACL_END
     if expected.count(junction) != 1:
         fail('official ACL relocation boundary changed')
-    expected = expected.replace(junction, b'\\n' + ACL_END, 1)
+    expected = expected.replace(junction, b'\n' + ACL_END, 1)
     if source != expected:
         fail('materialized baseline differs from official SQL and four ELUS blocks')
 
