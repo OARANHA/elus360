@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "release": "v1.152.0",
-  "description": "Contrato mínimo de compatibilidade operacional pós-migrations da v1.152.0 do fork ELUS360. Preserva integralmente os requisitos da v1.137.2 e inclui colunas e tabelas obrigatórias adicionadas pelo baseline até a migration 9731 (incluindo canais, entrada de mensagens, Meta, agenda e propostas). Exclui tabelas provisionadas apenas sob demanda por módulos opcionais. Não substitui reconciliação integral do baseline, backup restaurável nem aceite funcional.",
+  "release": "v1.152.1",
+  "description": "Contrato mínimo de compatibilidade operacional pós-migrations da v1.152.1 do fork ELUS360. Preserva integralmente os requisitos da v1.137.2 e inclui colunas e tabelas obrigatórias adicionadas pelo baseline até a migration 9731 (incluindo canais, entrada de mensagens, Meta, agenda e propostas). Exclui tabelas provisionadas apenas sob demanda por módulos opcionais. Não substitui reconciliação integral do baseline, backup restaurável nem aceite funcional.",
   "tables": {
     "contacts": [
       "id",
