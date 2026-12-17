@@ -70,6 +70,10 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
   "publish-image.yml::elus-doc-scope": { condicao: null, efeito: "Classificação documental obrigatória; falha não autoriza pular." },
   "elus360-v1102-candidate.yml::elus-doc-scope": { condicao: null, efeito: "Classificação documental obrigatória; falha não autoriza pular." },
   "elus360-ci-scope.yml::classify": { condicao: null, efeito: "Classifica a árvore exata; incerteza exige suite completa." },
+  "elus360-autosync.yml::discover": {
+    condicao: "github.repository == 'OARANHA/elus360'",
+    efeito: "Detecta releases oficiais estáveis; o job só cria PR Draft de candidato sem merge ou deploy.",
+  },
   // --- a cadeia que leva o conserto até a VPS ---------------------------------
   "release.yml::abrir-pr-de-release": {
     condicao: "github.repository == 'melgarafael/DeskcommCRM' && github.event_name == 'workflow_dispatch'",
