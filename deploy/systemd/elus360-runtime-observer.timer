@@ -1,0 +1,11 @@
+[Unit]
+Description=Verify ELUS360 Portainer runtime every five minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=5min
+AccuracySec=15s
+Unit=elus360-runtime-observer.service
+
+[Install]
+WantedBy=timers.target
