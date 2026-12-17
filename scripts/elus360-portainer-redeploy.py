@@ -243,7 +243,7 @@ def observed_portainer_release(key: str) -> str:
     versions = set()
     for var, package, _ in SERVICES:
         pin = by_name.get(var)
-        pattern = rf"^{re.escape(IMAGE_NS)}/{re.escape(package)}:([0-9]+\\.[0-9]+\\.[0-9]+)@sha256:[a-f0-9]{{64}}$"
+        pattern = rf"^{re.escape(IMAGE_NS)}/{re.escape(package)}:([0-9]+\.[0-9]+\.[0-9]+)@sha256:[a-f0-9]{{64}}$"
         match = re.fullmatch(pattern, pin) if isinstance(pin, str) else None
         if match is None:
             raise ValueError("pin de imagem ausente ou invalido")
