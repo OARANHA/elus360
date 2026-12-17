@@ -228,8 +228,8 @@ class OfflineUpgradeFlowTests(unittest.TestCase):
             mock_commands = {
                 "gh": """#!/bin/sh
 case "$*" in
-  *"releases/tags/v1.152.0"*) echo true ;;
-  *"git/ref/tags/v1.152.0"*) echo "commit $MOCK_SHA" ;;
+  *"releases/tags/v1.152.1"*) echo true ;;
+  *"git/ref/tags/v1.152.1"*) echo "commit $MOCK_SHA" ;;
   *"branches/main"*) echo "$MOCK_MAIN_SHA" ;;
   *) exit 42 ;;
 esac
@@ -266,10 +266,10 @@ exit 41
                 "ELUS360_SUPABASE_SERVICE_ROLE_KEY": "fixture-only-not-real",
                 "SUPABASE_DB_ADMIN_URL": "postgresql://postgres@db.abcdefghijklmnopqrst.supabase.co:5432/postgres",
                 "ELUS360_BACKUP_POLICY": "verified",
-                "ELUS360_DEPLOY_APPROVAL": "DEPLOY-ELUS360:v1.152.0",
+                "ELUS360_DEPLOY_APPROVAL": "DEPLOY-ELUS360:v1.152.1",
             })
             command = ["bash", str(ROOT / "scripts/elus360-portainer-upgrade.sh"),
-                       "v1.152.0", "--schema-only"]
+                       "v1.152.1", "--schema-only"]
 
             without_token = dict(env)
             without_token.pop("GH_TOKEN")
@@ -287,6 +287,28 @@ exit 41
             self.assertIn("tag, workflow e main divergem; sem DDL", blocked.stderr)
             self.assertFalse(docker_log.exists(), "DDL tentado com SHA divergente")
 
+            exception = dict(env, ELUS360_BACKUP_POLICY="DISPENSO-COMPROVACAO:v1.152.1",
+                             GITHUB_ACTOR="OARANHA", GITHUB_TRIGGERING_ACTOR="OARANHA",
+                             GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_RUN_ATTEMPT="1",
+                             GITHUB_WORKFLOW_REF="OARANHA/elus360/.github/workflows/elus360-portainer-upgrade.yml@refs/heads/main")
+            for key, value in [
+                ("GITHUB_ACTOR", "other"), ("GITHUB_TRIGGERING_ACTOR", "other"),
+                ("GITHUB_EVENT_NAME", "push"), ("GITHUB_RUN_ATTEMPT", "2"),
+                ("GITHUB_WORKFLOW_REF", "other"), ("ELUS360_BACKUP_POLICY", ""),
+                ("ELUS360_BACKUP_POLICY", "DISPENSO-COMPROVACAO:v1.152.0"),
+                ("MOCK_MAIN_SHA", "b" * 40),
+            ]:
+                with self.subTest(key=key, value=value):
+                    denied = subprocess.run(command, cwd=ROOT, env={**exception, key: value},
+                                            capture_output=True, text=True, timeout=10)
+                    self.assertEqual(denied.returncode, 3)
+                    self.assertFalse(docker_log.exists())
+            allowed = subprocess.run(command, cwd=ROOT, env=exception,
+                                     capture_output=True, text=True, timeout=10)
+            self.assertIn("extensoes Supabase nao puderam ser verificadas", allowed.stderr)
+            self.assertTrue(docker_log.exists())
+            docker_log.unlink()
+
             # Stub falha em docker sem rede e SEM psql real. Chegar ao guard
             # de extensoes comprova que o gate autenticado passa.
             result = subprocess.run(command, cwd=ROOT, env=env,
@@ -297,23 +319,23 @@ exit 41
 
     def test_schema_only_rejects_unverified_backup_policy_before_ddl(self):
         workflow = (ROOT / ".github/workflows/elus360-portainer-upgrade.yml").read_text(encoding="utf-8")
-        self.assertIn("options: [verified]", workflow)
-        self.assertNotIn("options: [verified, waived]", workflow)
-        self.assertNotIn("waiver_confirmation:", workflow)
-        self.assertNotIn("DISPENSO-BACKUP", workflow)
+        self.assertIn('"$GITHUB_ACTOR" == OARANHA', workflow)
+        self.assertIn('"$GITHUB_TRIGGERING_ACTOR" == OARANHA', workflow)
+        self.assertIn('"$GITHUB_RUN_ATTEMPT" == 1', workflow)
+        self.assertIn('DISPENSO-COMPROVACAO:v1.152.1', workflow)
         # Um valor legado/forjado nao pode liberar um script com DDL. A URL e
         # a chave sao dubles locais; nenhuma requisicao ocorre antes da guarda.
         env = dict(os.environ)
         env.update({
             "ELUS360_SUPABASE_URL": "https://example.supabase.co",
             "ELUS360_SUPABASE_SERVICE_ROLE_KEY": "fixture-not-a-secret",
-            "ELUS360_DEPLOY_APPROVAL": "DEPLOY-ELUS360:v1.152.0",
+            "ELUS360_DEPLOY_APPROVAL": "DEPLOY-ELUS360:v1.152.1",
             "ELUS360_BACKUP_POLICY": "waived",
         })
         env.pop("ELUS360_PORTAINER_API_KEY", None)
         result = subprocess.run(
             ["bash", str(ROOT / "scripts/elus360-portainer-upgrade.sh"),
-             "v1.152.0", "--schema-only"],
+             "v1.152.1", "--schema-only"],
             cwd=ROOT, env=env, capture_output=True, text=True, timeout=10, check=False,
         )
         self.assertEqual(result.returncode, 3)

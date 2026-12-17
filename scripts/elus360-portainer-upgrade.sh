@@ -51,10 +51,15 @@ fi
 
 [ "${ELUS360_DEPLOY_APPROVAL:-}" = "DEPLOY-ELUS360:$TAG" ] ||
   no_go 'aprovacao especifica da release ausente'
-# Backup real e restauracao isolada sao gate operacional obrigatorio.
-# A flag verified e atestado do operador, NAO comprovacao automatica do restore.
-[ "${ELUS360_BACKUP_POLICY:-}" = verified ] ||
-  no_go 'backup restauravel verificado e obrigatorio; waived proibido'
+# Excecao explicita apenas para o primeiro disparo manual do proprietario nesta release.
+if [[ "${ELUS360_BACKUP_POLICY:-}" != verified ]]; then
+  [[ "$MODE" == --schema-only && "$TAG" == v1.152.1 &&
+     "${ELUS360_BACKUP_POLICY:-}" == DISPENSO-COMPROVACAO:v1.152.1 &&
+     "${GITHUB_EVENT_NAME:-}" == workflow_dispatch && "${GITHUB_RUN_ATTEMPT:-}" == 1 &&
+     "${GITHUB_ACTOR:-}" == OARANHA && "${GITHUB_TRIGGERING_ACTOR:-}" == OARANHA &&
+     "${GITHUB_WORKFLOW_REF:-}" == OARANHA/elus360/.github/workflows/elus360-portainer-upgrade.yml@refs/heads/main ]] ||
+    no_go 'backup restauravel verificado e obrigatorio sem excecao especifica do proprietario'
+fi
 [ -n "${SUPABASE_DB_ADMIN_URL:-}" ] || no_go 'admin URL de esquema ausente'
 command -v docker >/dev/null 2>&1 || no_go 'docker requerido para psql efemero'
 # The database host must belong to the same Supabase project as the API gate.

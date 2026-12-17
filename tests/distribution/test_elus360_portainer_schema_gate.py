@@ -26,7 +26,7 @@ class FakeResponse:
 class GateTests(unittest.TestCase):
     def test_current_contract_exact_release(self):
         config = json.loads((ROOT / "deploy" / "elus360-schema-contract.json").read_text())
-        tables = gate.validate_contract(config, "v1.152.0")
+        tables = gate.validate_contract(config, "v1.152.1")
         self.assertIn("importacoes_de_historico", tables)
         self.assertIn("runtime_confirmation", tables["system_version"])
         with self.assertRaises(ValueError):
@@ -41,7 +41,7 @@ class GateTests(unittest.TestCase):
             gate.validate_contract(config, "v1.108.3")
 
     def test_offline_publication_gate_never_contacts_database(self):
-        for tag, expected in [("v1.152.0", 0), ("v1.137.2", 3), ("v1.137.1", 3), ("v1.108.4", 3)]:
+        for tag, expected in [("v1.152.1", 0), ("v1.137.2", 3), ("v1.137.1", 3), ("v1.108.4", 3)]:
             with self.subTest(tag=tag), patch.object(gate, "check_schema") as check:
                 with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
                     rc = gate.main(["--release", tag, "--contract-only"])
@@ -56,7 +56,7 @@ class GateTests(unittest.TestCase):
 
     def test_release_requires_new_routing_and_automation_dependencies(self):
         config = json.loads((ROOT / "deploy/elus360-schema-contract.json").read_text())
-        tables = gate.validate_contract(config, "v1.152.0")
+        tables = gate.validate_contract(config, "v1.152.1")
         self.assertTrue({"entry_pipeline_id", "entry_stage_id", "conversa_nova_cria_negocio"} <= set(tables["channel_sessions"]))
         self.assertIn("sector_id", tables["channel_routing_policies"])
         self.assertTrue({"capacity_unlimited", "online_any_time"} <= set(tables["attendant_availability"]))
@@ -64,7 +64,7 @@ class GateTests(unittest.TestCase):
 
     def test_release_requires_phone_and_sector_runtime_dependencies(self):
         contract = json.loads((ROOT / "deploy" / "elus360-schema-contract.json").read_text())
-        tables = gate.validate_contract(contract, "v1.152.0")
+        tables = gate.validate_contract(contract, "v1.152.1")
         self.assertEqual(len(tables), 26)
         self.assertTrue({"phone_type", "phone_whatsapp"} <= set(tables["contacts"]))
         self.assertIn("sector_id", tables["conversations"])
@@ -77,7 +77,7 @@ class GateTests(unittest.TestCase):
 
     def test_v1152_requires_new_unconditional_runtime_schema(self):
         contract = json.loads((ROOT / "deploy" / "elus360-schema-contract.json").read_text())
-        tables = gate.validate_contract(contract, "v1.152.0")
+        tables = gate.validate_contract(contract, "v1.152.1")
         required = {
             "contacts": ["avatar_source"],
             "channel_sessions": ["label_color","health_probe_at"],
@@ -116,7 +116,7 @@ class GateTests(unittest.TestCase):
 
     def test_absent_phone_and_sector_tables_fail_closed_without_rows(self):
         contract = json.loads((ROOT / "deploy" / "elus360-schema-contract.json").read_text())
-        tables = gate.validate_contract(contract, "v1.152.0")
+        tables = gate.validate_contract(contract, "v1.152.1")
         selected = []
         def opener(req, timeout):
             parsed = urlsplit(req.full_url)

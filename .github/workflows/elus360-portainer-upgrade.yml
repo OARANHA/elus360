@@ -13,9 +13,8 @@ on:
         type: string
         required: true
       backup_policy:
-        description: 'Backup com restauração comprovada em ambiente isolado; evidência operacional obrigatória'
-        type: choice
-        options: [verified]
+        description: 'Digite verified para restauração comprovada ou DISPENSO-COMPROVACAO:v1.152.1 (somente proprietário, risco de perda de dados)'
+        type: string
         required: true
 
 permissions:
@@ -40,8 +39,11 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo '::error::Release invalida'; exit 3; }
-          if [ "$POLICY" != verified ]; then
-            echo '::error::Backup restauravel verificado e obrigatorio antes de DDL'; exit 3
+          if [[ "$POLICY" != verified ]]; then
+            [[ "$POLICY" == DISPENSO-COMPROVACAO:v1.152.1 && "$TAG" == v1.152.1 &&
+               "$GITHUB_ACTOR" == OARANHA && "$GITHUB_TRIGGERING_ACTOR" == OARANHA &&
+               "$GITHUB_RUN_ATTEMPT" == 1 ]] || { echo '::error::Politica de backup invalida'; exit 3; }
+            echo "::warning::Comprovacao de restauracao dispensada por $GITHUB_ACTOR para $TAG, run $GITHUB_RUN_ID. Risco de perda de dados."
           fi
       # Launch logic is trusted from protected main. NEVER execute a script
       # from the caller-provided tag before proving it resolves to this main.
