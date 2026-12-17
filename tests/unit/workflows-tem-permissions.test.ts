@@ -52,6 +52,10 @@ const DIR = join(process.cwd(), ".github/workflows");
  * acrescente, e acrescentar sem razão é visível em code review.
  */
 const ESCRITA_JUSTIFICADA: Record<string, string> = {
+  "elus360-autosync.yml::contents: write":
+    "precisa criar e publicar exclusivamente a branch candidata para revisão humana; não publica release nem altera main",
+  "elus360-autosync.yml::pull-requests: write":
+    "abre PR Draft da candidata AutoSync para revisão, sem merge automático",
   "elus360-release-manual.yml::contents: write":
     "cria tag oficial contida na main e release numerica do fork apenas em dispatch manual autorizado",
   "elus360-release-manual.yml::packages: write":
