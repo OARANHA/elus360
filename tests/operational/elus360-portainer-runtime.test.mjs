@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 test("ELUS360 Portainer runtime observer: exact image identity, divergence and authenticated envelope", () => {
   // Exercise the real Python module under mocks: never call Portainer, GitHub or CRM.
-  const code = String.raw\`
+  const code = String.raw`
 import importlib.util
 import io
 import json
@@ -99,7 +99,7 @@ with patch.object(m, "http_json", side_effect=fake_http), \
      patch.object(m, "build_opener", return_value=Opener()), \
      patch.dict(os.environ, {"ELUS360_HEARTBEAT_SECRET": "test-secret"}):
     m.send_runtime_heartbeat("test-key", "auto")
-\`;
+`;
   const result = spawnSync("python3", ["-c", code], {
     encoding: "utf8",
     timeout: 15000,
