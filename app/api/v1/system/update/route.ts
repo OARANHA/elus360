@@ -130,7 +130,11 @@ export async function POST(req: NextRequest): Promise<Response> {
   const identity = runtimeIdentity(version?.runtime_confirmation, version?.agent_last_seen_at);
   const observer = runtimeConfirmationSchema.safeParse(version?.runtime_confirmation);
   if (observer.success && observer.data.observer_only === true) {
-    return fail("state_conflict", "Esta instalação é gerenciada pelo Portainer. A atualização exige o fluxo AutoSync autorizado.", 409);
+    return fail(
+      "state_conflict",
+      "Esta instalação é gerenciada pelo Portainer. A atualização exige o fluxo AutoSync autorizado.",
+      409,
+    );
   }
   const current =
     identity.status === "legacy" ? (version?.current_version ?? "") : (identity.base_version ?? "");
