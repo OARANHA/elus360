@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "release": "v1.152.1",
-  "description": "Contrato mínimo de compatibilidade operacional pós-migrations da v1.152.1 do fork ELUS360. Preserva integralmente os requisitos da v1.137.2 e inclui colunas e tabelas obrigatórias adicionadas pelo baseline até a migration 9731 (incluindo canais, entrada de mensagens, Meta, agenda e propostas). Exclui tabelas provisionadas apenas sob demanda por módulos opcionais. Não substitui reconciliação integral do baseline, backup restaurável nem aceite funcional.",
+  "release": "v1.153.0",
+  "description": "Contrato mínimo de compatibilidade operacional da release ELUS360 v1.153.0, promovido do candidato isolado após CI e testes de baseline/RLS em PostgreSQL descartável. Preserva o contrato anterior v1.152.1 e acrescenta colunas 9732 (SMS) e 9734 (motivo da queda). 9733 inclui índice único e 9735 migração operacional: estes efeitos não são comprovados por checagem PostgREST de colunas e exigem gate SQL separado antes de qualquer deploy. Não declara banco de produção reconciliado nem autoriza DDL em produção.",
   "tables": {
     "contacts": [
       "id",
@@ -94,7 +94,9 @@
       "entry_stage_id",
       "conversa_nova_cria_negocio",
       "label_color",
-      "health_probe_at"
+      "health_probe_at",
+      "twilio_phone_number_sid",
+      "twilio_account_sid"
     ],
     "channel_routing_policies": [
       "id",
@@ -175,6 +177,9 @@
       "organization_id",
       "iniciado_em",
       "concluido_em"
+    ],
+    "llm_calls": [
+      "motivo_da_queda"
     ]
   }
 }
