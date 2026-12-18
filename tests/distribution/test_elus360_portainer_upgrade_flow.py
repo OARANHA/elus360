@@ -305,9 +305,9 @@ exit 41
                     self.assertFalse(docker_log.exists())
             allowed = subprocess.run(command, cwd=ROOT, env=exception,
                                      capture_output=True, text=True, timeout=10)
-            self.assertIn("extensoes Supabase nao puderam ser verificadas", allowed.stderr)
-            self.assertTrue(docker_log.exists())
-            docker_log.unlink()
+            self.assertEqual(allowed.returncode, 3)
+            self.assertIn("backup restauravel verificado e obrigatorio", allowed.stderr)
+            self.assertFalse(docker_log.exists(), "dispensa de backup de release anterior nao pode autorizar DDL")
 
             # Stub falha em docker sem rede e SEM psql real. Chegar ao guard
             # de extensoes comprova que o gate autenticado passa.
