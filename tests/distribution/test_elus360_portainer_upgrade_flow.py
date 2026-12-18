@@ -333,7 +333,7 @@ exit 41
         self.assertIn('"$GITHUB_ACTOR" == OARANHA', workflow)
         self.assertIn('"$GITHUB_TRIGGERING_ACTOR" == OARANHA', workflow)
         self.assertIn('"$GITHUB_RUN_ATTEMPT" == 1', workflow)
-        self.assertIn('DISPENSO-COMPROVACAO:v1.153.1', workflow)
+        self.assertIn('DISPENSO-COMPROVACAO:<release exata>', workflow)
         self.assertIn('"$POLICY" == "DISPENSO-COMPROVACAO:$TAG"', workflow)
         # Um valor legado/forjado nao pode liberar um script com DDL. A URL e
         # a chave sao dubles locais; nenhuma requisicao ocorre antes da guarda.
