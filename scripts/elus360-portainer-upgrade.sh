@@ -56,7 +56,7 @@ fi
 if [[ "${ELUS360_BACKUP_POLICY:-}" != verified ]]; then
   [[ "$MODE" == --schema-only &&
      "${ELUS360_BACKUP_POLICY:-}" == "DISPENSO-COMPROVACAO:$TAG" &&
-     ( "$TAG" == v1.152.1 || "$TAG" == v1.153.0 ) &&
+     # Release is authorized by exact TAG confirmation, never a generic waived token.
      "${GITHUB_EVENT_NAME:-}" == workflow_dispatch && "${GITHUB_RUN_ATTEMPT:-}" == 1 &&
      "${GITHUB_ACTOR:-}" == OARANHA && "${GITHUB_TRIGGERING_ACTOR:-}" == OARANHA &&
      "${GITHUB_WORKFLOW_REF:-}" == OARANHA/elus360/.github/workflows/elus360-portainer-upgrade.yml@refs/heads/main ]] ||

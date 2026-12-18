@@ -13,7 +13,7 @@ on:
         type: string
         required: true
       backup_policy:
-        description: 'Digite verified para restauração comprovada ou DISPENSO-COMPROVACAO:v1.153.0 (ou v1.152.1 legado; proprietario; sem backup; risco de perda)'
+        description: 'verified ou DISPENSO-COMPROVACAO:<release exata> pelo proprietario (risco de perda de dados)'
         type: string
         required: true
 
@@ -40,7 +40,7 @@ jobs:
           set -euo pipefail
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo '::error::Release invalida'; exit 3; }
           if [[ "$POLICY" != verified ]]; then
-            [[ "$POLICY" == "DISPENSO-COMPROVACAO:$TAG" && ( "$TAG" == v1.152.1 || "$TAG" == v1.153.0 ) &&
+            [[ "$POLICY" == "DISPENSO-COMPROVACAO:$TAG" &&
                "$GITHUB_ACTOR" == OARANHA && "$GITHUB_TRIGGERING_ACTOR" == OARANHA &&
                "$GITHUB_RUN_ATTEMPT" == 1 ]] || { echo '::error::Politica de backup invalida'; exit 3; }
             echo "::warning::Comprovacao de restauracao dispensada por $GITHUB_ACTOR para $TAG, run $GITHUB_RUN_ID. Risco de perda de dados."

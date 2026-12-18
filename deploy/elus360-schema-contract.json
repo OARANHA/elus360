@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "release": "v1.153.0",
-  "description": "Contrato mínimo de compatibilidade operacional da release ELUS360 v1.153.0, promovido do candidato isolado após CI e testes de baseline/RLS em PostgreSQL descartável. Preserva o contrato anterior v1.152.1 e acrescenta colunas 9732 (SMS) e 9734 (motivo da queda). 9733 inclui índice único e 9735 migração operacional: estes efeitos não são comprovados por checagem PostgREST de colunas e exigem gate SQL separado antes de qualquer deploy. Não declara banco de produção reconciliado nem autoriza DDL em produção.",
+  "release": "v1.153.1",
+  "description": "Contrato mínimo de compatibilidade operacional da release corretiva ELUS360 v1.153.1 (mesmo schema da v1.153.0), promovido do candidato isolado após CI e testes de baseline/RLS em PostgreSQL descartável. Preserva o contrato anterior v1.152.1 e acrescenta colunas 9732 (SMS) e 9734 (motivo da queda). 9733 inclui índice único e 9735 migração operacional: estes efeitos não são comprovados por checagem PostgREST de colunas e exigem gate SQL separado antes de qualquer deploy. Não declara banco de produção reconciliado nem autoriza DDL em produção.",
   "tables": {
     "contacts": [
       "id",
