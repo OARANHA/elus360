@@ -83,6 +83,20 @@ confirma o contrato da release e só então chama `elus360-portainer-redeploy.py
 para alterar os três digests e conferir imagens, SHA GitOps e health. O controller
 não usa as imagens do Deskcomm upstream nem modifica a stack por outro caminho.
 
+**Dispensa expressa do proprietário para a v1.153.0 (18/12/2026):**
+O proprietário dispensou a comprovação de backup para o upgrade desta release,
+assumindo o risco de perda de dados decorrente de DDL sem restauração comprovada.
+Essa decisão não é evidência de backup. Para aplicar a exceção, a execução manual
+`workflow_dispatch` deve usar `release=v1.153.0`, `authorization=DEPLOY-ELUS360`
+e `backup_policy=DISPENSO-COMPROVACAO:v1.153.0`, com ator e iniciador
+`OARANHA`, primeira tentativa e workflow oficial na `main`. O log emite
+`ELUS360_BACKUP_WAIVED` antes de qualquer DDL. `verified` continua sendo
+a política-padrão; a dispensa só existe explicitamente para v1.152.1 (legado)
+e v1.153.0, nunca para outras releases. NÃO altera as guardas de release/SHA,
+alvo Supabase, reconciliação do esquema, nem autoriza redeploy Portainer.
+O checkout da tag publicada v1.153.0 é imutável: este ajuste exige uma release
+corretiva futura para que o workflow execute código corrigido mantendo tag==main.
+
 **Limites de aceite:** O fluxo **não é transação atômica** entre banco, Git e
 Portainer. A política `ELUS360_BACKUP_POLICY=verified` é uma declaração do
 operador, **não uma verificação automática de backup**; não confundir confirmação

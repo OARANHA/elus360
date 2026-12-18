@@ -287,7 +287,7 @@ exit 41
             self.assertIn("tag, workflow e main divergem; sem DDL", blocked.stderr)
             self.assertFalse(docker_log.exists(), "DDL tentado com SHA divergente")
 
-            exception = dict(env, ELUS360_BACKUP_POLICY="DISPENSO-COMPROVACAO:v1.152.1",
+            exception = dict(env, ELUS360_BACKUP_POLICY="DISPENSO-COMPROVACAO:v1.153.0",
                              GITHUB_ACTOR="OARANHA", GITHUB_TRIGGERING_ACTOR="OARANHA",
                              GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_RUN_ATTEMPT="1",
                              GITHUB_WORKFLOW_REF="OARANHA/elus360/.github/workflows/elus360-portainer-upgrade.yml@refs/heads/main")
@@ -306,8 +306,18 @@ exit 41
             allowed = subprocess.run(command, cwd=ROOT, env=exception,
                                      capture_output=True, text=True, timeout=10)
             self.assertEqual(allowed.returncode, 3)
-            self.assertIn("backup restauravel verificado e obrigatorio", allowed.stderr)
-            self.assertFalse(docker_log.exists(), "dispensa de backup de release anterior nao pode autorizar DDL")
+            self.assertIn("ELUS360_BACKUP_WAIVED:", allowed.stderr)
+            self.assertIn("extensoes Supabase nao puderam ser verificadas", allowed.stderr)
+            self.assertTrue(docker_log.exists(), "dispensa autorizada deve chegar ao stub, sem SQL real")
+            docker_log.unlink()
+
+            # A dispensa antiga nunca autoriza a release atual.
+            old_release = subprocess.run(command, cwd=ROOT,
+                env={**exception, "ELUS360_BACKUP_POLICY": "DISPENSO-COMPROVACAO:v1.152.1"},
+                capture_output=True, text=True, timeout=10)
+            self.assertEqual(old_release.returncode, 3)
+            self.assertIn("backup restauravel verificado e obrigatorio", old_release.stderr)
+            self.assertFalse(docker_log.exists())
 
             # Stub falha em docker sem rede e SEM psql real. Chegar ao guard
             # de extensoes comprova que o gate autenticado passa.
@@ -322,7 +332,8 @@ exit 41
         self.assertIn('"$GITHUB_ACTOR" == OARANHA', workflow)
         self.assertIn('"$GITHUB_TRIGGERING_ACTOR" == OARANHA', workflow)
         self.assertIn('"$GITHUB_RUN_ATTEMPT" == 1', workflow)
-        self.assertIn('DISPENSO-COMPROVACAO:v1.152.1', workflow)
+        self.assertIn('DISPENSO-COMPROVACAO:v1.153.0', workflow)
+        self.assertIn('"$POLICY" == "DISPENSO-COMPROVACAO:$TAG"', workflow)
         # Um valor legado/forjado nao pode liberar um script com DDL. A URL e
         # a chave sao dubles locais; nenhuma requisicao ocorre antes da guarda.
         env = dict(os.environ)
