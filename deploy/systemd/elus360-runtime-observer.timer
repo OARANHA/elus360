@@ -1,5 +1,5 @@
 [Unit]
-Description=Verify ELUS360 Portainer runtime every five minutes
+Description=Verify ELUS360 local Docker runtime every five minutes
 
 [Timer]
 OnBootSec=1min

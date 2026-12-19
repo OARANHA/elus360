@@ -22,6 +22,9 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 REPO = "OARANHA/elus360"
 def image_namespace() -> str:
+    # The installed observer is a single root-owned file, without a writable checkout.
+    if Path(__file__).resolve() == Path("/usr/local/sbin/elus360-runtime-observer.py"):
+        return "ghcr.io/" + REPO.split("/", 1)[0].lower()
     source = (Path(__file__).resolve().parents[1] / "hostgator-setup-kit" / "_common.sh").read_text(encoding="utf-8")
     match = re.search(r'^IMG_NS="(ghcr\.io/[a-z0-9_-]+)"$', source, re.MULTILINE)
     if match is None:
@@ -284,14 +287,153 @@ def send_runtime_heartbeat(key: str, tag: str) -> None:
     print("ELUS360_HEARTBEAT_ACCEPTED")
 
 
+
+DOCKER = "/usr/bin/docker"
+CONTAINER_FIELDS = ("Id", "Name", "Image", "Config.Image", "Config.Labels", "State.Running", "State.Health")
+IMAGE_FIELDS = ("Id", "RepoDigests", "Config.Labels")
+
+
+def local_inspect(kind: str, name: str, fields: tuple[str, ...]) -> dict:
+    # Select only required fields; never request Config.Env or capture secrets.
+    template = "\t".join("{{json ." + field + "}}" for field in fields)
+    result = subprocess.run(
+        [DOCKER, "--host", "unix:///var/run/docker.sock", kind, "inspect", "--format", template, name],
+        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+        check=False, timeout=8,
+    )
+    if result.returncode:
+        raise ValueError("Docker inspect falhou")
+    values = result.stdout.strip().split("\t")
+    if len(values) != len(fields):
+        raise ValueError("Docker inspect invalido")
+    try:
+        return dict(zip(fields, map(json.loads, values)))
+    except (ValueError, TypeError):
+        raise ValueError("Docker inspect invalido") from None
+
+
+def local_containers() -> dict:
+    rows = {}
+    for var, package, name in SERVICES:
+        c = local_inspect("container", name, CONTAINER_FIELDS)
+        labels = c["Config.Labels"] or {}
+        role = var.removesuffix("_IMAGE").lower()
+        if (c["Name"] != "/" + name or labels.get("com.docker.compose.project") != "elus"
+                or labels.get("com.docker.compose.service") != role
+                or not re.fullmatch(r"[a-f0-9]{64}", c["Id"] or "")
+                or not DIGEST.fullmatch(c["Image"] or "")):
+            raise ValueError("identidade Docker invalida")
+        # Only the observations, not arbitrary labels or full State, are compared.
+        rows[role] = dict(id=c["Id"], image=c["Image"], pin=c["Config.Image"],
+                          running=c["State.Running"] is True,
+                          healthy=(c["State.Health"] or {}).get("Status") == "healthy")
+    if len({c["id"] for c in rows.values()}) != len(SERVICES):
+        raise ValueError("containers duplicados")
+    return rows
+
+
+def local_release(rows: dict) -> str:
+    versions = set()
+    for var, package, _ in SERVICES:
+        role = var.removesuffix("_IMAGE").lower()
+        pin = rows[role]["pin"]
+        pattern = rf"{re.escape(IMAGE_NS)}/{re.escape(package)}:([0-9]+\.[0-9]+\.[0-9]+)@sha256:[a-f0-9]{{64}}"
+        match = re.fullmatch(pattern, pin or "")
+        if match is None:
+            raise ValueError("pin Docker invalido")
+        versions.add(match.group(1))
+    if len(versions) != 1:
+        raise ValueError("versoes Docker divergentes")
+    return "v" + versions.pop()
+
+
+def observe_local(rows: dict, tag: str, refs: dict[str, str], sha: str) -> dict:
+    services = []
+    for var, package, _ in SERVICES:
+        role = var.removesuffix("_IMAGE").lower()
+        c = rows[role]
+        image = local_inspect("image", c["image"], IMAGE_FIELDS)
+        meta = image["Config.Labels"] or {}
+        expected = f"{IMAGE_NS}/{package}@{refs[package].split('@', 1)[1]}"
+        if (c["pin"] != refs[package] or image["Id"] != c["image"]
+                or expected not in (image["RepoDigests"] or [])
+                or meta.get("org.opencontainers.image.source") != f"https://github.com/{REPO}"
+                or meta.get("org.opencontainers.image.revision") != sha
+                or not c["running"] or not c["healthy"]):
+            raise ValueError("runtime Docker sem evidencia completa")
+        services.append(dict(role=role, container_id=c["id"], image_id=c["image"],
+                             revision=sha, base_version=tag[1:], base_revision=sha,
+                             source_verified=True, running=True, healthy=True))
+    # The verified app checks its own loopback health and exact SHA immediately
+    # before POST. The public Cloudflare edge is monitored independently.
+    if rows != local_containers():
+        raise ValueError("runtime mudou durante coleta")
+    return dict(schema=1, collected_at=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+                project="elus", published_release=tag, observer_only=True,
+                supports_forced_update=False, services=services, issues=[])
+
+
+# The secret remains inside the already authenticated app container. No socket
+# is mounted into the app, no credential is returned, and the destination is fixed.
+LOCAL_PUBLISH = """
+(async () => {
+  const input = [];
+  for await (const chunk of process.stdin) input.push(chunk);
+  const payload = JSON.parse(Buffer.concat(input).toString("utf8"));
+  const secret = process.env.INTERNAL_CRON_SECRET || process.env.INTERNAL_SECRET;
+  if (!secret || payload.kind !== "runtime_observation") process.exit(2);
+  const options = { redirect: "error", signal: AbortSignal.timeout(12000) };
+  const base = "http://127.0.0.1:3000/api/v1/";
+  const health = await fetch(base + "health", options);
+  const current = (await health.json()).data;
+  if (!health.ok || current?.status !== "healthy" ||
+      current?.version !== payload.runtime_confirmation.services[0].revision) process.exit(3);
+  const result = await fetch(base + "system/agent", {
+    ...options, method: "POST",
+    headers: { Authorization: "Bearer " + secret, "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  if (result.status !== 200 || (await result.json()).data?.runtime_confirmed !== true)
+    process.exit(4);
+  console.log("ELUS360_HEARTBEAT_ACCEPTED");
+})().catch(() => process.exit(5));
+"""
+
+
+def local_heartbeat(tag: str) -> None:
+    rows = local_containers()
+    candidate = local_release(rows)
+    if tag != "auto" and tag != candidate:
+        raise ValueError("release solicitada diverge do Docker")
+    refs, sha = official_release(candidate, require_current_main=False)
+    snapshot = observe_local(rows, candidate, refs, sha)
+    payload = json.dumps(dict(kind="runtime_observation", runtime_confirmation=snapshot))
+    result = subprocess.run(
+        [DOCKER, "--host", "unix:///var/run/docker.sock", "exec", "-i", rows["app"]["id"], "node", "-e", LOCAL_PUBLISH],
+        input=payload, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        text=True, check=False, timeout=35,
+    )
+    if result.returncode or result.stdout.strip() != "ELUS360_HEARTBEAT_ACCEPTED":
+        raise ValueError(f"heartbeat interno nao confirmado (exit {result.returncode})")
+    print(f"ELUS360_HEARTBEAT_ACCEPTED: {candidate} SHA {sha}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--release", required=True)
     parser.add_argument("--execute", action="store_true", help="Mutacao protegida; exige aprovacao exata")
     parser.add_argument("--pre-migration", action="store_true", help="Somente release+Portainer; sem schema, sem mutacao")
     parser.add_argument("--heartbeat", action="store_true", help="Observacao e heartbeat; nunca redeploy")
+    parser.add_argument("--local-heartbeat", action="store_true", help="Docker local, sem credencial Portainer")
     args = parser.parse_args(argv)
     try:
+        if args.local_heartbeat:
+            if args.heartbeat or args.execute or args.pre_migration:
+                raise ValueError("observador local nao pode combinar com deploy")
+            local_heartbeat(args.release)
+            return 0
+        if Path(__file__).resolve() == Path("/usr/local/sbin/elus360-runtime-observer.py"):
+            raise ValueError("instalacao privilegiada permite apenas observador local")
         if args.heartbeat:
             if args.execute or args.pre_migration:
                 raise ValueError("heartbeat nao pode combinar com deploy")
