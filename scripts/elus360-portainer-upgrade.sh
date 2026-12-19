@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Hosted Supabase + Portainer Vigia, explicit release-only upgrade.
-# Reuse the canonical idempotent baseline reconciler, NEVER the self-host
-# update.sh entrypoint (it operates the wrong compose topology).
+# Hosted production uses a reviewed release delta, not the self-host baseline.
+# NEVER invoke update.sh (wrong compose topology).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -117,8 +117,53 @@ fi
 [ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)" ] ||
   no_go 'main avancou; release nao equivale a git main da stack Portainer'
 
-# Reuse existing update.sh schema engine but do not touch compose, volumes or
-# config on the VPS. This psql container runs on the operator/GitHub runner.
+# Hosted production: explicit source + exact reviewed plan, never replay baseline.
+# The read-only contract is not a substitute for isolated parity/data rehearsal.
+if [ "$MODE" = --schema-only ]; then
+  SOURCE="${ELUS360_SCHEMA_SOURCE:-}"
+  PLAN_SHA="${ELUS360_SCHEMA_PLAN_SHA256:-}"
+  [[ "$SOURCE" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] &&
+    [[ "$PLAN_SHA" =~ ^[0-9a-f]{64}$ ]] || no_go 'origem comprovada e hash do plano incremental obrigatorios'
+  source_ok="$(gh api "repos/OARANHA/elus360/releases/tags/$SOURCE" --jq '.draft == false and .prerelease == false and .published_at != null' 2>/dev/null)" ||
+    no_go 'release de origem indisponivel'
+  [ "$source_ok" = true ] || no_go 'origem nao publicada'
+  source_ref="$(gh api "repos/OARANHA/elus360/git/ref/tags/$SOURCE" --jq '.object.type + " " + .object.sha' 2>/dev/null)" ||
+    no_go 'tag de origem indisponivel'
+  [ "$source_ref" = "commit $(git rev-parse --verify "refs/tags/$SOURCE")" ] ||
+    no_go 'origem local diverge do GitHub'
+  migrations="$(python3 scripts/elus360-schema-delta.py --source "$SOURCE" --target "$TAG" --approved-sha256 "$PLAN_SHA" --paths)" ||
+    no_go 'plano incremental recusado; sem DDL'
+  tmp="$(mktemp -d)"
+  chmod 700 "$tmp"
+  trap 'rm -rf "$tmp"' EXIT
+  git show "refs/tags/$SOURCE:deploy/elus360-schema-contract.json" >"$tmp/source.json" ||
+    no_go 'contrato da origem ausente'
+  python3 scripts/elus360-portainer-schema-gate.py --release "$SOURCE" --contract "$tmp/source.json" ||
+    no_go 'contrato da origem falhou; sem DDL'
+  if [ -n "$migrations" ]; then
+    while IFS= read -r migration; do
+      printf 'ELUS360_DELTA_APPLY: %s\n' "$migration"
+      # One transaction per versioned migration; never retry after ambiguity.
+      # Timeouts bound live lock contention; private log never printed.
+      pg_container -i -e 'PGOPTIONS=-c lock_timeout=10s -c statement_timeout=120s' \
+        -v "$PWD/$migration:/migration.sql:ro" postgres:17-alpine \
+        psql "$(url_do_schema)" -X -q -v ON_ERROR_STOP=1 --single-transaction -f /migration.sql \
+        >"$tmp/sql.log" 2>&1 ||
+        no_go "migration falhou: $migration; nao repetir automaticamente; reconciliar catalogo"
+    done <<< "$migrations"
+    pg_container postgres:17-alpine psql "$(url_do_schema)" -X -v ON_ERROR_STOP=1 \
+      -c "notify pgrst, 'reload schema';" >"$tmp/sql.log" 2>&1 ||
+      no_go 'nao foi possivel solicitar recarga do PostgREST'
+  else
+    printf 'ELUS360_DELTA_NO_SQL: nenhuma DDL necessaria\n'
+  fi
+  python3 scripts/elus360-portainer-schema-gate.py --release "$TAG" ||
+    no_go 'schema contract falhou apos delta'
+  printf 'ELUS360_SCHEMA_GREEN: %s; nenhuma imagem ou stack modificada; liberar apenas apos validacao do runtime por Remote-Ops-MCP\n' "$TAG"
+  exit 0
+fi
+
+# Legacy outside production workflow: preserve existing self-host reconciler.
 log="$(mktemp)"
 chmod 600 "$log"
 trap 'rm -f "$log"' EXIT
@@ -133,10 +178,6 @@ pg_container postgres:17-alpine psql "$(url_do_schema)" -X -v ON_ERROR_STOP=1 \
   no_go 'nao foi possivel solicitar recarga do PostgREST'
 python3 scripts/elus360-portainer-schema-gate.py --release "$TAG" ||
   no_go 'schema contract falhou apos baseline'
-if [ "$MODE" = --schema-only ]; then
-  printf 'ELUS360_SCHEMA_GREEN: %s; nenhuma imagem ou stack modificada; liberar apenas apos validacao do runtime por Remote-Ops-MCP\n' "$TAG"
-  exit 0
-fi
 # Caminho legado: nunca invocado pelo workflow de producao.
 # A integracao Remote-Ops-MCP constitui gate administrativo externo separado.
 python3 scripts/elus360-portainer-redeploy.py --release "$TAG" --execute

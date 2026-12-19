@@ -8,6 +8,14 @@ on:
         description: 'Release publicada do fork (vN.N.N), com controller integrado nessa tag'
         type: string
         required: true
+      source_release:
+        description: 'Release de origem com esquema comprovado (vN.N.N; nao apenas imagem)'
+        type: string
+        required: true
+      plan_sha256:
+        description: 'SHA256 do plano incremental revisado e ensaiado em banco isolado'
+        type: string
+        required: true
       authorization:
         description: 'Digite DEPLOY-ELUS360 para autorizar reconciliacao do banco; Portainer exige gate MCP separado'
         type: string
@@ -100,6 +108,8 @@ jobs:
           ELUS360_BACKUP_POLICY: ${{ inputs.backup_policy }}
           ELUS360_DEPLOY_APPROVAL: DEPLOY-ELUS360:${{ inputs.release }}
           RELEASE: ${{ inputs.release }}
+          ELUS360_SCHEMA_SOURCE: ${{ inputs.source_release }}
+          ELUS360_SCHEMA_PLAN_SHA256: ${{ inputs.plan_sha256 }}
         shell: bash
         run: |
           set -euo pipefail
