@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "release": "v1.160.0",
-  "description": "Contrato mínimo ELUS360 v1.160.0: preserva todos os campos v1.159.0 e acrescenta system_update_schedules (9755) e channel_sessions.conversa_pelo_celular_cria_negocio (9766). Grants de catalog_products (9764), funções, RLS, constraints e configuração de extensões (9767) exigem validação SQL separada. Não autoriza DDL nem deploy.",
+  "release": "v1.161.0",
+  "description": "Contrato mínimo ELUS360 v1.161.0: preserva os campos v1.160.0 e verifica os campos calculados PostgREST de visibilidade pessoal (9765). Limpeza LGPD 9768, CHECK YouTube 9769 e gatilho de silêncio 9770 requerem ensaio SQL separado. Não autoriza DDL nem deploy.",
   "tables": {
     "contacts": [
       "id",
@@ -26,7 +26,9 @@
       "last_message_at",
       "last_message_preview",
       "unread_count_for_assignee",
-      "sector_id"
+      "sector_id",
+      "contato_pessoal",
+      "contato_dono_pessoal"
     ],
     "importacoes_de_historico": [
       "id",
@@ -203,6 +205,16 @@
       "created_at",
       "updated_at",
       "resolved_at"
+    ],
+    "crm_leads": [
+      "id",
+      "organization_id",
+      "contato_pessoal"
+    ],
+    "voice_calls": [
+      "id",
+      "organization_id",
+      "contato_pessoal"
     ]
   }
 }
