@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "release": "v1.153.1",
-  "description": "Contrato mínimo de compatibilidade operacional da release corretiva ELUS360 v1.153.1 (mesmo schema da v1.153.0), promovido do candidato isolado após CI e testes de baseline/RLS em PostgreSQL descartável. Preserva o contrato anterior v1.152.1 e acrescenta colunas 9732 (SMS) e 9734 (motivo da queda). 9733 inclui índice único e 9735 migração operacional: estes efeitos não são comprovados por checagem PostgREST de colunas e exigem gate SQL separado antes de qualquer deploy. Não declara banco de produção reconciliado nem autoriza DDL em produção.",
+  "release": "v1.159.0",
+  "description": "Contrato mínimo de compatibilidade operacional da release ELUS360 v1.159.0, baseado no contrato v1.153.1 e na cadeia oficial integrada pela PR #70. Preserva todos os campos anteriores e acrescenta calendar_event_types.google_event_uses_slot (9746), ai_purpose_bindings.languages (9758) e lgpd_marcas_de_apagamento.marca_email (9762). Alterações de funções/RPC, RLS, constraints, índices e dados (incluindo 9740, 9750, 9760–9763 e 9904) exigem validação SQL separada; a sonda de colunas não as certifica. Não declara banco de produção reconciliado nem autoriza DDL ou deploy.",
   "tables": {
     "contacts": [
       "id",
@@ -65,7 +65,8 @@
       "id",
       "organization_id",
       "reminder_meta_template_id",
-      "teto_de_vagas_por_dia"
+      "teto_de_vagas_por_dia",
+      "google_event_uses_slot"
     ],
     "contact_phones": [
       "id",
@@ -180,6 +181,12 @@
     ],
     "llm_calls": [
       "motivo_da_queda"
+    ],
+    "ai_purpose_bindings": [
+      "languages"
+    ],
+    "lgpd_marcas_de_apagamento": [
+      "marca_email"
     ]
   }
 }
