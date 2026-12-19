@@ -364,9 +364,8 @@ def observe_local(rows: dict, tag: str, refs: dict[str, str], sha: str) -> dict:
         services.append(dict(role=role, container_id=c["id"], image_id=c["image"],
                              revision=sha, base_version=tag[1:], base_revision=sha,
                              source_verified=True, running=True, healthy=True))
-    health = http_json("https://elus.wandora.com.br/api/v1/health", timeout=15).get("data", {})
-    if health.get("version") != sha or health.get("status") != "healthy":
-        raise ValueError("health publica diverge da release")
+    # The verified app checks its own loopback health and exact SHA immediately
+    # before POST. The public Cloudflare edge is monitored independently.
     if rows != local_containers():
         raise ValueError("runtime mudou durante coleta")
     return dict(schema=1, collected_at=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
