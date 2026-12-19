@@ -167,7 +167,7 @@ def verify_materialized_target():
             fail('ELUS forward migration absent from pinned base')
     # A nova 9904 é forward-only; as quatro anteriores continuam pinadas à base.
     new_forward = 'supabase/migrations/20261219060000_9904_elus_guarded_transcription_languages.sql'
-    paths = MIGRATIONS + ([new_forward] if tag in ('v1.159.0', 'v1.160.0') else [])
+    paths = MIGRATIONS + ([new_forward] if tuple(map(int, tag[1:].split('.'))) >= (1, 159, 0) else [])
     if [p for p, _ in pins] != paths or any(
         not isinstance(blob, str) or not re.fullmatch(r'[0-9a-f]{40}', blob)
         for _, blob in pins
@@ -200,7 +200,7 @@ def verify_materialized_target():
     rename_source = ancestor if tag == 'v1.153.0' else actual
     if mapping['schema_version'] != 1:
         fail('migration rename manifest schema mismatch')
-    if tag in ('v1.159.0', 'v1.160.0'):
+    if tuple(map(int, tag[1:].split('.'))) >= (1, 159, 0):
         # A renomeação 9222 é histórica e seu blob continua validado abaixo.
         git('merge-base', '--is-ancestor', mapping['target_sha'], ancestor)
     elif mapping['target_sha'] != rename_source:

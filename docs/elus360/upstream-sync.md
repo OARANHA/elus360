@@ -190,3 +190,7 @@ Após daemon-reload, executar o serviço oneshot uma vez e confirmar `ELUS360_HE
 ## AutoSync v1.159.0 — 19/12/2026
 
 O run 50448007177 bloqueou seis conflitos (README em três idiomas, login, providers e baseline). A reconciliação mantém créditos centralizados e ElusLoginExperience; porta o requisito de base URL e o idioma funcional da transcrição para a RPC protegida. A migration forward 9904 substitui apenas a função de binding após a oficial 9758, sem editar 9900–9903 e com CAS de idiomas. O baseline recompõe o SQL oficial com cinco forwards antes da varredura anon. O observador local não está no delta. Manifesto: config/elus360-v1159-resolutions.json. A candidata não autoriza merge, DDL produtivo, publicação ou deploy.
+
+## AutoSync v1.161.0
+
+Candidata sobre main cf5701dfdc5d63ed3ae6c486456364e177ae462d (PR #73), upstream oficial 0c5bc482d35f0fef959bef48033b9b76dff52444. Inspeção: 120 caminhos upstream, 537 overlay, seis sobrepostos, apenas baseline em conflito. Reutiliza reconcile e cinco forwards ELUS byte-exatos com ACL final. Delta de origem v1.160.0: 9765, 9768, 9769, 9770, sem editar migrations anteriores. Contrato PostgREST contempla campos calculados de visibilidade pessoal. Ensaio isolado de paridade do delta e dados ainda obrigatório antes de aprovar hash e DDL. Sem publicação ou deploy.

@@ -17835,6 +17835,34 @@ export const DICIONARIO: Traducoes = {
   "Configure a integração primeiro.": { es: "Configura la integración primero." },
   "Não foi possível recuperar a assinatura da conexão.": { es: "No se pudo recuperar la suscripción de la conexión." },
   "Receber no atendimento": { es: "Recibir en atención" },
+  "Conectar canal para comentários": { es: "Conectar canal para comentarios" },
+  "Remover canal": { es: "Quitar canal" },
+  "Canal conectado. Leia os comentários de um vídeo abaixo: cada comentário vira uma conversa na Inbox com a IA desligada, e responder em público fica com gerente ou administrador.": {
+    es: "Canal conectado. Lee los comentarios de un vídeo abajo: cada comentario se convierte en una conversación en la bandeja de entrada con la IA desactivada, y responder en público queda con gerente o administrador.",
+  },
+  "Cole o link ou o id do vídeo": { es: "Pega el enlace o el id del vídeo" },
+  "Link ou id do vídeo do YouTube": { es: "Enlace o id del vídeo de YouTube" },
+  "Ler comentários do vídeo": { es: "Leer comentarios del vídeo" },
+  "Lendo…": { es: "Leyendo…" },
+  "Comentários lidos": { es: "Comentarios leídos" },
+  "Novas conversas na Inbox": { es: "Nuevas conversaciones en la bandeja de entrada" },
+  "Já existentes": { es: "Ya existentes" },
+  "Cada comentário vira uma conversa na Inbox com a IA desligada. Responder em público fica com gerente ou administrador.": {
+    es: "Cada comentario se convierte en una conversación en la bandeja de entrada con la IA desactivada. Responder en público queda con gerente o administrador.",
+  },
+  "Comentário público do YouTube não recebe mensagem direta. A resposta pública fica com gerente ou administrador.": {
+    es: "El comentario público de YouTube no recibe mensaje directo. La respuesta pública queda con gerente o administrador.",
+  },
+  "Comentário público do YouTube": { es: "Comentario público de YouTube" },
+  "Comentário público do YouTube não volta ao automático: a IA não tem como responder por mensagem direta. A conversa continua com a equipe.": {
+    es: "El comentario público de YouTube no vuelve al automático: la IA no puede responder por mensaje directo. La conversación sigue con el equipo.",
+  },
+  "Conversa encerrada. A IA não voltou: comentário público do YouTube não recebe mensagem direta, e a conversa continua com a equipe.": {
+    es: "Conversación cerrada. La IA no volvió: el comentario público de YouTube no recibe mensaje directo, y la conversación sigue con el equipo.",
+  },
+  "Conecte o canal para ler os comentários dos vídeos. Mensagens diretas desta rede não entram na caixa de entrada.": {
+    es: "Conecta el canal para leer los comentarios de los vídeos. Los mensajes directos de esta red no entran en la bandeja de entrada.",
+  },
   "Remover do atendimento": { es: "Quitar de la atención" },
   "Desconectar conta": { es: "Desconectar cuenta" },
   "Desconectar esta conta?": { es: "¿Desconectar esta cuenta?" },
@@ -19829,6 +19857,8 @@ export const DICIONARIO: Traducoes = {
   "Atualize os dados desta empresa.": { es: "Actualiza los datos de esta empresa." },
   "Empresa atualizada": { es: "Empresa actualizada" },
   "Contatos da empresa": { es: "Contactos de la empresa" },
+  "Cliente que volta: devolver a conversa à IA e passar ao agente da etapa": { es: "Cliente que vuelve: devolver la conversación a la IA y pasarla al agente de la etapa" },
+  "Ligado, quando um negócio é retomado (Retomar como novo negócio) e a conversa do contato está calada sem ninguém no comando, inclusive a que a IA passou para a equipe, ela volta ao automático e o agente da etapa assume. Contato marcado como sempre atendimento humano, ou que recusou o atendimento automatizado, nunca é devolvido. Desligado, a conversa segue como está até alguém devolver.": { es: "Activado, cuando se retoma un negocio (Retomar como nuevo negocio) y la conversación del contacto está en silencio sin nadie al mando, incluida la que la IA pasó al equipo, vuelve al automático y el agente de la etapa asume. Un contacto marcado como siempre atención humana, o que rechazó la atención automatizada, nunca se devuelve. Desactivado, la conversación sigue como está hasta que alguien la devuelva." },
   "Adicionar contato": { es: "Añadir contacto" },
   "Vincular contato": { es: "Vincular contacto" },
   // O vínculo do NEGÓCIO feito e desfeito pelo dossiê (#852). Separado do
