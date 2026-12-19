@@ -23,6 +23,8 @@ import type { AutonomiaIa } from "@/lib/elus360/ai-managed/policy";
 interface Props {
   /** Funis da org, para a marcação de escopo do agente (spec 17 passo 3). */
   funis?: FunilDaResposta[];
+  /** Funis ARQUIVADOS que seguem marcados no agente (#6594) — ver `FunisDoAgente`. */
+  funisArquivadosMarcados?: FunilDaResposta[];
   cobertura?: CoberturaPorFunil;
   /**
    * Funil de entrada por número (#4921) — ver `AgentForm`. Obrigatório aqui (a
@@ -98,6 +100,7 @@ export function AgentTabs(props: Props) {
           modeloPadrao={props.modeloPadrao}
           channelSessions={props.channelSessions}
           funis={props.funis}
+          funisArquivadosMarcados={props.funisArquivadosMarcados}
           cobertura={props.cobertura}
           funilDeEntradaPorNumero={props.funilDeEntradaPorNumero}
           numerosDoRoteador={props.numerosDoRoteador}

@@ -36,7 +36,7 @@ def git(*args: str) -> bytes:
     return subprocess.run(['git', *args], capture_output=True, check=True).stdout
 
 
-def reconcile(official: bytes, custom: list[bytes]) -> bytes:
+def reconcile(official: bytes, custom: list[bytes], paths: list[str] = MIGRATIONS) -> bytes:
     begin = official.find(ACL_BEGIN)
     end = official.find(ACL_END, begin)
     if begin < 0 or end <= begin or official.count(ACL_BEGIN) != 1:
@@ -45,7 +45,7 @@ def reconcile(official: bytes, custom: list[bytes]) -> bytes:
     if b'anon' not in sweep.lower() or b'revoke' not in sweep.lower():
         fail('ACL sweep no longer carries the security revocations')
     source = official[:begin] + official[end:]
-    for path, data in zip(MIGRATIONS, custom, strict=True):
+    for path, data in zip(paths, custom, strict=True):
         if not data.startswith(b'-- manifest:'):
             fail('migration missing manifest: ' + path)
         source += ('\n-- ELUS360_FORWARD_BEGIN ' + path + '\n').encode() + data
@@ -165,7 +165,10 @@ def verify_materialized_target():
         pins = [[path, base_migrations.get(path)] for path in MIGRATIONS]
         if any(blob is None for _, blob in pins):
             fail('ELUS forward migration absent from pinned base')
-    if [p for p, _ in pins] != MIGRATIONS or any(
+    # A nova 9904 é forward-only; as quatro anteriores continuam pinadas à base.
+    new_forward = 'supabase/migrations/20261219060000_9904_elus_guarded_transcription_languages.sql'
+    paths = MIGRATIONS + ([new_forward] if tag == 'v1.159.0' else [])
+    if [p for p, _ in pins] != paths or any(
         not isinstance(blob, str) or not re.fullmatch(r'[0-9a-f]{40}', blob)
         for _, blob in pins
     ):
@@ -183,8 +186,10 @@ def verify_materialized_target():
     expected = dict(official_tree)
     custom = []
     for path, blob in pins:
-        if path in expected or base_tree.get(path) != blob or current_tree.get(path) != blob:
-            fail('ELUS migration not byte-exact to the base: ' + path)
+        is_new = tag == 'v1.159.0' and path == new_forward
+        if (path in expected or current_tree.get(path) != blob or
+                (path in base_tree if is_new else base_tree.get(path) != blob)):
+            fail('ELUS migration not byte-exact to its pin: ' + path)
         expected[path] = blob
         custom.append(Path(path).read_bytes())
     # A collision with an already distributed ELUS timestamp is resolved ONLY
@@ -193,7 +198,12 @@ def verify_materialized_target():
     # The v1.153.0 candidate inherits the already-approved 9222 rename from
     # its integrated v1.152.0 ancestor. Do not re-rename or alter the SQL blob.
     rename_source = ancestor if tag == 'v1.153.0' else actual
-    if mapping['schema_version'] != 1 or mapping['target_sha'] != rename_source:
+    if mapping['schema_version'] != 1:
+        fail('migration rename manifest schema mismatch')
+    if tag == 'v1.159.0':
+        # A renomeação 9222 é histórica e seu blob continua validado abaixo.
+        git('merge-base', '--is-ancestor', mapping['target_sha'], ancestor)
+    elif mapping['target_sha'] != rename_source:
         fail('migration rename manifest target mismatch')
     canonical = re.compile(r'supabase/migrations/(\d{14})_(\d{4}_.+\.sql)')
     renamed = {}
@@ -226,7 +236,7 @@ def verify_materialized_target():
     committed = BASELINE.read_bytes()
     if tag == 'v1.153.0':
         verify_materialized_v1153(official, custom, committed)
-    elif committed != reconcile(official, custom):
+    elif committed != reconcile(official, custom, paths):
         fail('baseline differs from pinned upstream + byte-exact ELUS migrations + final ACL sweep')
     verify_security(committed)
     print(json.dumps({

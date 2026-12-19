@@ -23,11 +23,12 @@ test("migration possui identidade, manifest e DDL de coluna separada", () => {
   assert.ok(!migration.includes("create temporary table"));
 });
 
-test("baseline v1.108 preserva quatro migrations ELUS e varredura final de ACL", () => {
+test("baseline v1.159 preserva cinco migrations ELUS e varredura final de ACL", () => {
   const mig = [sqlFile,
     'supabase/migrations/20261106140000_9901_elus_ai_agent_create_fields.sql',
     'supabase/migrations/20261106160000_9902_elus_molde_chutes_pt409.sql',
-    'supabase/migrations/20261106170000_9903_elus_agent_version_columns.sql'];
+    'supabase/migrations/20261106170000_9903_elus_agent_version_columns.sql',
+    'supabase/migrations/20261219060000_9904_elus_guarded_transcription_languages.sql'];
   let prev = -1;
   for(const file of mig){
     const content = readFileSync(resolve(ROOT,file),'utf8');

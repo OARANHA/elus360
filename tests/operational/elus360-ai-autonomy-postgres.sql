@@ -69,6 +69,9 @@ INSERT INTO public.organizations(id) VALUES ('11111111-1111-4111-8111-1111111111
 \ir ../../supabase/migrations/20261028235959_9900_elus_ai_autonomy_guarded.sql
 \ir ../../supabase/migrations/20261106140000_9901_elus_ai_agent_create_fields.sql
 \ir ../../supabase/migrations/20261106140000_9901_elus_ai_agent_create_fields.sql
+\ir ../../supabase/migrations/20261218144634_9758_idioma_da_transcricao_por_organizacao.sql
+\ir ../../supabase/migrations/20261219060000_9904_elus_guarded_transcription_languages.sql
+\ir ../../supabase/migrations/20261219060000_9904_elus_guarded_transcription_languages.sql
 
 -- authenticated não pode emitir ou revogar grants, mesmo se UPDATE em settings funcionar.
 SET ROLE authenticated;
@@ -429,6 +432,41 @@ BEGIN
     WHERE purpose='stage_classifier' AND model_id='modelo-2') THEN
     RAISE EXCEPTION 'FAIL_binding_revoked_mutated';
   END IF;
+
+  -- O idioma funcional pode mudar sem alterar autorização técnica, mas
+  -- a escrita continua serializada e o CAS de idiomas impede perda de dados.
+  UPDATE public.organizations SET ai_autonomy='{"provider":true,"model":true}'::jsonb;
+  r := public.fn_elus_ai_purpose_binding_write_guarded(
+    '11111111-1111-4111-8111-111111111111','transcricao_de_audio',
+    '{"provider":"openai","model_id":"audio","credential_id":null,"base_url":null,"is_enabled":true,"languages":["pt"]}'::jsonb,'{}'::jsonb,false);
+  IF r->'languages' IS DISTINCT FROM '["pt"]'::jsonb THEN RAISE EXCEPTION 'FAIL_language_create_%',r; END IF;
+  UPDATE public.organizations SET ai_autonomy='{}'::jsonb;
+  r := public.fn_elus_ai_purpose_binding_write_guarded(
+    '11111111-1111-4111-8111-111111111111','transcricao_de_audio',
+    '{"provider":"openai","model_id":"audio","credential_id":null,"base_url":null,"is_enabled":true,"languages":["es"]}'::jsonb,
+    '{"provider":"openai","model_id":"audio","credential_id":null,"base_url":null,"is_enabled":true,"languages":["pt"]}'::jsonb,false);
+  IF r->'languages' IS DISTINCT FROM '["es"]'::jsonb THEN RAISE EXCEPTION 'FAIL_language_update_%',r; END IF;
+  r := public.fn_elus_ai_purpose_binding_write_guarded(
+    '11111111-1111-4111-8111-111111111111','transcricao_de_audio',
+    '{"languages":["en"]}'::jsonb,
+    '{"provider":"openai","model_id":"audio","credential_id":null,"base_url":null,"is_enabled":true,"languages":["pt"]}'::jsonb,false);
+  IF r->>'error' IS DISTINCT FROM 'version_conflict' THEN RAISE EXCEPTION 'FAIL_language_stale_%',r; END IF;
+  r := public.fn_elus_ai_purpose_binding_write_guarded(
+    '11111111-1111-4111-8111-111111111111','transcricao_de_audio',
+    '{"model_id":"forbidden","languages":["en"]}'::jsonb,
+    '{"provider":"openai","model_id":"audio","credential_id":null,"base_url":null,"is_enabled":true,"languages":["es"]}'::jsonb,false);
+  IF r->>'error' IS DISTINCT FROM 'forbidden_platform_ai' THEN RAISE EXCEPTION 'FAIL_language_bypass_%',r; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.ai_purpose_bindings WHERE purpose='transcricao_de_audio' AND model_id='audio' AND languages=ARRAY['es']) THEN
+    RAISE EXCEPTION 'FAIL_language_persisted_state';
+  END IF;
+  BEGIN
+    PERFORM public.fn_elus_ai_purpose_binding_write_guarded(
+      '11111111-1111-4111-8111-111111111111','transcricao_de_audio',
+      '{"languages":["not-a-language"]}'::jsonb,
+      '{"provider":"openai","model_id":"audio","credential_id":null,"base_url":null,"is_enabled":true,"languages":["es"]}'::jsonb,false);
+    RAISE EXCEPTION 'FAIL_language_invalid_accepted';
+  EXCEPTION WHEN invalid_parameter_value THEN NULL;
+  END;
 END $binding_gate$;
 RESET ROLE;
 SELECT set_config('request.jwt.claim.role','',false);
