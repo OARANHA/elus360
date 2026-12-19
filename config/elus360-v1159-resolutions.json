@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "base_head": "6451ecd10cc36336d285fc72daa863feffae4e37",
+  "target_sha": "6a318e4bfa4d436449cafc9b6b3d58920085b2a0",
+  "merge_base": "640dc051e4fbb728c4fc84673feda2f016fd711b",
+  "resolutions": [
+    {
+      "path": "README.md",
+      "stages": [
+        "71e999e004fc9c2bed3162abb1ad3b73f3d4fe62",
+        "e8b39143afb5a2ba70641a9af9eb3b7716e34ffb",
+        "0334d62e7e70eeea653adfb178f88465188f8b1c"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Mantém identidade ELUS e créditos centralizados, integra mudanças fora do conflito.",
+      "result_blob": "e8b39143afb5a2ba70641a9af9eb3b7716e34ffb"
+    },
+    {
+      "path": "README.en.md",
+      "stages": [
+        "4a1eb4bf75e002a47ebc4085c20e6818da358ef8",
+        "d81a4b95015ac6afa6a3b93bfaaa6c9bf9c506e4",
+        "dec5753c39ac735e07808b9c2407941814245247"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Mantém identidade ELUS e créditos centralizados, integra mudanças fora do conflito.",
+      "result_blob": "d81a4b95015ac6afa6a3b93bfaaa6c9bf9c506e4"
+    },
+    {
+      "path": "README.es.md",
+      "stages": [
+        "7fc616fcaa8667d3c83cc3ceba32dc21e13f6d71",
+        "bb5b6403d4507dbf9b9f61ed1e1470f3b2960db0",
+        "2863d8fb62904a44a4a3fab73b0d66c4275e7bbe"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Mantém identidade ELUS e créditos centralizados, integra mudanças fora do conflito.",
+      "result_blob": "bb5b6403d4507dbf9b9f61ed1e1470f3b2960db0"
+    },
+    {
+      "path": "app/(public)/login/page.tsx",
+      "stages": [
+        "d15eba1c71c85494b4967b68889ac897da7959cb",
+        "98381853f441ce7119e69dec1b044d45ee877b9a",
+        "12f19820188ce28b4a826bcd690fd46484b44e14"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Preserva ElusLoginExperience e adota tipografia oficial.",
+      "result_blob": "5afcb8fab478fcbf5294890e987a585f24d166d0"
+    },
+    {
+      "path": "app/api/v1/ai/providers/route.ts",
+      "stages": [
+        "d76275424b458afe8be3e798d1477724f61adaca",
+        "bbfb09ed56c26d58c09bf0ae0be513bffb6deefe",
+        "0097872e328a53753ca7f5d4bb35eb0597af8a1a"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Validação oficial de endpoint/idiomas integrada ao RPC protegido com CAS, sem upsert direto.",
+      "result_blob": "890e8fb6340848058f1996a902ab9c8d720314d0"
+    },
+    {
+      "path": "supabase/baseline.sql",
+      "stages": [
+        "c36cb708e03f0e576c0ad420c9d27d37fe9b4c31",
+        "0533aa62479723f471a12526604cfacd187ce1c4",
+        "e6dd38dc612f95f590f3144041d3a302f0b90adc"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "baseline_forward",
+      "reason": "Baseline oficial integral exceto relocação ACL; forwards 9900-9904 antes da varredura final.",
+      "result_blob": "54a6d2a4fd55c882172077f2819dbb039dc31348",
+      "migrations": [
+        [
+          "supabase/migrations/20261028235959_9900_elus_ai_autonomy_guarded.sql",
+          "b4fd132fdd482c017a823f2baf013b20b2850c2d"
+        ],
+        [
+          "supabase/migrations/20261106140000_9901_elus_ai_agent_create_fields.sql",
+          "b91a939129f637db5f8bbc74019ac9694d335a93"
+        ],
+        [
+          "supabase/migrations/20261106160000_9902_elus_molde_chutes_pt409.sql",
+          "f718675d50b4ae1dc81373b15139acda4767ec13"
+        ],
+        [
+          "supabase/migrations/20261106170000_9903_elus_agent_version_columns.sql",
+          "7d6af15a5306912fe3b1fe595ff277a56a7afbb6"
+        ],
+        [
+          "supabase/migrations/20261219060000_9904_elus_guarded_transcription_languages.sql",
+          "95d392c6fa8e4e03459fd3ad95321c5bab364df1"
+        ]
+      ]
+    }
+  ]
+}

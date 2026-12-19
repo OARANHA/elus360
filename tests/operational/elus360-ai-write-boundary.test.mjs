@@ -175,7 +175,10 @@ test("providers PUT/PATCH gravam somente via RPC transacional de grants", () => 
   const patch = source.slice(source.indexOf("export async function PATCH("));
   assert.match(put, /fn_elus_ai_purpose_binding_write_guarded/);
   assert.match(patch, /fn_elus_ai_default_write_guarded/);
-  assert.doesNotMatch(put, /\.from\("ai_purpose_bindings"\)\.insert\(/);
+  assert.doesNotMatch(put, /\.from\("ai_purpose_bindings"\)\s*\.(?:insert|upsert|update)\(/);
+  assert.match(put, /languages: proposta\.languages/);
+  assert.match(put, /languages: anterior\.languages/);
+  assert.ok(put.indexOf("escolha_incompleta") < put.indexOf("fn_elus_ai_purpose_binding_write_guarded"));
   assert.doesNotMatch(patch, /\.from\("organizations"\)\s*\.update\(/);
   assert.match(put, /requirePlatformAdminEscrita/);
   assert.match(patch, /requirePlatformAdminEscrita/);
