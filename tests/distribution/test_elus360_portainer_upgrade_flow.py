@@ -11,6 +11,7 @@ import contextlib
 import copy
 import importlib.util
 import io
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -18,6 +19,7 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
+CURRENT_RELEASE = json.loads((ROOT / "deploy/elus360-schema-contract.json").read_text())["release"]
 SPEC = importlib.util.spec_from_file_location(
     "elus_redeploy_integration", ROOT / "scripts" / "elus360-portainer-redeploy.py"
 )
@@ -228,8 +230,8 @@ class OfflineUpgradeFlowTests(unittest.TestCase):
             mock_commands = {
                 "gh": """#!/bin/sh
 case "$*" in
-  *"releases/tags/v1.153.1"*) echo true ;;
-  *"git/ref/tags/v1.153.1"*) echo "commit $MOCK_SHA" ;;
+  *"releases/tags/$MOCK_RELEASE"*) echo true ;;
+  *"git/ref/tags/$MOCK_RELEASE"*) echo "commit $MOCK_SHA" ;;
   *"branches/main"*) echo "$MOCK_MAIN_SHA" ;;
   *) exit 42 ;;
 esac
@@ -255,6 +257,7 @@ exit 41
             env.update({
                 "PATH": str(tools_dir) + os.pathsep + env.get("PATH", ""),
                 "MOCK_SHA": sha,
+                "MOCK_RELEASE": CURRENT_RELEASE,
                 "MOCK_MAIN_SHA": sha,
                 "MOCK_DOCKER_LOG": str(docker_log),
                 "GITHUB_ACTIONS": "true",
@@ -266,10 +269,10 @@ exit 41
                 "ELUS360_SUPABASE_SERVICE_ROLE_KEY": "fixture-only-not-real",
                 "SUPABASE_DB_ADMIN_URL": "postgresql://postgres@db.abcdefghijklmnopqrst.supabase.co:5432/postgres",
                 "ELUS360_BACKUP_POLICY": "verified",
-                "ELUS360_DEPLOY_APPROVAL": "DEPLOY-ELUS360:v1.153.1",
+                "ELUS360_DEPLOY_APPROVAL": f"DEPLOY-ELUS360:{CURRENT_RELEASE}",
             })
             command = ["bash", str(ROOT / "scripts/elus360-portainer-upgrade.sh"),
-                       "v1.153.1", "--schema-only"]
+                       CURRENT_RELEASE, "--schema-only"]
 
             without_token = dict(env)
             without_token.pop("GH_TOKEN")
@@ -287,7 +290,7 @@ exit 41
             self.assertIn("tag, workflow e main divergem; sem DDL", blocked.stderr)
             self.assertFalse(docker_log.exists(), "DDL tentado com SHA divergente")
 
-            exception = dict(env, ELUS360_BACKUP_POLICY="DISPENSO-COMPROVACAO:v1.153.1",
+            exception = dict(env, ELUS360_BACKUP_POLICY=f"DISPENSO-COMPROVACAO:{CURRENT_RELEASE}",
                              GITHUB_ACTOR="OARANHA", GITHUB_TRIGGERING_ACTOR="OARANHA",
                              GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_RUN_ATTEMPT="1",
                              GITHUB_WORKFLOW_REF="OARANHA/elus360/.github/workflows/elus360-portainer-upgrade.yml@refs/heads/main")
@@ -341,13 +344,13 @@ exit 41
         env.update({
             "ELUS360_SUPABASE_URL": "https://example.supabase.co",
             "ELUS360_SUPABASE_SERVICE_ROLE_KEY": "fixture-not-a-secret",
-            "ELUS360_DEPLOY_APPROVAL": "DEPLOY-ELUS360:v1.153.1",
+            "ELUS360_DEPLOY_APPROVAL": f"DEPLOY-ELUS360:{CURRENT_RELEASE}",
             "ELUS360_BACKUP_POLICY": "waived",
         })
         env.pop("ELUS360_PORTAINER_API_KEY", None)
         result = subprocess.run(
             ["bash", str(ROOT / "scripts/elus360-portainer-upgrade.sh"),
-             "v1.153.1", "--schema-only"],
+             CURRENT_RELEASE, "--schema-only"],
             cwd=ROOT, env=env, capture_output=True, text=True, timeout=10, check=False,
         )
         self.assertEqual(result.returncode, 3)

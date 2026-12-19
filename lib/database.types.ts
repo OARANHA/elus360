@@ -5744,6 +5744,7 @@ export type Database = {
           archived_at: string | null;
           consecutive_health_fails: number;
           conversa_nova_cria_negocio: boolean;
+          conversa_pelo_celular_cria_negocio: string;
           created_at: string;
           created_by: string | null;
           daily_message_limit: number;
@@ -5794,6 +5795,7 @@ export type Database = {
           archived_at?: string | null;
           consecutive_health_fails?: number;
           conversa_nova_cria_negocio?: boolean;
+          conversa_pelo_celular_cria_negocio?: string;
           created_at?: string;
           created_by?: string | null;
           daily_message_limit?: number;
@@ -5843,6 +5845,7 @@ export type Database = {
           archived_at?: string | null;
           consecutive_health_fails?: number;
           conversa_nova_cria_negocio?: boolean;
+          conversa_pelo_celular_cria_negocio?: string;
           created_at?: string;
           created_by?: string | null;
           daily_message_limit?: number;
@@ -14475,6 +14478,63 @@ export type Database = {
         };
         Relationships: [];
       };
+      system_update_schedules: {
+        Row: {
+          cancelled_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          deferred_at: string | null;
+          deferred_reason: string | null;
+          id: string;
+          reason: string | null;
+          resolved_at: string | null;
+          run_id: string | null;
+          scheduled_at: string;
+          status: string;
+          to_version: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancelled_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deferred_at?: string | null;
+          deferred_reason?: string | null;
+          id?: string;
+          reason?: string | null;
+          resolved_at?: string | null;
+          run_id?: string | null;
+          scheduled_at: string;
+          status?: string;
+          to_version?: string;
+          updated_at?: string;
+        };
+        Update: {
+          cancelled_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deferred_at?: string | null;
+          deferred_reason?: string | null;
+          id?: string;
+          reason?: string | null;
+          resolved_at?: string | null;
+          run_id?: string | null;
+          scheduled_at?: string;
+          status?: string;
+          to_version?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "system_update_schedules_run_id_fkey";
+            columns: ["run_id"];
+            isOneToOne: false;
+            referencedRelation: "system_update_runs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       system_version: {
         Row: {
           agent_last_seen_at: string | null;
@@ -17637,6 +17697,7 @@ export type Database = {
         Args: { p_ator: string; p_kind: string; p_motivo: string; p_org: string };
         Returns: Json;
       };
+      fn_system_update_dispatch_schedule: { Args: { p_from_version: string }; Returns: Json };
       fn_tags_de_conversa_em_uso: {
         Args: { p_org: string };
         Returns: {

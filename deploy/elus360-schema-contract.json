@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "release": "v1.153.1",
-  "description": "Contrato mínimo de compatibilidade operacional da release corretiva ELUS360 v1.153.1 (mesmo schema da v1.153.0), promovido do candidato isolado após CI e testes de baseline/RLS em PostgreSQL descartável. Preserva o contrato anterior v1.152.1 e acrescenta colunas 9732 (SMS) e 9734 (motivo da queda). 9733 inclui índice único e 9735 migração operacional: estes efeitos não são comprovados por checagem PostgREST de colunas e exigem gate SQL separado antes de qualquer deploy. Não declara banco de produção reconciliado nem autoriza DDL em produção.",
+  "release": "v1.160.0",
+  "description": "Contrato mínimo ELUS360 v1.160.0: preserva todos os campos v1.159.0 e acrescenta system_update_schedules (9755) e channel_sessions.conversa_pelo_celular_cria_negocio (9766). Grants de catalog_products (9764), funções, RLS, constraints e configuração de extensões (9767) exigem validação SQL separada. Não autoriza DDL nem deploy.",
   "tables": {
     "contacts": [
       "id",
@@ -65,7 +65,8 @@
       "id",
       "organization_id",
       "reminder_meta_template_id",
-      "teto_de_vagas_por_dia"
+      "teto_de_vagas_por_dia",
+      "google_event_uses_slot"
     ],
     "contact_phones": [
       "id",
@@ -96,7 +97,8 @@
       "label_color",
       "health_probe_at",
       "twilio_phone_number_sid",
-      "twilio_account_sid"
+      "twilio_account_sid",
+      "conversa_pelo_celular_cria_negocio"
     ],
     "channel_routing_policies": [
       "id",
@@ -180,6 +182,27 @@
     ],
     "llm_calls": [
       "motivo_da_queda"
+    ],
+    "ai_purpose_bindings": [
+      "languages"
+    ],
+    "lgpd_marcas_de_apagamento": [
+      "marca_email"
+    ],
+    "system_update_schedules": [
+      "id",
+      "scheduled_at",
+      "to_version",
+      "status",
+      "created_by",
+      "cancelled_by",
+      "run_id",
+      "deferred_reason",
+      "deferred_at",
+      "reason",
+      "created_at",
+      "updated_at",
+      "resolved_at"
     ]
   }
 }

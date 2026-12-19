@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "base_head": "73a83e0d5ca716e6764154a8a98d57d46972073e",
+  "target_sha": "fd8b37a21ad1eb0384c17addc6c2b3fc8e7c4852",
+  "merge_base": "6a318e4bfa4d436449cafc9b6b3d58920085b2a0",
+  "resolutions": [
+    {
+      "path": "app/api/v1/system/agent/route.ts",
+      "stages": [
+        "b866000598a4dcc279dc95aa455dc1712dc021a4",
+        "abfbbba28b066d47e3430e54452ee5f8cf543f66",
+        "e15d663ba3a7c1ab6254388eb25e17c08ba18055"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Preserva heartbeat de observação ELUS sem despacho e incorpora agendamento upstream.",
+      "result_blob": "5ba91246d54ce93d5bfbc8e70971b1e5433619bf"
+    },
+    {
+      "path": "app/api/v1/system/update/route.ts",
+      "stages": [
+        "2d56d8547ea31c298ac41f68f6a1dbe8629efa5d",
+        "c1c2b85abc1e9c6c35ebb9f2e062a1b503cb94ba",
+        "cac3894af73660752001b64e10e29b8c701d0582"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Reutiliza elegibilidade upstream com bloqueio central observer_only.",
+      "result_blob": "cac3894af73660752001b64e10e29b8c701d0582"
+    },
+    {
+      "path": "supabase/baseline.sql",
+      "stages": [
+        "e6dd38dc612f95f590f3144041d3a302f0b90adc",
+        "54a6d2a4fd55c882172077f2819dbb039dc31348",
+        "05e5c2c919a2b9f433bb35242b4c8905a19a1924"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "baseline_forward",
+      "reason": "Oficial integral, cinco forwards ELUS pinados e ACL final.",
+      "result_blob": "fcea48bc95360e836f2d24143e7a8b9287018e44",
+      "migrations": [
+        [
+          "supabase/migrations/20261028235959_9900_elus_ai_autonomy_guarded.sql",
+          "b4fd132fdd482c017a823f2baf013b20b2850c2d"
+        ],
+        [
+          "supabase/migrations/20261106140000_9901_elus_ai_agent_create_fields.sql",
+          "b91a939129f637db5f8bbc74019ac9694d335a93"
+        ],
+        [
+          "supabase/migrations/20261106160000_9902_elus_molde_chutes_pt409.sql",
+          "f718675d50b4ae1dc81373b15139acda4767ec13"
+        ],
+        [
+          "supabase/migrations/20261106170000_9903_elus_agent_version_columns.sql",
+          "7d6af15a5306912fe3b1fe595ff277a56a7afbb6"
+        ],
+        [
+          "supabase/migrations/20261219060000_9904_elus_guarded_transcription_languages.sql",
+          "95d392c6fa8e4e03459fd3ad95321c5bab364df1"
+        ]
+      ]
+    }
+  ]
+}

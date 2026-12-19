@@ -129,13 +129,21 @@ test("Portainer observation must not dispatch host-update runs", () => {
   assert.ok(start > 0 && end > start);
   const observationBranch = route.slice(start, end);
   assert.match(observationBranch, /observer_only: true/);
-  assert.doesNotMatch(observationBranch, /system_update_runs|latest_version|changelog_raw|update_requested/);
+  assert.doesNotMatch(observationBranch, /system_update_runs|latest_version|changelog_raw|update_requested|despacharAgendamentoVencido/);
 
   const update = readFileSync("app/api/v1/system/update/route.ts", "utf8");
-  assert.match(update, /observer\.data\.observer_only === true/);
+  const policy = readFileSync("lib/system/pedido-de-atualizacao.ts", "utf8");
+  const schedule = readFileSync("app/api/v1/system/update/schedule/route.ts", "utf8");
+  const dispatch = readFileSync("lib/system/agendamento.ts", "utf8");
+  assert.match(policy, /observation\.data\.observer_only === true/);
+  assert.match(update, /avaliarElegibilidade\(version,/);
+  assert.match(schedule, /avaliarElegibilidade\(version,/);
+  assert.match(dispatch, /avaliarElegibilidade\(version,/);
+  assert.match(route, /observacao\?\.observer_only === true/);
 
   const version = readFileSync("app/api/v1/system/version/route.ts", "utf8");
   assert.match(version, /update_available:\s*!observerOnly &&/);
+  assert.match(version, /if \(!observerOnly\) schedule =/);
   assert.match(version, /agent_online:\s*!observerOnly &&/);
 });
 
