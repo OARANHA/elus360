@@ -139,15 +139,33 @@ test("Portainer observation must not dispatch host-update runs", () => {
   assert.match(version, /agent_online:\s*!observerOnly &&/);
 });
 
-test("systemd observer is periodic, least-privilege and cannot execute the legacy updater", () => {
+test("systemd local observer is periodic, uses the protected entrypoint and cannot execute the legacy updater", () => {
   const service = readFileSync("deploy/systemd/elus360-runtime-observer.service", "utf8");
   const timer = readFileSync("deploy/systemd/elus360-runtime-observer.timer", "utf8");
-  assert.match(service, /ExecStart=.*--heartbeat --release auto/);
-  assert.match(service, /LoadCredential=portainer_api_key:/);
-  assert.match(service, /LoadCredential=heartbeat_secret:/);
-  assert.match(service, /NoNewPrivileges=yes/);
-  assert.match(service, /ProtectSystem=strict/);
-  assert.doesNotMatch(service, /docker\.sock|agent\.sh|update\.sh|--execute|--pre-migration/);
+  const script = readFileSync("scripts/elus360-portainer-redeploy.py", "utf8");
+  const starts = service.split(/\r?\n/).filter((line) => /^ExecStart/.test(line));
+  assert.deepEqual(starts, [
+    "ExecStart=/usr/bin/python3 -I /usr/local/sbin/elus360-runtime-observer.py --local-heartbeat --release auto",
+  ]);
+  assert.match(service, /^User=root$/m);
+  assert.match(service, /^Group=root$/m);
+  assert.match(service, /^WorkingDirectory=\/$/m);
+  assert.match(service, /^NoNewPrivileges=yes$/m);
+  assert.match(service, /^ProtectSystem=strict$/m);
+  assert.match(service, /^ProtectHome=yes$/m);
+  assert.match(service, /^UMask=0077$/m);
+  assert.doesNotMatch(service, /LoadCredential|Environment(?:File)?=|ops-workspace|docker\.sock|agent\.sh|update\.sh|--execute|--pre-migration/);
+  assert.match(script, /instalacao privilegiada permite apenas observador local/);
   assert.match(timer, /OnUnitInactiveSec=5min/);
   assert.match(timer, /Unit=elus360-runtime-observer\.service/);
+});
+
+test("local Docker observer verifies release evidence and posts only an authenticated observation", () => {
+  const result = spawnSync("python3", ["tests/elus360-local-runtime-observer-test.py"], {
+    encoding: "utf8",
+    timeout: 15000,
+    maxBuffer: 1024 * 1024,
+  });
+  assert.equal(result.error, undefined);
+  assert.equal(result.status, 0, result.stderr);
 });
