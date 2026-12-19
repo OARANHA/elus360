@@ -27,7 +27,7 @@ class LocalObserver(unittest.TestCase):
 
     def test_complete_and_no_update(self):
         with patch.object(m,"local_inspect",side_effect=lambda k,n,f:self.images[n]), \
-             patch.object(m,"http_json",return_value={"data":{"version":self.sha,"status":"healthy"}}), \
+             patch.object(m,"http_json",side_effect=AssertionError("unexpected public health request")), \
              patch.object(m,"local_containers",return_value=self.rows):
             s=m.observe_local(self.rows,m.local_release(self.rows),self.refs,self.sha)
         self.assertEqual(s["published_release"],"v1.153.1")
@@ -41,7 +41,7 @@ class LocalObserver(unittest.TestCase):
 
     def test_bad_digest_and_race(self):
         with patch.object(m,"local_inspect",side_effect=lambda k,n,f:self.images[n]), \
-             patch.object(m,"http_json",return_value={"data":{"version":self.sha,"status":"healthy"}}), \
+             patch.object(m,"http_json",side_effect=AssertionError("unexpected public health request")), \
              patch.object(m,"local_containers",return_value={}):
             with self.assertRaisesRegex(ValueError,"mudou"): m.observe_local(self.rows,"v1.153.1",self.refs,self.sha)
             self.images[self.rows["worker"]["image"]]["RepoDigests"]=[]
