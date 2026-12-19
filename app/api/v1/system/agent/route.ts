@@ -26,6 +26,7 @@ import {
   runtimeIdentity,
   supportsForcedUpdate,
 } from "@/lib/system/runtime-identity";
+import { despacharAgendamentoVencido, runVeioDeAgendamento } from "@/lib/system/agendamento";
 import {
   enviarAvisoDeJanelaPerdidaNoWhatsapp,
   montarMensagemDeJanelaPerdida,
@@ -35,6 +36,13 @@ import {
   minutosSemUso,
   type IndicadoresDeUso,
 } from "@/lib/system/espera-de-atualizacao";
+
+/**
+ * Os códigos de "tabela não existe" (a migration 9755 ainda não rodou): `42P01` do
+ * Postgres e `PGRST205` do PostgREST, que o cliente do Supabase devolve quando o
+ * cache de esquema ainda não conhece a tabela.
+ */
+const CODIGOS_TABELA_AUSENTE = new Set(["42P01", "PGRST205"]);
 
 export const dynamic = "force-dynamic";
 
@@ -354,6 +362,10 @@ export async function POST(req: NextRequest): Promise<Response> {
           supports_forced_update: payload.supports_forced_update,
         }
       : null;
+    // An observer must use the evidence-only endpoint branch, not the host updater.
+    if (observacao?.observer_only === true) {
+      return fail("state_conflict", "Observador não pode solicitar atualização.", 409);
+    }
     const { error } = await db
       .from("system_version")
       .update({
@@ -373,6 +385,42 @@ export async function POST(req: NextRequest): Promise<Response> {
     if (error) {
       logger.error("[system/agent] heartbeat falhou", { error: error.message });
       return fail("internal_error", "Não consegui gravar o estado.", 500);
+    }
+
+    // O agendamento vencido vira run AGORA, antes de o lookup abaixo perguntar "há
+    // pedido?" — assim a MESMA resposta já traz `update_requested=true` e o agente
+    // não espera mais um ciclo. Roda com o que acabou de ser gravado acima (sem
+    // segunda leitura). O agendamento é um recurso opcional: qualquer falha dele
+    // (tabela ausente num clone sem a migration, banco indisponível) é registrada e
+    // o heartbeat segue — NUNCA vira 500 por causa dele.
+    try {
+      const despacho = await despacharAgendamentoVencido(
+        db,
+        {
+          current_version: payload.current_version,
+          latest_version: payload.latest_version,
+          runtime_confirmation: observacao,
+          agent_last_seen_at: recebidoEm,
+          compare_failed: payload.compare_failed,
+        },
+        new Date(recebidoEm),
+      );
+      if (despacho.resultado === "despachado") {
+        logger.info("[system/agent] agendamento vencido despachado", {
+          runId: despacho.run_id,
+          scheduleId: despacho.schedule_id,
+        });
+      }
+    } catch (err) {
+      // Tabela ausente (42P01 ou PGRST205) = migration 9755 ainda não rodou: esperado, `warn`.
+      // Qualquer outra falha deixa um agendamento vencido sem despacho: `error`.
+      const detalhes = { error: err instanceof Error ? err.message : String(err) };
+      const codigo = (err as { code?: unknown } | null)?.code;
+      if (typeof codigo === "string" && CODIGOS_TABELA_AUSENTE.has(codigo)) {
+        logger.warn("[system/agent] não consegui despachar o agendamento vencido", detalhes);
+      } else {
+        logger.error("[system/agent] não consegui despachar o agendamento vencido", detalhes);
+      }
     }
 
     // "Há pedido?" tem UMA fonte de verdade: o run em `dispatched`. O flag
@@ -444,7 +492,10 @@ export async function POST(req: NextRequest): Promise<Response> {
 
     const minutosDeInatividade = minutosSemUso(process.env.SYSTEM_UPDATE_IDLE_MINUTES);
     let motivoDeEspera: string | null = null;
-    if (run && minutosDeInatividade) {
+    // D4 — o run que nasceu de um agendamento ignora a espera por uso: o dono
+    // escolheu a hora, e esperar "o CRM ficar ocioso" desfaria a escolha. A janela de
+    // manutenção do `.env` segue valendo (ela é do agente, não deste motivo).
+    if (run && minutosDeInatividade && !(await runVeioDeAgendamento(db, run.id))) {
       motivoDeEspera = motivoDeEsperaPorUso(
         new Date(recebidoEm),
         minutosDeInatividade,
@@ -638,7 +689,10 @@ export async function POST(req: NextRequest): Promise<Response> {
     }
     const agendadoMs = payload.scheduled_for_epoch * 1000;
     const agora = Date.now();
-    if (agendadoMs > agora + AGENDAMENTO_MAX_FUTURO_MS || agendadoMs < agora - AGENDAMENTO_MAX_PASSADO_MS) {
+    if (
+      agendadoMs > agora + AGENDAMENTO_MAX_FUTURO_MS ||
+      agendadoMs < agora - AGENDAMENTO_MAX_PASSADO_MS
+    ) {
       return fail("validation_failed", "Horário de agendamento fora do alcance da janela.", 422);
     }
     const { error } = await db

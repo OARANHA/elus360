@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "release": "v1.159.0",
-  "description": "Contrato mínimo de compatibilidade operacional da release ELUS360 v1.159.0, baseado no contrato v1.153.1 e na cadeia oficial integrada pela PR #70. Preserva todos os campos anteriores e acrescenta calendar_event_types.google_event_uses_slot (9746), ai_purpose_bindings.languages (9758) e lgpd_marcas_de_apagamento.marca_email (9762). Alterações de funções/RPC, RLS, constraints, índices e dados (incluindo 9740, 9750, 9760–9763 e 9904) exigem validação SQL separada; a sonda de colunas não as certifica. Não declara banco de produção reconciliado nem autoriza DDL ou deploy.",
+  "release": "v1.160.0",
+  "description": "Contrato mínimo ELUS360 v1.160.0: preserva todos os campos v1.159.0 e acrescenta system_update_schedules (9755) e channel_sessions.conversa_pelo_celular_cria_negocio (9766). Grants de catalog_products (9764), funções, RLS, constraints e configuração de extensões (9767) exigem validação SQL separada. Não autoriza DDL nem deploy.",
   "tables": {
     "contacts": [
       "id",
@@ -97,7 +97,8 @@
       "label_color",
       "health_probe_at",
       "twilio_phone_number_sid",
-      "twilio_account_sid"
+      "twilio_account_sid",
+      "conversa_pelo_celular_cria_negocio"
     ],
     "channel_routing_policies": [
       "id",
@@ -187,6 +188,21 @@
     ],
     "lgpd_marcas_de_apagamento": [
       "marca_email"
+    ],
+    "system_update_schedules": [
+      "id",
+      "scheduled_at",
+      "to_version",
+      "status",
+      "created_by",
+      "cancelled_by",
+      "run_id",
+      "deferred_reason",
+      "deferred_at",
+      "reason",
+      "created_at",
+      "updated_at",
+      "resolved_at"
     ]
   }
 }
