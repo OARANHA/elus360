@@ -76,3 +76,37 @@ schema pode ter sido aplicada por baseline sem registro individual.
 Nao executar scripts/elus360-portainer-upgrade.sh --schema-only como leitura:
 essa opção roda DDL. A publicação de uma nova release, main/tag iguais
 e qualquer mudança em Portainer exigem gates e autorização separados.
+
+## Delta de releases hospedadas — incidente v1.160.0
+
+Run 50480756033: três passadas da baseline no Supabase operacional,
+deadlocks em chamadas de fn_aplicar_travas_de_suporte. A baseline continua
+canônica para instalação/self-host. O workflow hosted passa a exigir origem
+publicada, plano de delta e confirmação administrativa existente; não chama
+reaplicar_baseline. O gate read-only usa o ambiente elus360-production.
+
+No checkout exato e publicado do destino, sem credenciais:
+    
+    python3 scripts/elus360-schema-delta.py --source v1.160.0 --target v1.161.0
+
+O comando imprime o conjunto ordenado de migrations novas, hashes da origem,
+destino, baseline e arquivos e plan_sha256. Os valores acima são exemplos,
+não uma autorização de v1.161.0. Se não houver delta SQL, apenas o contrato
+read-only da origem e destino será checado. Mudança de migration preexistente,
+remoção, alteração de configuração Supabase, ou baseline sem migrations
+correspondentes bloqueia o fluxo; não há fallback automático.
+
+Antes de autorizar um plano com SQL: reutilizar o laboratório descartável
+descrito acima, restaurar estado compatível da origem, executar exatamente
+as migrations listadas na ordem emitida (transação por arquivo; ON_ERROR_STOP),
+comparar catálogo completo com instalação/reconciliação canônica do destino,
+testar RLS e dados sintéticos. Registrar o hash e evidência do ensaio.
+O hash vincula os insumos; NÃO autentica nem substitui essa evidência.
+Não autorizar pela mera presença de colunas no PostgREST. O responsável
+confirma origem comprovada e hash revisado no dispatch protegido.
+
+Em falha de SQL, timeout ou resultado ambíguo, o workflow para no primeiro
+arquivo; não repete o lote. Algumas migrations anteriores podem ter sido
+confirmadas. Reconciliar catálogo e efeitos de dados antes de novo plano;
+nunca rerodar a partir de origem presumida. Sem evidência de paridade, NO-GO.
+Backup, aprovação por release, tag==main e deploy MCP separado permanecem.

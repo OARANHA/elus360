@@ -311,9 +311,8 @@ exit 41
                                      capture_output=True, text=True, timeout=10)
             self.assertEqual(allowed.returncode, 3)
             self.assertIn("ELUS360_BACKUP_WAIVED:", allowed.stderr)
-            self.assertIn("extensoes Supabase nao puderam ser verificadas", allowed.stderr)
-            self.assertTrue(docker_log.exists(), "dispensa autorizada deve chegar ao stub, sem SQL real")
-            docker_log.unlink()
+            self.assertIn("origem comprovada e hash do plano incremental obrigatorios", allowed.stderr)
+            self.assertFalse(docker_log.exists(), "dispensa nao autoriza DDL sem plano")
 
             # A dispensa antiga nunca autoriza a release atual.
             old_release = subprocess.run(command, cwd=ROOT,
@@ -323,13 +322,12 @@ exit 41
             self.assertIn("backup restauravel verificado e obrigatorio", old_release.stderr)
             self.assertFalse(docker_log.exists())
 
-            # Stub falha em docker sem rede e SEM psql real. Chegar ao guard
-            # de extensoes comprova que o gate autenticado passa.
+            # Gate autenticado passa, mas sem plano nao chega ao Docker.
             result = subprocess.run(command, cwd=ROOT, env=env,
                                     capture_output=True, text=True, timeout=10, check=False)
             self.assertEqual(result.returncode, 3)
-            self.assertIn("extensoes Supabase nao puderam ser verificadas", result.stderr)
-            self.assertTrue(docker_log.exists(), "preflight autenticado nao chegou ao stub")
+            self.assertIn("origem comprovada e hash do plano incremental obrigatorios", result.stderr)
+            self.assertFalse(docker_log.exists(), "preflight nao autoriza DDL sem plano")
 
     def test_schema_only_rejects_unverified_backup_policy_before_ddl(self):
         workflow = (ROOT / ".github/workflows/elus360-portainer-upgrade.yml").read_text(encoding="utf-8")
