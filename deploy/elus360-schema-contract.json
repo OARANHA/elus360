@@ -26,9 +26,7 @@
       "last_message_at",
       "last_message_preview",
       "unread_count_for_assignee",
-      "sector_id",
-      "contato_pessoal",
-      "contato_dono_pessoal"
+      "sector_id"
     ],
     "importacoes_de_historico": [
       "id",
@@ -208,12 +206,22 @@
     ],
     "crm_leads": [
       "id",
-      "organization_id",
-      "contato_pessoal"
+      "organization_id"
     ],
     "voice_calls": [
       "id",
-      "organization_id",
+      "organization_id"
+    ]
+  },
+  "computed_fields": {
+    "conversations": [
+      "contato_pessoal",
+      "contato_dono_pessoal"
+    ],
+    "crm_leads": [
+      "contato_pessoal"
+    ],
+    "voice_calls": [
       "contato_pessoal"
     ]
   }

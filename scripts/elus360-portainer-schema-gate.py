@@ -40,7 +40,21 @@ def validate_contract(contract: dict, release: str) -> dict[str, list[str]]:
             raise ValueError("colunas invalidas no schema contract")
         if len(set(columns)) != len(columns):
             raise ValueError("colunas duplicadas")
-    return tables
+    # Computed PostgREST fields are SQL functions over the table row type, not columns.
+    # Keep the legacy REST select contract intact, including old release manifests.
+    computed = contract.get("computed_fields", {})
+    if not isinstance(computed, dict):
+        raise ValueError("campos calculados invalidos no schema contract")
+    selections = {name: list(columns) for name, columns in tables.items()}
+    for name, fields in computed.items():
+        if name not in selections or not isinstance(fields, list) or not fields or any(
+            not isinstance(field, str) or not IDENTIFIER.fullmatch(field) for field in fields
+        ):
+            raise ValueError("campos calculados invalidos no schema contract")
+        if len(set(fields)) != len(fields) or set(fields) & set(selections[name]):
+            raise ValueError("campos calculados duplicados ou confundidos com colunas")
+        selections[name].extend(fields)
+    return selections
 
 
 class NoRedirect(HTTPRedirectHandler):
