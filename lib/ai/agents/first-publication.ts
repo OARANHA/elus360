@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { capacidadesPadraoDoOnboarding } from "./capacidades-padrao";
 import { escolherModeloDoProvedor } from "./escolher-modelo";
 import { chaveDePlataforma } from "@/lib/ai/runtime/agent";
+import { lerConfiguracaoIaIncluida } from "@/lib/elus360/onboarding/ia-incluida";
 import { publishAgentVersion } from "./publish";
 interface AgenteDoOnboarding {
   id: string;
@@ -221,10 +222,23 @@ export async function publishFirstVersion(
   const escolha = escolherModeloDoProvedor(
     (modelos ?? []) as Parameters<typeof escolherModeloDoProvedor>[0],
   );
-  if (!escolha.escolhido) {
+  // IA incluída ELUS360: o modelo é configuração da instalação e não vive no
+  // catálogo sincronizado. Só vale sem credencial da organização (BYOK segue
+  // a régua do catálogo) e quando o padrão gravado é o modelo configurado.
+  const iaIncluida = lerConfiguracaoIaIncluida(process.env);
+  const llmDaOrg = (org?.settings as { llm?: { default_model?: string } } | null)?.llm;
+  const modeloIncluido =
+    !selection &&
+    provider === "custom" &&
+    !credentialId &&
+    iaIncluida &&
+    llmDaOrg?.default_model === iaIncluida.modelo
+      ? iaIncluida.modelo
+      : null;
+  if (!escolha.escolhido && !modeloIncluido) {
     return { published: false, reason: "no_model", provider, motivo: escolha.motivo };
   }
-  const modelId = selection?.model ?? escolha.modelId;
+  const modelId = selection?.model ?? modeloIncluido ?? (escolha.escolhido ? escolha.modelId : "");
   if (selection && !(modelos ?? []).some((m) => m.model_id === modelId && m.supports_tools))
     return { published: false, reason: "failed", message: "model_not_found" };
 

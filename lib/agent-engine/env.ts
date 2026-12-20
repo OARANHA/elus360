@@ -71,7 +71,9 @@ const envSchema = z.object({
   // ao mexer aqui, confira as três de uma vez.
   OPENROUTER_API_KEY: z.string().min(1).optional(),
   // ELUS360: credencial opcional de plataforma; vazia nunca bloqueia boot.
-  CHUTES_API_KEY: z.string().min(1).optional(),
+  ELUS_INCLUDED_AI_BASE_URL: z.string().min(1).optional(),
+  ELUS_INCLUDED_AI_API_KEY: z.string().min(1).optional(),
+  ELUS_INCLUDED_AI_MODEL: z.string().min(1).optional(),
   // `AGENT_DEFAULT_MODEL` morava aqui, com `.default('claude-sonnet-4-5')` —
   // um default da Anthropic escrito no schema de ambiente de um produto que
   // também opera com OpenAI. NÃO EXISTIA CONSUMIDOR: nem `loadEnv` nem

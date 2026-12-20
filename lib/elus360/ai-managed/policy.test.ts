@@ -26,7 +26,7 @@ describe("ELUS360 — autonomia técnica de IA (fail closed)", () => {
 
   it("bloqueia alteração técnica sem nenhum grant", () => {
     const result = avaliarAutonomiaParaMudanca(null, anterior, {
-      provider: "chutes", model: "modelo-novo", credential_id: "cred-nova",
+      provider: "custom", model: "modelo-novo", credential_id: "cred-nova",
       operator_model: "operador-novo", base_url: "https://outro.exemplo.test",
       is_enabled: false,
     });
@@ -46,7 +46,7 @@ describe("ELUS360 — autonomia técnica de IA (fail closed)", () => {
       permitido: false, motivo: "forbidden_platform_ai", negados: ["credentials"],
     });
     expect(avaliarAutonomiaParaMudanca({ credentials: true }, anterior, {
-      provider: "chutes",
+      provider: "custom",
     })).toEqual({
       permitido: false, motivo: "forbidden_platform_ai", negados: ["provider"],
     });

@@ -14,9 +14,9 @@ describe("ELUS360 — padrão de IA por organização", () => {
 
   it("lê provedor, modelo e credencial do mesmo contrato usado no onboarding", () => {
     expect(lerPadraoLlmDaOrganizacao({ llm: {
-      provider: "chutes", default_model: "modelo-validado", credential_id: "cred-1",
+      provider: "custom", default_model: "modelo-validado", credential_id: "cred-1",
     } })).toEqual({
-      provider: "chutes", default_model: "modelo-validado", credential_id: "cred-1", configured: true,
+      provider: "custom", default_model: "modelo-validado", credential_id: "cred-1", configured: true,
     });
   });
 
@@ -26,11 +26,11 @@ describe("ELUS360 — padrão de IA por organização", () => {
       llm: { provider: "anthropic", default_model: "modelo-antigo", params: { temperature: 0.5 }, enabled_models: ["a"] },
     };
     const novo = mesclarPadraoLlmDaOrganizacao(atual, {
-      provider: "chutes", default_model: "novo", credential_id: null,
+      provider: "custom", default_model: "novo", credential_id: null,
     });
     expect(novo).toMatchObject({
       branding: { name: "ELUS" }, security: { mfa: true },
-      llm: { provider: "chutes", default_model: "novo", credential_id: null,
+      llm: { provider: "custom", default_model: "novo", credential_id: null,
         params: { temperature: 0.5 }, enabled_models: ["a"] },
     });
     expect(atual.llm.provider).toBe("anthropic");

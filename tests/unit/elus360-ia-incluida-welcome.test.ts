@@ -4,13 +4,12 @@ import { describe, expect, it } from "vitest";
 
 import { lerRetratoDaInstalacao } from "@/lib/instalacao/retrato";
 import { JaEstaPronto } from "@/app/onboarding/_components/JaEstaPronto";
-import { deveOferecerChutesIncluido } from "@/lib/elus360/onboarding/ia-incluida";
+import { deveOferecerIaIncluida } from "@/lib/elus360/onboarding/ia-incluida";
 
 type Row = Record<string, unknown>;
 const ORG = "11111111-1111-4111-8111-111111111111";
 
 function dbFalso(opts: {
-  catalogo?: boolean;
   boasVindasAceitas?: boolean;
   onboarded?: boolean;
   comByok?: boolean;
@@ -32,10 +31,6 @@ function dbFalso(opts: {
     }] : [],
     ai_models: [
       { provider: "anthropic", model_id: "claude-sonnet-5", is_default_for_provider: true, deprecated_at: null },
-      ...(opts.catalogo ? [{
-        provider: "chutes", model_id: "Modelo/ComTools",
-        supports_tools: true, deprecated_at: null, is_default_for_provider: false,
-      }] : []),
     ],
     crm_pipelines: [],
   };
@@ -65,66 +60,63 @@ function dbFalso(opts: {
   } as never;
 }
 
-const CHUTES_ON = {
-  ELUS_DEFAULT_AI_PROVIDER: "chutes",
-  CHUTES_API_KEY: "chave-ficticia-somente-teste",
+const IA_INCLUIDA_ON = {
+  ELUS_INCLUDED_AI_BASE_URL: "https://gateway.exemplo/v1",
+  ELUS_INCLUDED_AI_API_KEY: "chave-ficticia-somente-teste",
+  ELUS_INCLUDED_AI_MODEL: "modelo-incluido",
 };
 
 async function retrato(
   opcoes: Parameters<typeof dbFalso>[0],
-  ambiente: Record<string, string | undefined> = CHUTES_ON,
+  ambiente: Record<string, string | undefined> = IA_INCLUIDA_ON,
 ) {
   return lerRetratoDaInstalacao({ supabase: dbFalso(opcoes), orgId: ORG, ambiente });
 }
 
 describe("ELUS 360 — aviso de IA incluída antes do primeiro aceite", () => {
-  it("detecta chave e catálogo reais, sem exigir outra chave do cliente", async () => {
-    const r = await retrato({ catalogo: true });
+  it("detecta a configuração completa, sem exigir outra chave do cliente", async () => {
+    const r = await retrato({});
     expect(r.inteligencia.provedor).toBe("anthropic"); // trigger ainda não foi alterado
     expect(r.inteligencia.origemDaChave).toBe("nenhuma");
-    expect(r.inteligencia.ofertaChutes).toBe("modelo_disponivel");
+    expect(r.inteligencia.ofertaIaIncluida).toBe("modelo_disponivel");
     expect(r.inteligencia.prontaParaPublicar).toBe(false); // não ativa agente antes do aceite
     const html = renderToStaticMarkup(createElement(JaEstaPronto, { retrato: r, idioma: "pt-BR" }));
     expect(html).toContain("IA ELUS360 incluída");
-    expect(html).not.toContain("Chutes.ai");
     expect(html).not.toContain("Falta a chave da inteligência artificial");
-    expect(html).not.toContain(CHUTES_ON.CHUTES_API_KEY);
+    expect(html).not.toContain(IA_INCLUIDA_ON.ELUS_INCLUDED_AI_API_KEY);
+    expect(html).not.toContain(IA_INCLUIDA_ON.ELUS_INCLUDED_AI_MODEL);
   });
 
-  it("sem modelos com ferramentas, mostra catálogo pendente sem dizer que falta chave", async () => {
-    const r = await retrato({ catalogo: false });
-    expect(r.inteligencia.ofertaChutes).toBe("catalogo_pendente");
-    const html = renderToStaticMarkup(createElement(JaEstaPronto, { retrato: r, idioma: "pt-BR" }));
-    expect(html).toContain("configuração da plataforma pendente");
-    expect(html).not.toContain("Chutes.ai");
-    expect(html).not.toContain("Falta a chave da inteligência artificial");
+  it("configuração incompleta não ativa a IA incluída", async () => {
+    const r = await retrato({}, { ELUS_INCLUDED_AI_API_KEY: IA_INCLUIDA_ON.ELUS_INCLUDED_AI_API_KEY });
+    expect(r.inteligencia.ofertaIaIncluida).toBeNull();
   });
 
   it("desligar a flag mantém exatamente o aviso original do DeskcommCRM", async () => {
-    const r = await retrato({ catalogo: true }, { CHUTES_API_KEY: CHUTES_ON.CHUTES_API_KEY });
-    expect(r.inteligencia.ofertaChutes).toBeNull();
+    const r = await retrato({}, {});
+    expect(r.inteligencia.ofertaIaIncluida).toBeNull();
     const html = renderToStaticMarkup(createElement(JaEstaPronto, { retrato: r, idioma: "pt-BR" }));
     expect(html).toContain("Falta a chave da inteligência artificial");
   });
 
   it("não anuncia oferta sem chave ou após concluir/aceitar onboarding", async () => {
-    expect((await retrato({ catalogo: true }, { ELUS_DEFAULT_AI_PROVIDER: "chutes" })).inteligencia.ofertaChutes).toBeNull();
-    expect((await retrato({ catalogo: true, boasVindasAceitas: true })).inteligencia.ofertaChutes).toBeNull();
-    expect((await retrato({ catalogo: true, onboarded: true })).inteligencia.ofertaChutes).toBeNull();
+    expect((await retrato({}, { ELUS_INCLUDED_AI_BASE_URL: IA_INCLUIDA_ON.ELUS_INCLUDED_AI_BASE_URL })).inteligencia.ofertaIaIncluida).toBeNull();
+    expect((await retrato({ boasVindasAceitas: true })).inteligencia.ofertaIaIncluida).toBeNull();
+    expect((await retrato({ onboarded: true })).inteligencia.ofertaIaIncluida).toBeNull();
   });
 
   it("preserva BYOK e o provedor que o cliente escolheu", async () => {
-    expect((await retrato({ catalogo: true, comByok: true })).inteligencia.ofertaChutes).toBeNull();
-    expect((await retrato({ catalogo: true, provedor: "openai" })).inteligencia.ofertaChutes).toBeNull();
+    expect((await retrato({ comByok: true })).inteligencia.ofertaIaIncluida).toBeNull();
+    expect((await retrato({ provedor: "openai" })).inteligencia.ofertaIaIncluida).toBeNull();
   });
 
   it("a decisão de oferta não altera o banco nem inspeciona o segredo", () => {
-    expect(deveOferecerChutesIncluido({
-      ambiente: CHUTES_ON, provedorAtual: "anthropic",
+    expect(deveOferecerIaIncluida({
+      ambiente: IA_INCLUIDA_ON, provedorAtual: "anthropic",
       onboardingConcluido: false, boasVindasAceitas: false, credencialDaOrganizacao: false,
     })).toBe(true);
-    expect(deveOferecerChutesIncluido({
-      ambiente: { ...CHUTES_ON, ELUS_DEFAULT_AI_PROVIDER: "" }, provedorAtual: "anthropic",
+    expect(deveOferecerIaIncluida({
+      ambiente: { ...IA_INCLUIDA_ON, ELUS_INCLUDED_AI_MODEL: "" }, provedorAtual: "anthropic",
       onboardingConcluido: false, boasVindasAceitas: false, credencialDaOrganizacao: false,
     })).toBe(false);
   });

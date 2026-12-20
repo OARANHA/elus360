@@ -11,7 +11,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { PROVEDOR_POR_ID } from "@/lib/ai/pontos/provedores";
 import { lerAmbiente, nomeAindaEhPlaceholder, type FonteDeAmbiente } from "@/lib/instalacao/ambiente";
-import { deveOferecerChutesIncluido, estadoChutesIncluido, type EstadoChutesIncluido } from "@/lib/elus360/onboarding/ia-incluida";
+import { deveOferecerIaIncluida, estadoIaIncluida, lerConfiguracaoIaIncluida, type EstadoIaIncluida } from "@/lib/elus360/onboarding/ia-incluida";
 
 export interface RetratoDaInstalacao {
   empresa: { nome: string | null; aindaSemNomeProprio: boolean };
@@ -31,7 +31,7 @@ export interface RetratoDaInstalacao {
     modeloCurado: string | null;
     prontaParaPublicar: boolean;
     /** Extensão ELUS: oferta ainda não aplicada à organização (sem prometer agente funcional). */
-    ofertaChutes?: EstadoChutesIncluido | null;
+    ofertaIaIncluida?: EstadoIaIncluida | null;
   };
   whatsapp: { transporteApontado: boolean; canais: { total: number; conectados: number } | null };
   email: { configurado: boolean };
@@ -101,22 +101,19 @@ export async function lerRetratoDaInstalacao(
   const emVerificacao =
     !credencial && (credenciais ?? []).some((c) => c.validated_at === null);
 
-  // ELUS: enquanto o primeiro passo não foi aceito, o padrão Anthropic do
-  // trigger não deve mascarar a chave Chutes fornecida pela instalação.
-  // Não muda a seleção persistida nem a precedência de credenciais BYOK.
+  // ELUS360: enquanto o primeiro passo não foi aceito, o padrão Anthropic
+  // do trigger não deve mascarar a IA incluída pré-configurada. O modelo é
+  // configuração da instalação, não item de catálogo: configurada, está
+  // disponível. Não muda a seleção persistida nem a precedência BYOK.
   const welcome = (orgRow?.onboarding_state as { welcome?: { accepted_at?: string } } | null)?.welcome;
-  const oferecerChutes = deveOferecerChutesIncluido({
+  const iaIncluida = lerConfiguracaoIaIncluida(fonte);
+  const oferecerIaIncluida = deveOferecerIaIncluida({
     ambiente: fonte,
     provedorAtual: provider,
     onboardingConcluido: Boolean(orgRow?.onboarded_at),
     boasVindasAceitas: Boolean(welcome?.accepted_at),
     credencialDaOrganizacao: Boolean(credencial || emVerificacao),
   });
-  const { data: modeloDisponivelChutes } = oferecerChutes
-    ? await supabase.from("ai_models").select("model_id")
-        .eq("provider", "chutes").eq("supports_tools", true)
-        .is("deprecated_at", null).limit(1).maybeSingle()
-    : { data: null };
 
   const { data: modelo } = await supabase
     .from("ai_models")
@@ -141,18 +138,15 @@ export async function lerRetratoDaInstalacao(
       ? "instalacao"
       : "nenhuma";
 
-  // A Chutes sincroniza modelos sem marcar "is_default_for_provider".
-  // O onboarding já gravou provider+default_model pareados; provar no catálogo
-  // antes de anunciar "pronta para publicar" evita aviso falso de IA ausente.
+  // IA incluída: o modelo configurado não vive no catálogo sincronizado.
+  // Se o padrão gravado é exatamente o modelo configurado, ele é o modelo
+  // curado desta organização para fins de prontidão.
   const llmDaOrg = (orgRow?.settings as { llm?: { default_model?: string } } | null)?.llm;
-  const modeloEscolhido = provider === "chutes" ? llmDaOrg?.default_model : undefined;
-  const { data: modeloChutes } = modeloEscolhido
-    ? await supabase.from("ai_models").select("model_id")
-        .eq("provider", "chutes").eq("model_id", modeloEscolhido)
-        .eq("supports_tools", true).is("deprecated_at", null).maybeSingle()
-    : { data: null };
-  const modeloCurado = (modelo?.model_id as string | undefined) ??
-    (modeloChutes?.model_id as string | undefined) ?? null;
+  const modeloIncluido =
+    provider === "custom" && iaIncluida && llmDaOrg?.default_model === iaIncluida.modelo
+      ? iaIncluida.modelo
+      : null;
+  const modeloCurado = (modelo?.model_id as string | undefined) ?? modeloIncluido ?? null;
 
   return {
     empresa: {
@@ -175,7 +169,7 @@ export async function lerRetratoDaInstalacao(
       // Chave sem modelo no catálogo não publica agente — é o estado de uma
       // instalação nova em OpenRouter, cujo catálogo só chega no cron diário.
       prontaParaPublicar: origemDaChave !== "nenhuma" && Boolean(modeloCurado),
-      ofertaChutes: oferecerChutes ? estadoChutesIncluido(Boolean(modeloDisponivelChutes)) : null,
+      ofertaIaIncluida: oferecerIaIncluida ? estadoIaIncluida(iaIncluida !== null) : null,
     },
     whatsapp: {
       transporteApontado: ambiente.transporteDeWhatsapp.apontado && ambiente.transporteDeWhatsapp.comChave,

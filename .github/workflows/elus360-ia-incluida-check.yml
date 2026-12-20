@@ -1,0 +1,35 @@
+name: ELUS 360 - IA incluída OpenAI-compatível
+on:
+  push:
+    branches: [feat/elus360-ia-incluida-custom]
+  pull_request:
+    paths:
+      - 'lib/ai/pontos/provedores.ts'
+      - 'lib/agent-engine/**'
+      - 'lib/ai/runtime/agent.ts'
+      - 'lib/instalacao/ambiente.ts'
+      - 'app/api/v1/cron/sync-model-catalog/route.ts'
+      - 'lib/elus360/onboarding/**'
+      - 'lib/instalacao/retrato.ts'
+      - 'app/onboarding/_components/JaEstaPronto.tsx'
+      - 'tests/unit/elus360-ia-incluida-welcome.test.ts'
+concurrency:
+  group: elus360-ia-incluida-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/preparar-node
+        timeout-minutes: 5
+      - name: Lint de arquivos alterados
+        run: pnpm exec eslint lib/ai/pontos/provedores.ts lib/instalacao/ambiente.ts lib/agent-engine/env.ts lib/agent-engine/edge/llm/credentials.ts lib/agent-engine/edge/llm/providers.ts lib/ai/runtime/agent.ts lib/ai/provider-validators.ts lib/env.ts app/api/v1/cron/sync-model-catalog/route.ts lib/ai/par-provedor-modelo.ts lib/agent-engine/edge/llm/capabilities.ts lib/elus360/onboarding/ia-incluida.ts lib/elus360/onboarding/ia-incluida.test.ts lib/instalacao/retrato.ts app/onboarding/_components/JaEstaPronto.tsx tests/unit/elus360-ia-incluida-welcome.test.ts
+      - name: Testes unitários pertinentes
+        run: pnpm exec vitest run lib/elus360/onboarding/ia-incluida.test.ts tests/unit/provedores-x-registry.test.ts lib/ai/provider-validators.test.ts tests/unit/elus360-ia-incluida-welcome.test.ts lib/instalacao/retrato.test.ts
+      - name: Validar TypeScript
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: pnpm exec tsc --noEmit

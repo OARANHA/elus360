@@ -353,7 +353,7 @@ describe("POST /api/v1/ai/agents — criação por canal", () => {
     { ...CORPO, channel: "voice" },
     { ...voz, organization_id: ORG_VIZINHA },
     { ...voz, is_active: true },
-    { ...voz, provider: "chutes" },
+    { ...voz, provider: "custom" },
     { ...voz, model: "custom-model" },
     { ...voz, credential_id: ORG },
     { ...voz, operator_model: "custom-model" },

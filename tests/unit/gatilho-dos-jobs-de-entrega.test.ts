@@ -342,7 +342,7 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
   "elus360-ai-autonomy-triple.yml::autonomy-postgres": { condicao: null, efeito: "Segurança Postgres descartável." },
   "elus360-ai-governance-inventory.yml::write-surface-inventory": { condicao: null, efeito: "Inventário de escritas protegidas." },
   "elus360-check.yml::validacao": { condicao: null, efeito: "Validação do código ELUS360." },
-  "elus360-chutes-check.yml::validar": { condicao: null, efeito: "Integração Chutes." },
+  "elus360-ia-incluida-check.yml::validar": { condicao: null, efeito: "IA incluída OpenAI-compatível." },
   // Duas modalidades EXCLUDENTES: fonte já materializada (PR38) e composição
   // ainda por executar. O caminho materializado nunca herda um verde do job
   // pulado: testa ancestral SHA, árvore original, baseline e instalação.

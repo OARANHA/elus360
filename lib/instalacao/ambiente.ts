@@ -19,6 +19,7 @@
  * plataforma: é o que permite testar sem mexer no `process.env` do processo.
  */
 import { IDS_DE_PROVEDOR } from "@/lib/ai/pontos/provedores";
+import { lerConfiguracaoIaIncluida } from "@/lib/elus360/onboarding/ia-incluida";
 import { lerTransporteDeWhatsapp, type TransporteDeWhatsapp } from "@/lib/channels/transporte";
 
 /**
@@ -52,7 +53,6 @@ const VARIAVEL_DA_CHAVE: Record<string, string> = {
   anthropic: "ANTHROPIC_API_KEY",
   openai: "OPENAI_API_KEY",
   openrouter: "OPENROUTER_API_KEY",
-  chutes: "CHUTES_API_KEY",
   // O Google não tem chave de plataforma: `resolveOrgLlmConfig` não tem ramo de
   // fallback para ele, e nenhuma variável existe em `lib/env.ts` nem no
   // `.env.example`. Declarar aqui um nome inventado faria o leitor prometer um
@@ -71,6 +71,9 @@ export function lerAmbiente(source: FonteDeAmbiente = process.env): AmbienteDaIn
   for (const id of IDS_DE_PROVEDOR) {
     chavesDeProvedor[id] = preenchida(source, VARIAVEL_DA_CHAVE[id]);
   }
+  // IA incluída ELUS360: o provedor genérico só tem "chave da instalação"
+  // com a configuração completa (endpoint + chave + modelo).
+  chavesDeProvedor.custom = lerConfiguracaoIaIncluida(source) !== null;
 
   return {
     chavesDeProvedor,

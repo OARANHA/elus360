@@ -73,11 +73,11 @@ describe("montarRequisicaoDeProva", () => {
     expect(openai!.body).not.toHaveProperty("max_tokens");
   });
 
-  it("Chutes usa uma geração no endpoint do registry, nunca catálogo", () => {
-    const req = montarRequisicaoDeProva("chutes", "cpk-test", "fabricante/modelo");
+  it("custom usa uma geração no endpoint da credencial, nunca catálogo", () => {
+    const req = montarRequisicaoDeProva("custom", "chave-teste", "fabricante/modelo", "https://gateway.exemplo/v1");
     expect(req).not.toBeNull();
-    expect(req!.url).toBe("https://llm.chutes.ai/v1/chat/completions");
-    expect(req!.headers.authorization).toBe("Bearer cpk-test");
+    expect(req!.url).toBe("https://gateway.exemplo/v1/chat/completions");
+    expect(req!.headers.authorization).toBe(`Bearer ${"chave-teste"}`);
     expect(req!.body).toMatchObject({ model: "fabricante/modelo", max_tokens: 16 });
   });
 

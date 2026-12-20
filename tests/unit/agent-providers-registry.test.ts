@@ -13,7 +13,6 @@ describe("createDefaultRegistry", () => {
     expect(Object.keys(reg).sort()).toEqual([
       "aimlapi",
       "anthropic",
-      "chutes",
       // Provedor personalizado (#1642): endpoint do operador, sem endpoint
       // canônico — a factory recusa a chamada quando falta o endereço.
       "custom",
