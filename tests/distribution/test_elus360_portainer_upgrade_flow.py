@@ -352,7 +352,7 @@ url_do_schema() { printf '%s' 'postgresql://fixture.invalid/test'; }
 """ + loop + """
 """
             env = dict(os.environ, APPLIED=str(applied))
-            env["migrations"] = ("supabase/migrations/20261219014050_9765_first.sql\\n"
+            env["migrations"] = ("supabase/migrations/20261219014050_9765_first.sql\n"
                                  "supabase/migrations/20261219015050_9768_second.sql")
             result = subprocess.run(["bash", "-c", harness], env=env, capture_output=True,
                                     text=True, timeout=10, check=False)
