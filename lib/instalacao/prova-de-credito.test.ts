@@ -77,7 +77,7 @@ describe("montarRequisicaoDeProva", () => {
     const req = montarRequisicaoDeProva("custom", "chave-teste", "fabricante/modelo", "https://gateway.exemplo/v1");
     expect(req).not.toBeNull();
     expect(req!.url).toBe("https://gateway.exemplo/v1/chat/completions");
-    expect(req!.headers.authorization).toBe("Bearer cpk-test");
+    expect(req!.headers.authorization).toBe(`Bearer ${"chave-teste"}`);
     expect(req!.body).toMatchObject({ model: "fabricante/modelo", max_tokens: 16 });
   });
 

@@ -105,6 +105,7 @@ export async function lerRetratoDaInstalacao(
   // do trigger não deve mascarar a IA incluída pré-configurada. O modelo é
   // configuração da instalação, não item de catálogo: configurada, está
   // disponível. Não muda a seleção persistida nem a precedência BYOK.
+  const welcome = (orgRow?.onboarding_state as { welcome?: { accepted_at?: string } } | null)?.welcome;
   const iaIncluida = lerConfiguracaoIaIncluida(fonte);
   const oferecerIaIncluida = deveOferecerIaIncluida({
     ambiente: fonte,
