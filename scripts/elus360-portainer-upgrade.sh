@@ -141,16 +141,17 @@ if [ "$MODE" = --schema-only ]; then
   python3 scripts/elus360-portainer-schema-gate.py --release "$SOURCE" --contract "$tmp/source.json" ||
     no_go 'contrato da origem falhou; sem DDL'
   if [ -n "$migrations" ]; then
-    while IFS= read -r migration; do
+    # Dedicated descriptor prevents the container runner from consuming loop input.
+    while IFS= read -r migration <&3; do
       printf 'ELUS360_DELTA_APPLY: %s\n' "$migration"
       # One transaction per versioned migration; never retry after ambiguity.
       # Timeouts bound live lock contention; private log never printed.
-      pg_container -i -e 'PGOPTIONS=-c lock_timeout=10s -c statement_timeout=120s' \
+      pg_container -e 'PGOPTIONS=-c lock_timeout=10s -c statement_timeout=120s' \
         -v "$PWD/$migration:/migration.sql:ro" postgres:17-alpine \
         psql "$(url_do_schema)" -X -q -v ON_ERROR_STOP=1 --single-transaction -f /migration.sql \
-        >"$tmp/sql.log" 2>&1 ||
+        </dev/null >"$tmp/sql.log" 2>&1 ||
         no_go "migration falhou: $migration; nao repetir automaticamente; reconciliar catalogo"
-    done <<< "$migrations"
+    done 3<<< "$migrations"
     pg_container postgres:17-alpine psql "$(url_do_schema)" -X -v ON_ERROR_STOP=1 \
       -c "notify pgrst, 'reload schema';" >"$tmp/sql.log" 2>&1 ||
       no_go 'nao foi possivel solicitar recarga do PostgREST'

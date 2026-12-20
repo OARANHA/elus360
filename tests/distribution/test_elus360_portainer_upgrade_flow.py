@@ -329,6 +329,36 @@ exit 41
             self.assertIn("origem comprovada e hash do plano incremental obrigatorios", result.stderr)
             self.assertFalse(docker_log.exists(), "preflight nao autoriza DDL sem plano")
 
+    def test_schema_delta_loop_survives_pg_container_consuming_stdin(self):
+        """A fake pg_container drains stdin; every migration must still execute."""
+        script = (ROOT / "scripts/elus360-portainer-upgrade.sh").read_text(encoding="utf-8")
+        start = script.index("    while IFS= read -r migration <&3; do")
+        end_marker = '    done 3<<< "$migrations"'
+        end = script.index(end_marker, start) + len(end_marker)
+        loop = script[start:end]
+        self.assertIn("pg_container -e ", loop)
+        self.assertIn("</dev/null", loop)
+        self.assertNotIn("pg_container -i ", loop)
+        with __import__("tempfile").TemporaryDirectory() as tmp:
+            applied = Path(tmp) / "applied.txt"
+            harness = """
+pg_container() {
+  cat >/dev/null
+  printf '%s\\n' "$migration" >> "$APPLIED"
+}
+no_go() { echo "$1" >&2; exit 3; }
+tmp="$(mktemp -d)"
+url_do_schema() { printf '%s' 'postgresql://fixture.invalid/test'; }
+""" + loop + """
+"""
+            env = dict(os.environ, APPLIED=str(applied))
+            env["migrations"] = ("supabase/migrations/20261219014050_9765_first.sql\n"
+                                 "supabase/migrations/20261219015050_9768_second.sql")
+            result = subprocess.run(["bash", "-c", harness], env=env, capture_output=True,
+                                    text=True, timeout=10, check=False)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(applied.read_text(encoding="utf-8").splitlines(), env["migrations"].splitlines())
+
     def test_schema_only_rejects_unverified_backup_policy_before_ddl(self):
         workflow = (ROOT / ".github/workflows/elus360-portainer-upgrade.yml").read_text(encoding="utf-8")
         self.assertIn('"$GITHUB_ACTOR" == OARANHA', workflow)
