@@ -49,8 +49,8 @@
         "100644"
       ],
       "strategy": "baseline_forward",
-      "reason": "Oficial integral, cinco forwards ELUS pinados e ACL final.",
-      "result_blob": "fcea48bc95360e836f2d24143e7a8b9287018e44",
+      "reason": "Oficial integral, seis forwards ELUS pinados e ACL final.",
+      "result_blob": "2d958048b19ef6ec6801a118c42f6c050dab1e37",
       "migrations": [
         [
           "supabase/migrations/20261028235959_9900_elus_ai_autonomy_guarded.sql",
@@ -71,6 +71,10 @@
         [
           "supabase/migrations/20261219060000_9904_elus_guarded_transcription_languages.sql",
           "95d392c6fa8e4e03459fd3ad95321c5bab364df1"
+        ],
+        [
+          "supabase/migrations/20261220010000_9905_elus_molde_sem_chutes.sql",
+          "707333c9557bcb2f5e6cf2cf8f82fdb8e1233f45"
         ]
       ]
     }

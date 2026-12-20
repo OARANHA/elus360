@@ -166,8 +166,12 @@ def verify_materialized_target():
         if any(blob is None for _, blob in pins):
             fail('ELUS forward migration absent from pinned base')
     # A nova 9904 é forward-only; as quatro anteriores continuam pinadas à base.
+    # A 9905 é forward ELUS posterior ao target v1.160.0 (IA incluída sem
+    # Chutes): não existe na base pinada e entra na cadeia pelo pin do manifest.
     new_forward = 'supabase/migrations/20261219060000_9904_elus_guarded_transcription_languages.sql'
-    paths = MIGRATIONS + ([new_forward] if tag in ('v1.159.0', 'v1.160.0') else [])
+    post_target_forward = 'supabase/migrations/20261220010000_9905_elus_molde_sem_chutes.sql'
+    paths = MIGRATIONS + ([new_forward] if tag in ('v1.159.0', 'v1.160.0') else []) + (
+        [post_target_forward] if tag == 'v1.160.0' else [])
     if [p for p, _ in pins] != paths or any(
         not isinstance(blob, str) or not re.fullmatch(r'[0-9a-f]{40}', blob)
         for _, blob in pins
@@ -186,7 +190,7 @@ def verify_materialized_target():
     expected = dict(official_tree)
     custom = []
     for path, blob in pins:
-        is_new = tag == 'v1.159.0' and path == new_forward
+        is_new = (tag == 'v1.159.0' and path == new_forward) or path == post_target_forward
         if (path in expected or current_tree.get(path) != blob or
                 (path in base_tree if is_new else base_tree.get(path) != blob)):
             fail('ELUS migration not byte-exact to its pin: ' + path)
