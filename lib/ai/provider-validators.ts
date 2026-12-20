@@ -494,8 +494,6 @@ export function validateProviderKey(
       return validateOpenRouterKey(apiKey);
     case "deepseek":
       return validateDeepSeekKey(apiKey);
-    case "chutes":
-      return validateCustomKey(apiKey, "https://llm.chutes.ai/v1");
     case "elevenlabs":
       return validateElevenLabsKey(apiKey);
     case "requesty":

@@ -323,7 +323,10 @@ const schema = z.object({
   // por lá. Ver resolveLanguageModel() em lib/ai/gateway.ts.
   OPENROUTER_API_KEY: z.string().optional().default(""),
   // ELUS360: opcional, chave nunca deve ser registrada ou devolvida ao navegador.
-  CHUTES_API_KEY: z.string().optional().default(""),
+  // ELUS360: IA incluída OpenAI-compatível pré-configurada (as três juntas).
+  ELUS_INCLUDED_AI_BASE_URL: z.string().optional().default(""),
+  ELUS_INCLUDED_AI_API_KEY: z.string().optional().default(""),
+  ELUS_INCLUDED_AI_MODEL: z.string().optional().default(""),
   OPENROUTER_BASE_URL: z.string().optional().default(""),
   // Atribuição OPCIONAL da OpenRouter (`HTTP-Referer` / `X-Title`): identifica a
   // instalação no painel e no ranking público DELES. A doc da OpenRouter chama

@@ -4,7 +4,7 @@ import { decidirEscritaTecnicaIa } from "@/lib/elus360/ai-managed/guard";
 
 const ORG_A = "11111111-1111-4111-8111-111111111111";
 const ORG_B = "22222222-2222-4222-8222-222222222222";
-const ANTES = { provider: "chutes", model: "google/gemma-4-31B-turbo-TEE", credential_id: null };
+const ANTES = { provider: "custom", model: "modelo-incluido", credential_id: null };
 
 describe("Gate 2B.2 — decisão no servidor, ainda não conectada a APIs", () => {
   it("identidade de organização inválida recusa antes de chamar o leitor", async () => {

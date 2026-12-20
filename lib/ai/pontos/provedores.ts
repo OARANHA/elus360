@@ -301,24 +301,6 @@ export const PROVEDORES = [
     prefixoDaChave: "sk-or-…",
   },
   {
-    id: "chutes",
-    rotulo: "Chutes.ai",
-    // Política de privacidade de 01/11/2026, §§ 4.4 e 13 (https://chutes.ai/privacy):
-    // sede nos EUA; os operadores de modelos podem processar em outros países.
-    pais: "US",
-    sede: "US",
-    paisDeclarado: null,
-    fonteDoPais: null,
-    motivoDaRegiaoNaoDeclarada:
-      "a região varia conforme a infraestrutura e o provedor do modelo, inclusive fora dos Estados Unidos",
-    ondeExecutaComEndpointProprio: null,
-    quandoUsar: "IA incluída pela instalação ELUS 360 ou credencial própria da empresa, com catálogo OpenAI-compatível de modelos.",
-    aceitaEndpointProprio: false,
-    catalogoSincronizavel: true,
-    ondePegarAChave: "https://chutes.ai/app/settings/api-keys",
-    prefixoDaChave: "cpk_…",
-  },
-  {
     id: "deepseek",
     rotulo: "DeepSeek",
     // DeepSeek (Hangzhou DeepSeek Artificial Intelligence), na China. A política

@@ -121,6 +121,10 @@ describe("a lista de provedores do molde", () => {
     const comChave = Object.entries(lerAmbiente(tudoPreenchido).chavesDeProvedor)
       .filter(([, tem]) => tem)
       .map(([id]) => id)
+      // `custom` tem chave de instalação (a IA incluída ELUS360), mas o
+      // binding carrega endpoint e não é copiável pelo molde: empresa nova
+      // recebe a IA incluída pela ativação no onboarding, não pela cópia.
+      .filter((id) => id !== "custom")
       .sort();
     expect([...PROVEDORES_DO_MOLDE].sort()).toEqual(comChave);
   });

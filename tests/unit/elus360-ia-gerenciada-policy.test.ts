@@ -9,8 +9,8 @@ import {
 } from "@/lib/elus360/ai-managed/policy";
 
 const ANTES = {
-  provider: "chutes",
-  model: "google/gemma-4-31B-turbo-TEE",
+  provider: "custom",
+  model: "modelo-incluido",
   credential_id: null,
   operator_model: null,
   base_url: null,

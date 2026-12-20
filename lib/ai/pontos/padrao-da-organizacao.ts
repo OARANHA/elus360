@@ -58,7 +58,7 @@ export type ResultadoDoPadrao =
       provider: string;
       modelo: string;
       /** De onde o modelo saiu: o marcado como padrão, ou a escolha automática. */
-      origem: "curado" | "automatico";
+      origem: "curado" | "automatico" | "configurado";
     }
   | {
       ok: false;
@@ -77,12 +77,21 @@ export interface PedidoDePadrao {
   orgId: string;
   actorUserId: string;
   provider: string;
+  /**
+   * Modelo explícito de quem chama (IA incluída ELUS360: o modelo é
+   * configuração da instalação, não item de catálogo sincronizado). Quando
+   * presente, dispensa a escolha no catálogo — o par continua gravado junto.
+   */
+  modeloExplicito?: string;
 }
 
 export async function definirPadraoDeIaDaOrganizacao(
   p: PedidoDePadrao,
 ): Promise<ResultadoDoPadrao> {
-  const escolha = await escolherModeloNoCatalogo(p.admin, p.provider);
+  const modeloExplicito = p.modeloExplicito?.trim();
+  const escolha = modeloExplicito
+    ? { escolhido: true as const, modelId: modeloExplicito, origem: "configurado" as const }
+    : await escolherModeloNoCatalogo(p.admin, p.provider);
   if (escolha === null) return { ok: false, motivo: "leitura_falhou" };
   if (!escolha.escolhido) return { ok: false, motivo: "sem_modelo_no_catalogo" };
 

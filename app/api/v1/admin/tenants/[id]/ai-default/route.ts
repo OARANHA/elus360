@@ -12,6 +12,7 @@ import {
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { ehProvedorSuportado, PROVEDORES } from "@/lib/ai/pontos/provedores";
 import { lerAmbiente } from "@/lib/instalacao/ambiente";
+import { lerConfiguracaoIaIncluida } from "@/lib/elus360/onboarding/ia-incluida";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   lerPadraoLlmDaOrganizacao,
@@ -165,25 +166,6 @@ export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {
     .maybeSingle();
   if (lookupError)
     return fail("internal_error", "Catálogo de modelos indisponível", 500, { requestId });
-  // Chutes só pode ser padrão quando o próprio provedor tem tarifa comprovada.
-  // Não herdar preço de outro gateway e não aceitar ausência de catálogo.
-  if (
-    body.data.provider === "chutes" &&
-    (!knownModel ||
-      knownModel.input_price_per_million_cents == null ||
-      knownModel.output_price_per_million_cents == null ||
-      !Number.isFinite(Number(knownModel.input_price_per_million_cents)) ||
-      !Number.isFinite(Number(knownModel.output_price_per_million_cents)) ||
-      Number(knownModel.input_price_per_million_cents) < 0 ||
-      Number(knownModel.output_price_per_million_cents) < 0)
-  ) {
-    return fail(
-      "chutes_model_without_verified_pricing",
-      "O modelo Chutes precisa de preço comprovado no catálogo antes de ser ativado.",
-      422,
-      { requestId },
-    );
-  }
   let catalogoIncompleto = false;
   if (!knownModel) {
     const { error: anyError } = await db
@@ -212,8 +194,13 @@ export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {
         ? previous.credential_id
         : null;
 
-  // Custom não tem chave de instalação. Exigir credencial correta e validada.
-  if (body.data.provider === "custom" && !credentialId)
+  // Custom BYOK exige credencial correta e validada. A exceção é a IA
+  // incluída ELUS360: com a configuração completa da instalação e o modelo
+  // configurado, credential_id nulo significa a chave pré-configurada.
+  const iaIncluida = lerConfiguracaoIaIncluida(process.env);
+  const ehIaIncluida =
+    body.data.provider === "custom" && iaIncluida !== null && body.data.default_model === iaIncluida.modelo;
+  if (body.data.provider === "custom" && !credentialId && !ehIaIncluida)
     return fail("credential_required", "Escolha uma credencial personalizada validada.", 422, {
       requestId,
     });

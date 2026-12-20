@@ -31,7 +31,6 @@ import { generateText, stepCountIs, streamText, type LanguageModel, type StopCon
 // Repetir a URL aqui criaria dois lugares para consertar quando ela mudar.
 import {
   AIMLAPI_ENDPOINT,
-  CHUTES_ENDPOINT,
   cabecalhosDeAtribuicaoOpenRouter,
   DEEPSEEK_ENDPOINT,
   fetchDoProvedor,
@@ -44,6 +43,7 @@ import { lerLoginCodexRenovandoSeProxima } from "@/lib/ai/credenciais/login-code
 import { PROVEDOR_POR_ASSINATURA } from "@/lib/ai/pontos/provedores";
 import { PROVEDOR_DE_RESERVA_DA_ASSINATURA } from "@/lib/ai/pontos/reserva-da-assinatura";
 import { fetchParaDestinoDaOrganizacao } from "@/lib/automation/destinos-internos-autorizados";
+import { lerConfiguracaoIaIncluida } from "@/lib/elus360/onboarding/ia-incluida";
 import { decidirElegibilidadeDaConversaViaSupabase } from "@/lib/ai/elegibilidade/consulta-supabase";
 import { ttlDaAutorizacaoMs } from "@/lib/ai/elegibilidade/gate";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -175,7 +175,10 @@ function buildSentinelRegex(keywords: string[]): RegExp | null {
  * lá não existe faria o ensaio passar e a mensagem real falhar.
  */
 export function chaveDePlataforma(provider: string): string | null {
-  const nome = { anthropic: "ANTHROPIC_API_KEY", openai: "OPENAI_API_KEY", openrouter: "OPENROUTER_API_KEY", chutes: "CHUTES_API_KEY" }[
+  // IA incluída ELUS360: o provedor genérico só tem chave de instalação com
+  // a configuração completa (endpoint + chave + modelo).
+  if (provider === "custom") return lerConfiguracaoIaIncluida(process.env)?.apiKey ?? null;
+  const nome = { anthropic: "ANTHROPIC_API_KEY", openai: "OPENAI_API_KEY", openrouter: "OPENROUTER_API_KEY" }[
     provider
   ];
   if (!nome) return null;
@@ -234,8 +237,6 @@ export function buildModel(
     // Requesty: roteador OpenAI-compatível, pelo mesmo `.chat()` do registry.
     case "requesty":
       return createOpenAI({ apiKey, baseURL: REQUESTY_ENDPOINT }).chat(modelId);
-    case "chutes":
-      return createOpenAI({ apiKey, baseURL: CHUTES_ENDPOINT, fetch: fetchDoProvedor(CHUTES_ENDPOINT) }).chat(modelId);
     // AI/ML API: o mesmo transporte contido do registry (chave só para `api.aimlapi.com`).
     case "aimlapi":
       return createOpenAI({
@@ -483,6 +484,11 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentResult> {
         );
       }
       credentialApiKey = daInstalacao;
+      // IA incluída: sem credencial da organização, o endereço é o
+      // pré-configurado pela instalação — nunca o da OpenAI.
+      if (version.provider === "custom") {
+        credentialBaseUrl = lerConfiguracaoIaIncluida(process.env)?.baseUrl ?? null;
+      }
     }
 
     // 5) Resolve inbound text + dispatch context.

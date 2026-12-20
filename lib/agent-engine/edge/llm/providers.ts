@@ -82,9 +82,6 @@ export const DEEPSEEK_ENDPOINT = 'https://api.deepseek.com';
  * `https://router.eu.requesty.ai/v1`.
  */
 export const REQUESTY_ENDPOINT = 'https://router.requesty.ai/v1';
-/** Endpoint oficial Chutes.ai. */
-export const CHUTES_ENDPOINT = 'https://llm.chutes.ai/v1';
-
 /**
  * A AI/ML API é um agregador OpenAI-compatível como a Requesty: uma chave dá
  * acesso a modelos de vários fabricantes, com ids `fabricante/modelo`
@@ -475,8 +472,6 @@ export function createDefaultRegistry(opts?: {
      * `.chat()` pela mesma razão também: Chat Completions é o formato que o
      * roteador serve para qualquer família de modelo.
      */
-    chutes: (apiKey, modelId) =>
-      createOpenAI({ apiKey, baseURL: CHUTES_ENDPOINT, fetch: contain(CHUTES_ENDPOINT) }).chat(modelId),
     requesty: (apiKey, modelId, baseUrl) => {
       const endpoint = baseUrl ?? REQUESTY_ENDPOINT;
       return createOpenAI({ apiKey, baseURL: endpoint, fetch: containDoEndereco(baseUrl, REQUESTY_ENDPOINT) }).chat(modelId);

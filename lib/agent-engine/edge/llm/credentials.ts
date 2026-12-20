@@ -58,7 +58,12 @@ export interface LlmEdgeConfig {
    * era mudo: 5 tentativas, `media_derived_status='failed'`, zero avisos.
    */
   openrouterApiKey?: string;
-  chutesApiKey?: string;
+  /**
+   * IA incluída ELUS360: endpoint OpenAI-compatível pré-configurado pela
+   * instalação (base URL + chave central). Só existe com a configuração
+   * completa; o modelo mora em settings.llm.default_model da organização.
+   */
+  iaIncluida?: { apiKey: string; baseUrl: string };
   /**
    * TTL do prefixo estável de cache (knob LLM_CACHE_TTL). Opcional para quem
    * monta a config na mão (testes) — o seam aplica a doutrina '1h' quando ausente.
@@ -105,7 +110,9 @@ export function llmEdgeConfigFromEnv(env: {
   ANTHROPIC_API_KEY?: string;
   OPENAI_API_KEY?: string;
   OPENROUTER_API_KEY?: string;
-  CHUTES_API_KEY?: string;
+  ELUS_INCLUDED_AI_BASE_URL?: string;
+  ELUS_INCLUDED_AI_API_KEY?: string;
+  ELUS_INCLUDED_AI_MODEL?: string;
   LLM_CACHE_TTL?: string;
   AI_BUDGET_ENFORCEMENT?: string;
   DEEPSEEK_THINKING?: string;
@@ -127,7 +134,16 @@ export function llmEdgeConfigFromEnv(env: {
     ...(env.ANTHROPIC_API_KEY ? { anthropicApiKey: env.ANTHROPIC_API_KEY } : {}),
     ...(env.OPENAI_API_KEY ? { openaiApiKey: env.OPENAI_API_KEY } : {}),
     ...(env.OPENROUTER_API_KEY ? { openrouterApiKey: env.OPENROUTER_API_KEY } : {}),
-    ...(env.CHUTES_API_KEY ? { chutesApiKey: env.CHUTES_API_KEY } : {}),
+    ...(env.ELUS_INCLUDED_AI_BASE_URL?.trim() &&
+    env.ELUS_INCLUDED_AI_API_KEY?.trim() &&
+    env.ELUS_INCLUDED_AI_MODEL?.trim()
+      ? {
+          iaIncluida: {
+            apiKey: env.ELUS_INCLUDED_AI_API_KEY.trim(),
+            baseUrl: env.ELUS_INCLUDED_AI_BASE_URL.trim(),
+          },
+        }
+      : {}),
     cacheTtl: ttl,
     deepseekThinking: raciocinio,
     esquemaSemPadrao: semPadrao === undefined ? ESQUEMA_SEM_PADRAO_PADRAO : semPadrao === 'on',
@@ -488,8 +504,11 @@ export async function resolveOrgLlmConfig(
   } else if (provider === 'openrouter' && cfg.openrouterApiKey) {
     apiKey = cfg.openrouterApiKey;
     origemDaChave = 'chave_da_instalacao';
-  } else if (provider === 'chutes' && cfg.chutesApiKey) {
-    apiKey = cfg.chutesApiKey;
+  } else if (provider === 'custom' && cfg.iaIncluida) {
+    // IA incluída da instalação: sem credencial da organização, a chave e o
+    // endereço são os pré-configurados pelo servidor. Credencial BYOK da
+    // organização, quando existe, já venceu no ramo acima.
+    apiKey = cfg.iaIncluida.apiKey;
     origemDaChave = 'chave_da_instalacao';
   } else {
     throw new LlmNotConfiguredError();
@@ -501,7 +520,9 @@ export async function resolveOrgLlmConfig(
   // registry recusa a chamada com a frase certa) — os quatro nativos seguem sem
   // tocar numa coluna que ainda não existe.
   let baseUrl: string | null = null;
-  if (provider === "custom" && cred !== undefined) {
+  if (provider === "custom" && cred === undefined && cfg.iaIncluida && origemDaChave === 'chave_da_instalacao') {
+    baseUrl = cfg.iaIncluida.baseUrl;
+  } else if (provider === "custom" && cred !== undefined) {
     try {
       const { rows: urlRows } = await db.query<{ base_url: string | null }>(
         `select base_url from ai_provider_credentials where id = $1 and organization_id = $2 limit 1`,
