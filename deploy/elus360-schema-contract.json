@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "release": "v1.162.1",
-  "description": "Contrato mínimo ELUS360 v1.162.1: preserva requisitos da v1.160.0, campos calculados PostgREST (9765) e aceite explícito de permissões de turno (9771). Limpeza LGPD 9768, CHECK YouTube 9769, gatilho 9770 e RPC 9771 exigem ensaio incremental separado. Não autoriza DDL nem deploy.",
+  "release": "v1.162.2",
+  "description": "Contrato mínimo ELUS360 v1.162.2: preserva requisitos da v1.160.0, campos calculados PostgREST (9765) e aceite explícito de permissões de turno (9771). Limpeza LGPD 9768, CHECK YouTube 9769, gatilho 9770 e RPC 9771 exigem ensaio incremental separado. Não autoriza DDL nem deploy.",
   "tables": {
     "contacts": [
       "id",
