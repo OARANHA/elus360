@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "base_head": "77bdc596d0850ec618f0dad9113e40b3f2ac7486",
+  "target_sha": "f9cc5fcb2b997510052d36b69332cf52d9fa5821",
+  "merge_base": "fd8b37a21ad1eb0384c17addc6c2b3fc8e7c4852",
+  "resolutions": [
+    {
+      "path": "supabase/baseline.sql",
+      "stages": [
+        "05e5c2c919a2b9f433bb35242b4c8905a19a1924",
+        "2d958048b19ef6ec6801a118c42f6c050dab1e37",
+        "d4346e66e040a37bd3629d3fef0ed297f63a31d5"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "baseline_forward",
+      "reason": "Baseline oficial integral, seis forwards ELUS imutáveis 9900–9905 e varredura ACL final.",
+      "result_blob": "c844843c295018b9502137f3f16ea9df9bafacd4",
+      "migrations": [
+        [
+          "supabase/migrations/20261028235959_9900_elus_ai_autonomy_guarded.sql",
+          "b4fd132fdd482c017a823f2baf013b20b2850c2d"
+        ],
+        [
+          "supabase/migrations/20261106140000_9901_elus_ai_agent_create_fields.sql",
+          "b91a939129f637db5f8bbc74019ac9694d335a93"
+        ],
+        [
+          "supabase/migrations/20261106160000_9902_elus_molde_chutes_pt409.sql",
+          "f718675d50b4ae1dc81373b15139acda4767ec13"
+        ],
+        [
+          "supabase/migrations/20261106170000_9903_elus_agent_version_columns.sql",
+          "7d6af15a5306912fe3b1fe595ff277a56a7afbb6"
+        ],
+        [
+          "supabase/migrations/20261219060000_9904_elus_guarded_transcription_languages.sql",
+          "95d392c6fa8e4e03459fd3ad95321c5bab364df1"
+        ],
+        [
+          "supabase/migrations/20261220010000_9905_elus_molde_sem_chutes.sql",
+          "707333c9557bcb2f5e6cf2cf8f82fdb8e1233f45"
+        ]
+      ]
+    }
+  ]
+}

@@ -122,6 +122,39 @@ class GateTests(unittest.TestCase):
         self.assertTrue({"scheduled_at", "to_version", "status", "created_by", "run_id",
                          "deferred_reason", "resolved_at"} <= set(tables["system_update_schedules"]))
 
+    def test_computed_fields_remain_in_postgrest_selection(self):
+        contract = json.loads((ROOT / "deploy" / "elus360-schema-contract.json").read_text())
+        fields = contract.get("computed_fields", {})
+        tables = gate.validate_contract(contract, CURRENT_RELEASE)
+        required = {"conversations": {"contato_pessoal", "contato_dono_pessoal"},
+                    "crm_leads": {"contato_pessoal"}, "voice_calls": {"contato_pessoal"}}
+        for table, names in required.items():
+            self.assertTrue(names <= set(fields.get(table, [])))
+        for table, names in fields.items():
+            self.assertTrue(set(names).isdisjoint(contract["tables"][table]))
+            self.assertTrue(set(names) <= set(tables[table]))
+        # Generic regression: even with a future release changing these fields,
+        # the REST gate must still fail when a declared computed field is absent.
+        sample = {"schema_version": 1, "release": CURRENT_RELEASE,
+                  "tables": {"conversations": ["id"]},
+                  "computed_fields": {"conversations": ["contato_pessoal"]}}
+        def opener(req, timeout):
+            self.assertEqual(parse_qs(urlsplit(req.full_url).query),
+                             {"select": ["id,contato_pessoal"], "limit": ["0"]})
+            raise HTTPError(req.full_url, 400, "computed field absent", {}, None)
+        self.assertEqual(gate.check_schema("https://abcdefghijklmnopqrst.supabase.co",
+                                          "fake", gate.validate_contract(sample, CURRENT_RELEASE),
+                                          opener), ["conversations: HTTP 400"])
+
+    def test_invalid_computed_field_contract_fails_closed(self):
+        for computed in ({"unknown": ["field"]}, {"conversations": ["id"]},
+                         {"conversations": ["bad;sql"]}, {"conversations": ["x", "x"]},
+                         {"conversations": []}, []):
+            with self.subTest(computed=computed), self.assertRaises(ValueError):
+                gate.validate_contract({"schema_version": 1, "release": CURRENT_RELEASE,
+                                        "tables": {"conversations": ["id"]},
+                                        "computed_fields": computed}, CURRENT_RELEASE)
+
     def test_absent_phone_and_sector_tables_fail_closed_without_rows(self):
         contract = json.loads((ROOT / "deploy" / "elus360-schema-contract.json").read_text())
         tables = gate.validate_contract(contract, CURRENT_RELEASE)
