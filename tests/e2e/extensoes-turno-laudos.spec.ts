@@ -303,7 +303,9 @@ test("TL01–TL07: aceite do turno e laudos atravessam UI, banco, handler e SDKs
       expect((await turnos!.atividades(reativada)).at(-1)).toMatchObject({ type: "extension_turn_returned", payload: { motivo: "revisao_alterada" } });
       concluidos.push("TL07");
     });
-    erroBrowser.push(...consoleInesperado().map(() => "console.error"));
+    erroBrowser.push(
+      ...consoleInesperado().map((e) => `console.error: ${e.texto.slice(0, 500)} @ ${e.url}`),
+    );
     expect(erroBrowser).toEqual([]);
     expect(concluidos).toEqual(CASOS.map((x) => x.id));
   } finally {

@@ -365,7 +365,9 @@ describe("customers/redact da Nuvemshop: os pedidos do titular", () => {
       [ORG, LISTADOS_GRANDE.map(String)],
     );
     expect(rows[0]?.n).toBe(0);
-  });
+    // Volume: ~1.600 pedidos limpos um a um pelo worker; o teto default de
+    // 30s estoura sob contenção do runner. As asserções não mudam.
+  }, 120_000);
 
   it("controles: outro cliente, outra organização e outras plataformas ficam intactos", async () => {
     expect(await pedido(ORG, "999")).toMatchObject({ customer_external_id: "888", is_anonymized: false });

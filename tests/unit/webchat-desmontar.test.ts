@@ -256,7 +256,7 @@ describe("desmontar o widget do chat (#5543)", () => {
     // com o arquivo verde rodando sozinho. A prova aqui é por EFEITO: a mensagem que agendaria
     // o auto-abrir passa em branco, então o relógio não ganha timer nenhum. Quem prova que o
     // timer do widget é cancelado é o caso seguinte (`remover cancela o auto-abrir agendado`),
-    // que o vê nascer (1) e sumir (0).
+    // que o vê nascer e sumir na contagem relativa.
     const pendentesAntes = vi.getTimerCount();
     dispararMensagem({ tipo: "ajustes", autoAbrirSegundos: 5, som: true }, ORIGEM_CRM);
     expect(vi.getTimerCount()).toBe(pendentesAntes);
@@ -265,12 +265,17 @@ describe("desmontar o widget do chat (#5543)", () => {
   it("remover cancela o auto-abrir agendado", () => {
     vi.useFakeTimers();
     const { iframe } = montar();
+    // Contagem RELATIVA, como no caso anterior: o jsdom agenda tarefa própria
+    // ao montar o iframe e ela cai no relógio falso; o absoluto (1/0) quebra
+    // conforme a carga do runner. O que se prova é: nasce exatamente um timer
+    // (o auto-abrir) e a remoção cancela exatamente esse um.
+    const pendentesAntes = vi.getTimerCount();
     dispararMensagem({ tipo: "ajustes", autoAbrirSegundos: 5, som: false }, ORIGEM_CRM);
-    expect(vi.getTimerCount()).toBe(1);
+    expect(vi.getTimerCount()).toBe(pendentesAntes + 1);
 
     remover();
 
-    expect(vi.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(pendentesAntes);
     vi.advanceTimersByTime(60000);
     // O timer não sobrou para abrir a janela numa tela onde o widget já saiu.
     expect(iframe.style.display).toBe("none");
