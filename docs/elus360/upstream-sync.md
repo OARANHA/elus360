@@ -190,3 +190,7 @@ Após daemon-reload, executar o serviço oneshot uma vez e confirmar `ELUS360_HE
 ## AutoSync v1.159.0 — 19/12/2026
 
 O run 50448007177 bloqueou seis conflitos (README em três idiomas, login, providers e baseline). A reconciliação mantém créditos centralizados e ElusLoginExperience; porta o requisito de base URL e o idioma funcional da transcrição para a RPC protegida. A migration forward 9904 substitui apenas a função de binding após a oficial 9758, sem editar 9900–9903 e com CAS de idiomas. O baseline recompõe o SQL oficial com cinco forwards antes da varredura anon. O observador local não está no delta. Manifesto: config/elus360-v1159-resolutions.json. A candidata não autoriza merge, DDL produtivo, publicação ou deploy.
+
+## AutoSync v1.162.1 — 20/12/2026
+
+Base ELUS 77bdc596d0850ec618f0dad9113e40b3f2ac7486 (PR #75, IA incluída OpenAI-compatível); upstream f9cc5fcb2b997510052d36b69332cf52d9fa5821; merge-base fd8b37a21ad1eb0384c17addc6c2b3fc8e7c4852. Inspeção: 220 caminhos upstream, 530 overlay, 9 sobrepostos, único conflito baseline; nenhum conflito de onboarding/governança. Cadeia 9900–9905 preservada por pins e ACL final. Reaproveita contrato de campos calculados da PR #74, sem merge desta, e adiciona aceite explícito de permissões de turno da 9771. Migrations upstream novas: 9765, 9768, 9769, 9770, 9771. Não autoriza publicação, DDL nem deploy.

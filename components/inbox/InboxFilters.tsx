@@ -511,7 +511,10 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
     channels != null &&
     !channels.some((c) => c.id === value.channel_session_id);
   // Alternador só aparece com 2+ números — com um só não há o que alternar.
-  const showChannelSwitch = (channels?.length ?? 0) >= 2 || filtroForaDaLista;
+  // Sem o gate, o seletor (react-query) pode nascer durante a hidratação
+  // e divergir do HTML do servidor (React #418), como os badges acima.
+  const showChannelSwitch =
+    depoisDeMontar && ((channels?.length ?? 0) >= 2 || filtroForaDaLista);
   /**
    * O SELETOR NÃO PODE SUMIR DEBAIXO DO MENU ABERTO — NEM COM O FILTRO
    * APLICADO (#1336).
