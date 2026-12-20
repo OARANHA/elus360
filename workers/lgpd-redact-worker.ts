@@ -718,7 +718,12 @@ export async function processLgpdRedact(event: EventRow): Promise<HandlerResult>
     // titular. Apagar a organização inteira é ato de uma pessoa, pela exclusão
     // na administração da plataforma.
     if (scope === "tenant") {
-      const recebidoEm = new Date(req.received_at).toISOString();
+      // `received_at` tem precisão de milissegundo (Date do JS; no teste, o
+      // driver pg também entrega Date), mas `orders.created_at` tem
+      // microssegundos: sem fechar o milissegundo, o pedido criado nele,
+      // antes da solicitação, fica fora do corte e o worker fecha como
+      // concluído sem anonimizá-lo. O corte é o fim do milissegundo recebido.
+      const recebidoEm = new Date(new Date(req.received_at).getTime() + 1).toISOString();
       const storeId = String(req.request_payload?.["store_id"] ?? "");
 
       // A integração sai primeiro: sem credencial, nenhum pedido novo da loja

@@ -6,6 +6,7 @@ import { destinosDaInterface } from "@/lib/navigation/interface";
 import { useAgentInbox } from "@/hooks/ai/useAgentInbox";
 import { usePrefetchPorIntencao } from "@/hooks/navigation/prefetchPorIntencao";
 import { useSonsDaCentral } from "@/hooks/notifications/useSonsDaCentral";
+import { useDepoisDeMontar } from "@/hooks/ui/useDepoisDeMontar";
 import { useT } from "@/hooks/i18n/useT";
 import { Bell } from "@/lib/ui/icons";
 
@@ -30,7 +31,11 @@ function VisibleAlertsBell() {
   const { data } = useAgentInbox("open");
   // O som da organização para a etapa que avisa e o pedido de pessoa.
   useSonsDaCentral(data?.items);
-  const count = data?.open_count ?? 0;
+  // Mesmo padrão do #3736/#5996: o badge vem de react-query e não pode
+  // existir no HTML do servidor nem no primeiro render da hidratação
+  // (React #418 quando a resposta chega durante a hidratação).
+  const depoisDeMontar = useDepoisDeMontar();
+  const count = depoisDeMontar ? (data?.open_count ?? 0) : 0;
   /**
    * O sino aparece em TODA tela de `/app`, e o `<Link>` do App Router prefetcharia
    * `/app/ai/inbox` sozinho na montagem — um render RSC completo (`proxy.ts` +
