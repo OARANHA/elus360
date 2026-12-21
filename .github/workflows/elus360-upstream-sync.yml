@@ -8,8 +8,10 @@ on:
       - "config/elus360-upstream-sync.json"
       - "scripts/elus-upstream-prepare.mjs"
       - "scripts/elus360-upstream-sync.mjs"
+      - "scripts/elus360-overlay-inventory.mjs"
       - "tests/operational/elus-upstream-prepare.test.mjs"
       - "tests/operational/elus360-upstream-sync.test.mjs"
+      - "tests/operational/elus360-overlay-inventory.test.mjs"
       - ".github/workflows/elus360-upstream-sync.yml"
       - "config/elus360-upgrade-target.json"
       - "config/elus360-g02-resolutions.json"
@@ -52,10 +54,14 @@ jobs:
         run: |
           node --check scripts/elus-upstream-prepare.mjs
           node --check scripts/elus360-upstream-sync.mjs
+          node --check scripts/elus360-overlay-inventory.mjs
       - name: Gates sem rede externa, banco ou Docker
         run: |
           node --test tests/operational/elus-upstream-prepare.test.mjs
           node --test tests/operational/elus360-upstream-sync.test.mjs
+          node --test tests/operational/elus360-overlay-inventory.test.mjs
+      - name: Inventario de recorrencia do overlay
+        run: node scripts/elus360-overlay-inventory.mjs --markdown >> "$GITHUB_STEP_SUMMARY"
 
   g02-inspect:
     name: G02 - Diagnostico de integracao (nao homologa upgrade)
