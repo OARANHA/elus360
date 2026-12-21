@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "base_head": "1c61bbd985fd7420d5d0ca37d97e1102add8f296",
+  "target_sha": "b89f3310c7af9883424040b4d1fa106fec78aad5",
+  "merge_base": "f9cc5fcb2b997510052d36b69332cf52d9fa5821",
+  "resolutions": [
+    {
+      "path": "supabase/baseline.sql",
+      "stages": [
+        "d4346e66e040a37bd3629d3fef0ed297f63a31d5",
+        "c844843c295018b9502137f3f16ea9df9bafacd4",
+        "a0120f0c4578956c8ebc2a8bc0c95acb97309613"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "baseline_forward",
+      "reason": "Baseline oficial v1.164.0 + blocos novos 9772/9773/9774/9777 antes da VARREDURA anon, forwards ELUS 9900–9905 imutáveis e varredura ACL final. A varredura anon oficial foi mantida apenas no fim, depois dos forwards ELUS.",
+      "result_blob": "93d6a4d3472144cb47f87deeb900e8d41ace4a32",
+      "migrations": [
+        [
+          "supabase/migrations/20261028235959_9900_elus_ai_autonomy_guarded.sql",
+          "b4fd132fdd482c017a823f2baf013b20b2850c2d"
+        ],
+        [
+          "supabase/migrations/20261106140000_9901_elus_ai_agent_create_fields.sql",
+          "b91a939129f637db5f8bbc74019ac9694d335a93"
+        ],
+        [
+          "supabase/migrations/20261106160000_9902_elus_molde_chutes_pt409.sql",
+          "f718675d50b4ae1dc81373b15139acda4767ec13"
+        ],
+        [
+          "supabase/migrations/20261106170000_9903_elus_agent_version_columns.sql",
+          "7d6af15a5306912fe3b1fe595ff277a56a7afbb6"
+        ],
+        [
+          "supabase/migrations/20261219060000_9904_elus_guarded_transcription_languages.sql",
+          "95d392c6fa8e4e03459fd3ad95321c5bab364df1"
+        ],
+        [
+          "supabase/migrations/20261220010000_9905_elus_molde_sem_chutes.sql",
+          "707333c9557bcb2f5e6cf2cf8f82fdb8e1233f45"
+        ]
+      ]
+    },
+    {
+      "path": "app/api/v1/ai/providers/route.ts",
+      "stages": [
+        "0097872e328a53753ca7f5d4bb35eb0597af8a1a",
+        "890e8fb6340848058f1996a902ab9c8d720314d0",
+        "cd2d1f4119e109712c0f1a368bf8d3caf0db1af4"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "rpc_elus",
+      "reason": "Upstream trocou o update direto em organizations.settings por leitura+merge. A política ELUS exige o RPC transacional fn_elus_ai_default_write_guarded (FOR UPDATE, grant/MFA, conflito otimista). O RPC já preserva as demais chaves de settings.llm e não toca branding/security; o teste do #6707 foi adaptado para a falha dentro da RPC.",
+      "result_blob": "890e8fb6340848058f1996a902ab9c8d720314d0"
+    },
+    {
+      "path": "components/inbox/InboxFilters.tsx",
+      "stages": [
+        "adbf551bdbe9447f8b7a48797a74edf86dd0a391",
+        "d2079f343cb2082652de554a038982e83005c7bd",
+        "f54aa0536bfcdb7bd05ba2ba7daddffd13855a98"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "gate_hidratacao_elus",
+      "reason": "Conflito somente de comentário. A condição funcional showChannelSwitch = depoisDeMontar && ... veio auto-mergeada do upstream e o gate useDepoisDeMontar já estava preservado.",
+      "result_blob": "80ca1da6d88cea07dca9622db3ea3cede3f36806"
+    },
+    {
+      "path": "tests/invariants/metricas-cortam-pela-janela.test.ts",
+      "stages": [
+        "d534f30e79b941736fc52f949131d201e0480fc9",
+        "2c5e233d7b88f6d7d43b7a2662e304d43bbd8f1e",
+        "fd1827e7e3121e847fc4b2ca72545b70662ceab9"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "teste_flake_elus",
+      "reason": "Preserva o diagnóstico ELUS (número finito e não negativo para os tempos) sem voltar a comparar tempos entre janelas; a prova determinística continua sendo a contagem de varreduras. O upstream só removeu a asserção de tempo; não se descarta teste nem se enfraquece o gate de recorte.",
+      "result_blob": "2c5e233d7b88f6d7d43b7a2662e304d43bbd8f1e"
+    },
+    {
+      "path": "tests/unit/webchat-desmontar.test.ts",
+      "stages": [
+        "554f9ee67bc6647f1970c9b4a01a6f3c150624af",
+        "6a6455ed7064a438346199ddef02b3f654f66e93",
+        "7df261d63628b025e7e26ff9cbe971cac585eb6c"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "teste_flake_elus",
+      "reason": "Mantém a contagem RELATIVA de timers (base/pendentesAntes) já corrigida para o jsdom; texto e nome de variável locais, sem mudança de comportamento em relação ao upstream.",
+      "result_blob": "6a6455ed7064a438346199ddef02b3f654f66e93"
+    }
+  ],
+  "delta_migrations": [
+    {
+      "path": "supabase/migrations/20261219171909_9772_importacao_desfeita.sql",
+      "number": 9772,
+      "sha256": "1d4a371a936a0dec588cb7f7082640071cf1905406702eefff22abd2037ad20c",
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "aditiva: colunas IF NOT EXISTS + funções CREATE OR REPLACE; sem DROP de dado"
+    },
+    {
+      "path": "supabase/migrations/20261219211213_9773_campanha_intervalo_maximo.sql",
+      "number": 9773,
+      "sha256": "f62a35cda10e3fe85abec814f4538a9ea6e80e83a15bac18378f3b740c6bdff3",
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "aditiva: coluna opcional + CHECK recriado com IF EXISTS"
+    },
+    {
+      "path": "supabase/migrations/20261219220500_9774_cura_orgs_redigidas_pelo_store_redact.sql",
+      "number": 9774,
+      "sha256": "e99e2f8c720e5b7bcf6792c62b8faea7febcda7121ad3188325414719160a9ff",
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "corretiva de dados: reativa organizações redigidas por store_redact, sem apagar contatos"
+    },
+    {
+      "path": "supabase/migrations/20261220100000_9777_reativacao_encerra_no_fecho_do_negocio.sql",
+      "number": 9777,
+      "sha256": "28958edc9270fe4ca351de4dfe8ccb5db1c5ab37664d6949c9addd621e3e426f",
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "aditiva: função + trigger CREATE OR REPLACE/DROP IF EXISTS"
+    }
+  ]
+}
