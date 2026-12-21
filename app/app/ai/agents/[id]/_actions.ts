@@ -118,7 +118,20 @@ export async function saveAgentDraftAction(
     cadastro: cadastroParsed?.success ? cadastroParsed.data : undefined,
   });
   if (!salvo.ok) return salvo;
-  if (cadastroParsed?.success) revalidatePath("/app/ai/agents");
+  // O cadastro (nome, descrição, ordem) foi gravado NA MESMA transação do
+  // rascunho, dentro de `fn_elus_ai_draft_save_guarded`. Não existe o desfecho
+  // parcial do upstream ("o rascunho foi salvo, o nome não"): se o nome
+  // colidir, a transação inteira volta e a Action responde `agent_name_taken`.
+  // A lista só precisa ser revalidada quando a linha de `ai_agents` mudou,
+  // comparando com o estado lido antes da escrita.
+  const { agente } = salvo.data;
+  const cadastroMudou =
+    cadastroParsed?.success === true &&
+    (["name", "description", "priority"] as const).some((campo) => {
+      const novo = cadastroParsed.data[campo];
+      return novo !== undefined && (agente[campo] ?? null) !== (novo ?? null);
+    });
+  if (cadastroMudou) revalidatePath("/app/ai/agents");
   revalidatePath(`/app/ai/agents/${agentId}`);
   return {
     ok: true,

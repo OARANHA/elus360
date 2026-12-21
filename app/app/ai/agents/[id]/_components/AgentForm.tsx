@@ -55,7 +55,6 @@ import { mesmoRascunho } from "@/lib/ai/agents/mesmo-rascunho";
 import {
   CODIGO_NOME_DE_AGENTE_EM_USO,
   NOME_DE_AGENTE_EM_USO,
-  RASCUNHO_SALVO_NOME_NAO_MUDOU,
 } from "@/lib/ai/agents/nome-repetido";
 import { ToolPicker, useCatalogoDeFerramentas } from "./ToolPicker";
 import { RolagemDeChegada, type Chegada } from "@/lib/ui/rolagem-de-chegada";
@@ -1096,9 +1095,11 @@ export function AgentForm(props: Props) {
           // A frase é montada AQUI, com `t()`: a `message` da Action é pt e
           // quem usa es/en leria português no campo.
           if (res.error === CODIGO_NOME_DE_AGENTE_EM_USO) {
-            setErroDoServidorNoNome(
-              `${t(NOME_DE_AGENTE_EM_USO)} ${t(RASCUNHO_SALVO_NOME_NAO_MUDOU)}`,
-            );
+            // ELUS: o rascunho e o cadastro entram na MESMA transação. Se o nome
+            // colidiu, nada foi gravado — por isso a frase é só a recusa. O
+            // complemento upstream ("o rascunho foi salvo, o nome não") seria
+            // mentira aqui.
+            setErroDoServidorNoNome(t(NOME_DE_AGENTE_EM_USO));
             return;
           }
           toast.error(res.message ?? `${t("Erro")}: ${res.error}`);
