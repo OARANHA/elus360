@@ -265,7 +265,7 @@ Medição correta: **em quantas releases distintas** o caminho exigiu resoluçã
 | Caminho | Releases | Estratégia | Leitura |
 |---|---:|---|---|
 | `supabase/baseline.sql` | **6/6** | `baseline_forward` | Estrutural, não conflito. Sempre recomposto. |
-| `lib/i18n/dicionario.ts` | **2/6** | `exact_edits`, `materialized` | Bloco aditivo ELUS dentro de arquivo upstream. |
+| `lib/i18n/dicionario.ts` | **2/6** | `materialized` | Bloco aditivo ELUS dentro de arquivo upstream. |
 | `app/api/v1/ai/providers/route.ts` | **2/6** | `materialized`, `rpc_elus` | Conflito **semântico** (RPC transacional vs. update direto). |
 | `app/(public)/login/page.tsx` | 1/6 | `materialized` | Wrapper já estável. |
 | `.github/workflows/ci.yml` | 1/6 | `exact_edits` | Só em v1.152. |
