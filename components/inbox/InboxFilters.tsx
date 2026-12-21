@@ -526,8 +526,11 @@ export function InboxFilters({
     channels != null &&
     !channels.some((c) => c.id === value.channel_session_id);
   // Alternador só aparece com 2+ números — com um só não há o que alternar.
-  // Sem o gate, o seletor (react-query) pode nascer durante a hidratação
-  // e divergir do HTML do servidor (React #418), como os badges acima.
+  // O shell busca a mesma lista antes de o Inbox hidratar; `useChannelSessions`
+  // só a entrega depois de montar (`useConsultaDepoisDeMontar`). O gate local
+  // fica: o seletor (react-query) não pode nascer num render comparado com um
+  // HTML sem ele (React #418), como os badges acima. Dois gates custam um
+  // render; um vazamento custa a página.
   const showChannelSwitch =
     depoisDeMontar && ((channels?.length ?? 0) >= 2 || filtroForaDaLista);
   /**

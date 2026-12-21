@@ -205,18 +205,21 @@ describe("editor de agente — a tela", () => {
   });
 
   it("nome repetido no Salvar rascunho: a frase vai ao campo no idioma de quem usa (#3952)", async () => {
-    // A `message` da Action é pt; a tela monta a frase com `t()`.
+    // ELUS: rascunho e cadastro são uma transação só. A recusa de nome volta
+    // como `agent_name_taken` e NADA foi gravado, então a tela mostra apenas a
+    // recusa — o complemento upstream ("o rascunho foi salvo; o nome não")
+    // descreveria um desfecho parcial que aqui não existe.
     acoes.salvar.mockResolvedValue({
       ok: false,
       error: "agent_name_taken",
-      message: "Já existe um agente com esse nome. O rascunho foi salvo; o nome do agente não mudou.",
+      message: "Já existe um agente com esse nome.",
     });
     const { campo } = abrirEditor("es");
     fireEvent.change(campo("name"), { target: { value: "Recepción" } });
     fireEvent.click(screen.getByRole("button", { name: /guardar borrador/i }));
     await waitFor(() => expect(acoes.salvar).toHaveBeenCalled());
     expect(await screen.findByTestId("erro-do-nome")).toHaveTextContent(
-      "Ya existe un agente con este nombre. El borrador se guardó; el nombre del agente no cambió.",
+      "Ya existe un agente con este nombre.",
     );
   });
 
