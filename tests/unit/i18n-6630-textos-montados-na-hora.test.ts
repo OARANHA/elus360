@@ -46,13 +46,15 @@ const ARQUIVOS_DO_LOTE = [
 
 /**
  * As chaves do lote. As três do tema já existiam (os três ramos fixos do
- * aria-label); as demais nasceram neste conserto. São 16 chaves para 14
- * montagens porque o tema tem três valores estáticos.
+ * aria-label); as demais nasceram neste conserto. São 15 chaves para 13
+ * montagens porque o tema tem três valores estáticos. A montagem do "Salvar
+ * rascunho" com cadastro parcial saiu junto dela: no ELUS360 o rascunho e o
+ * cadastro são uma transação só, então não existe "o rascunho foi salvo, o
+ * cadastro não" para traduzir.
  */
 const CHAVES_DO_LOTE = [
   "cobrança: leitura falhou ({codigo})",
   "Última alteração em {data}.",
-  "O rascunho foi salvo, mas o cadastro do agente não: {erro}",
   "Rótulo da regra {n}",
   "relatório do dia não lido: {erro}",
   "Não consegui ler o catálogo: {erro}",
@@ -68,7 +70,7 @@ const CHAVES_DO_LOTE = [
   "Tema: system. Cmd+Shift+L para alternar.",
 ];
 
-/** Os 14 templates antigos, um por montagem — nenhum pode sobrar no arquivo. */
+/** Os 13 templates antigos, um por montagem — nenhum pode sobrar no arquivo. */
 const MONTAGENS_ANTIGAS: { arquivo: string; trecho: string }[] = [
   {
     arquivo: "app/admin/(protected)/cobranca/page.tsx",
@@ -77,10 +79,6 @@ const MONTAGENS_ANTIGAS: { arquivo: string; trecho: string }[] = [
   {
     arquivo: "app/admin/(protected)/google/_form.tsx",
     trecho: "Última alteração em ${atualizadoEm}.",
-  },
-  {
-    arquivo: "app/app/ai/agents/[id]/_actions.ts",
-    trecho: "O rascunho foi salvo, mas o cadastro do agente não: ${r.erro}",
   },
   {
     arquivo: "app/app/ai/followups/[id]/_components/forms/MatchReplyForm.tsx",
@@ -181,14 +179,14 @@ function linhasComChave(bruto: string, chave: string): number {
 describe("#6630: textos montados na hora passam por t() com chave fixa", () => {
   it("o lote não é vazio e os arquivos existem (controle de não-vacuidade)", () => {
     expect(ARQUIVOS_DO_LOTE.length).toBe(10);
-    expect(CHAVES_DO_LOTE.length).toBe(16);
-    expect(MONTAGENS_ANTIGAS.length).toBe(14);
+    expect(CHAVES_DO_LOTE.length).toBe(15);
+    expect(MONTAGENS_ANTIGAS.length).toBe(13);
     for (const arquivo of ARQUIVOS_DO_LOTE) {
       expect(existsSync(join(RAIZ, arquivo)), arquivo).toBe(true);
     }
   });
 
-  it("nenhuma das 14 montagens antigas sobrou como template com interpolação", () => {
+  it("nenhuma das 13 montagens antigas sobrou como template com interpolação", () => {
     const sobrando: string[] = [];
     for (const { arquivo, trecho } of MONTAGENS_ANTIGAS) {
       for (const template of templatesComInterpolacao(arquivo)) {
