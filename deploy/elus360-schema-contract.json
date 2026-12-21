@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "release": "v1.162.2",
-  "description": "Contrato mínimo ELUS360 v1.162.2: preserva requisitos da v1.160.0, campos calculados PostgREST (9765) e aceite explícito de permissões de turno (9771). Limpeza LGPD 9768, CHECK YouTube 9769, gatilho 9770 e RPC 9771 exigem ensaio incremental separado. Não autoriza DDL nem deploy.",
+  "release": "v1.164.0",
+  "description": "Contrato mínimo ELUS360 v1.164.0: preserva requisitos das releases anteriores, desfazer de importação (9772), intervalo máximo de campanha (9773) e campos calculados PostgREST (9765). Cura de organizações redigidas (9774) é dado, e o gatilho de reativação (9777) não muda coluna. Não autoriza DDL nem deploy.",
   "tables": {
     "contacts": [
       "id",
@@ -216,6 +216,33 @@
       "organization_id",
       "installation_id",
       "accepted_permissions"
+    ],
+    "import_batches": [
+      "id",
+      "organization_id",
+      "filename",
+      "status",
+      "kind",
+      "total_rows",
+      "processed_rows",
+      "successful_rows",
+      "failed_rows",
+      "conflict_rows",
+      "created_by",
+      "created_at",
+      "completed_at",
+      "undone_at",
+      "undone_by"
+    ],
+    "campaigns": [
+      "id",
+      "organization_id",
+      "status",
+      "intervalo_segundos",
+      "intervalo_max_segundos",
+      "janela_inicio_hora",
+      "janela_fim_hora",
+      "created_at"
     ]
   },
   "computed_fields": {
