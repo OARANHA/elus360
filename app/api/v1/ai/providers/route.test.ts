@@ -71,8 +71,10 @@ interface EstadoDoBanco {
    * está nele", e é a diferença que a rota precisa enxergar.
    */
   catalogo: string[];
-  /** A leitura de `organizations.settings` falha (timeout, conexão) antes do merge. */
+  /** A pré-leitura de `organizations.settings` na rota falha (timeout, conexão). */
   leituraFalha?: boolean;
+  /** A leitura/mesclagem DENTRO da RPC transacional falha (corrida, timeout). */
+  rpcFalha?: boolean;
 }
 
 function stubDoBanco(estado: EstadoDoBanco) {
@@ -89,8 +91,9 @@ function stubDoBanco(estado: EstadoDoBanco) {
       }
       // A leitura/mesclagem acontece DENTRO da RPC transacional (FOR UPDATE). Uma
       // falha ali tem de abortar a rota sem gravar nada e sem auditar — é o mesmo
-      // contrato que o upstream cobria no update direto (#6707).
-      if (estado.leituraFalha && !estado.atualizacao) {
+      // contrato que o upstream cobria no update direto (#6707). Este ramo cobre
+      // a corrida que só aparece quando a pré-leitura da rota já passou.
+      if (estado.rpcFalha) {
         return { data: null, error: { code: "XX000", message: "timeout na leitura de settings" } };
       }
       const atual = ((estado.atualizacao?.settings ?? SETTINGS_EXISTENTES) as Record<string, unknown>);
@@ -230,9 +233,26 @@ describe("PATCH /api/v1/ai/providers — padrão da organização", () => {
     const { PATCH } = await import("./route");
     const res = await PATCH(requisicao({ provider: "openai", default_model: "gpt-5.4-mini" }));
 
-    // A mesclagem vive na RPC `fn_elus_ai_default_write_guarded`, sob FOR UPDATE.
-    // Sem o conserto upstream (ou sem a transação), `settings` viraria `{}` e o
-    // update gravaria só `{ llm }`, apagando `branding` e `security` da empresa.
+    // A rota faz a pré-leitura para mandar `p_expected` à RPC transacional. Se
+    // ela falha, a rota recusa ANTES de qualquer escrita: nada é gravado e nada
+    // é auditado. Sem o conserto upstream, `settings` viraria `{}` e o update
+    // gravaria só `{ llm }`, apagando `branding` e `security` da empresa.
+    expect(estado.atualizacao).toBeNull();
+    expect(vi.mocked(audit)).not.toHaveBeenCalled();
+    expect(res.status).toBe(503);
+    const corpo = (await res.json()) as { error?: { code?: string } };
+    expect(corpo.error?.code).toBe("configuracao_ia_indisponivel");
+  });
+
+  it("não regrava settings quando a leitura falha DENTRO da RPC (#6707)", async () => {
+    // Aqui a pré-leitura da rota passa e a falha acontece na transação, entre o
+    // `FOR UPDATE` e a mesclagem. A RPC devolve erro; a rota responde 500 sem
+    // gravar e sem auditar — a mesma garantia do ramo anterior, no ponto exato
+    // onde o RPC do ELUS substituiu o update direto do upstream.
+    estado.rpcFalha = true;
+    const { PATCH } = await import("./route");
+    const res = await PATCH(requisicao({ provider: "openai", default_model: "gpt-5.4-mini" }));
+
     expect(estado.atualizacao).toBeNull();
     expect(vi.mocked(audit)).not.toHaveBeenCalled();
     expect(res.status).toBe(500);
