@@ -24,6 +24,20 @@ vi.mock("@/lib/ai/pontos/provedores-oferecidos", async (original) => ({
   ...(await original<Record<string, unknown>>()),
   provedorDesligadoNaInstalacao: async () => false,
 }));
+vi.mock("@/lib/elus360/ai-managed/server", async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  recusaConfiguracaoDeIa: vi.fn(async () => null),
+  podeGerenciarIaDaPlataforma: vi.fn(() => false),
+  // Cenário de tenant autorizado para os campos técnicos de IA: o teste mede a
+  // porta de escrita do serviço compatível, não a recusa de governança (essa
+  // tem suítes próprias em tests/unit/elus360-*).
+  lerAutonomiaIa: vi.fn(async () => ({
+    provider: true,
+    model: true,
+    credentials: true,
+    operator_model: true,
+  })),
+}));
 
 const ORG_ID = "22222222-2222-4222-8222-222222222222";
 const CRED_ID = "33333333-3333-4333-8333-333333333333";
@@ -61,11 +75,51 @@ function banco() {
         },
         maybeSingle: async () => {
           if (tabela === "ai_provider_credentials") return { data: { id: CRED_ID, provider: "custom" }, error: null };
-          if (tabela === "ai_purpose_bindings") return { data: { id: "b1", ...gravado }, error: null };
+          if (tabela === "ai_purpose_bindings") {
+            if (!gravado) return { data: null, error: null };
+            return {
+              data: {
+                id: "b1",
+                organization_id: ORG_ID,
+                purpose: gravado.purpose,
+                provider: gravado.provider,
+                model_id: gravado.model_id,
+                credential_id: gravado.credential_id ?? null,
+                base_url: gravado.base_url ?? null,
+                languages: gravado.languages ?? null,
+                is_enabled: gravado.is_enabled ?? true,
+              },
+              error: null,
+            };
+          }
           return { data: null, error: null };
         },
       };
       return consulta;
+    },
+    // ELUS: a escrita de binding passa pela RPC transacional de governança.
+    rpc: async (nome: string, args: Record<string, unknown>) => {
+      if (nome !== "fn_elus_ai_purpose_binding_write_guarded") {
+        return { data: null, error: { message: `rpc não dublada: ${nome}` } };
+      }
+      const valores = args.p_values as Record<string, unknown>;
+      gravado = {
+        purpose: args.p_purpose,
+        provider: valores.provider,
+        model_id: valores.model_id,
+        credential_id: valores.credential_id ?? null,
+        base_url: valores.base_url ?? null,
+        languages: valores.languages ?? null,
+        is_enabled: valores.is_enabled ?? true,
+      };
+      return {
+        data: {
+          id: "b1",
+          organization_id: ORG_ID,
+          ...gravado,
+        },
+        error: null,
+      };
     },
   };
 }
