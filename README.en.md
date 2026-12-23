@@ -21,6 +21,8 @@ ELUS360 by Wandora, with AI governance and organization-level access controls.
 
 [**⚡ Install**](#-install-on-your-vps-the-main-path) · [**🔄 Update**](#-updating) · [**🧭 Vision**](VISION.md) · [**🏗️ Architecture**](ARCHITECTURE.md) · [**🤝 Contributing**](CONTRIBUTING.en.md) · [**🗺️ Roadmap**](#%EF%B8%8F-roadmap)
 
+⭐ **If ELUS360 helps you, leave a star:** it's the **Star** button at the top of this page (signed in to GitHub). It's free, takes a second, and it's what makes the project show up for more people.
+
 </div>
 
 ---
@@ -444,6 +446,8 @@ Among the invariants is the **RLS isolation test**: it creates 2 organizations, 
 ## 🤝 Contributing
 
 This project is open source for the community. Every contribution is welcome — from doc typo fixes to new features.
+
+**The quickest way to help isn't code:** star the [repository](https://github.com/OARANHA/elus360). It helps more people find the project and shows it has already been useful to someone.
 
 1. Read [`CLAUDE.md`](CLAUDE.md) (~5 min) — non-negotiable conventions (multi-tenancy, RLS, audit, privacy).
 2. Read [`CONTRIBUTING.en.md`](CONTRIBUTING.en.md) — branch flow, commits.
