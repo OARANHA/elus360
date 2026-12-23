@@ -18,7 +18,7 @@
 import type pg from 'pg';
 
 import { embedText } from '@/lib/ai/embed';
-import { MODELO_DE_EMBEDDING_DO_GOOGLE } from '@/lib/ai/embeddings/chave';
+import { MODELO_DE_EMBEDDING } from '@/lib/ai/embeddings/chave';
 import type { Citation } from '@/lib/ai/citations/types';
 import type { Logger } from '../obs/logger';
 
@@ -94,16 +94,17 @@ export async function searchKnowledge(
            from fn_buscar_trechos_das_fontes($1, $2::uuid[], $3::vector, $4, $5, $6)`,
           [args.organizationId, fontes, vec, args.topK, PISO_SIMILARIDADE, model],
         )
-      : model === MODELO_DE_EMBEDDING_DO_GOOGLE
-        ? // O legado (`retrieve_top_k_chunks`) não filtra por modelo, e toda versão
-          // legada foi calculada com a OpenAI: comparar uma pergunta do Google
-          // com ela devolveria trechos errados com nota alta. Nada é melhor.
-          { rows: [] as KnowledgeHit[] }
-        : await pool.query<KnowledgeHit>(
+      : model === MODELO_DE_EMBEDDING
+        ? await pool.query<KnowledgeHit>(
           `select chunk_id, knowledge_source_id, content, similarity, metadata
            from retrieve_top_k_chunks($1, $2, $3::vector, $4, $5)`,
           [args.organizationId, args.kbVersionId, vec, args.topK, PISO_SIMILARIDADE],
-        );
+        )
+        : // O legado (`retrieve_top_k_chunks`) não filtra por modelo, e toda
+          // versão legada foi calculada com a OpenAI. Google e NVIDIA (ou
+          // qualquer outro modelo) não podem comparar com ela: devolver trechos
+          // errados com nota alta é pior que não achar nada.
+          { rows: [] as KnowledgeHit[] };
 
     const results = rows.filter((r) => r.similarity >= args.threshold);
     // Sem depender da ordem das linhas. O `filter` descarta o NaN que o pgvector

@@ -81,6 +81,14 @@
  * a pedido (`outputDimensionality`, `lib/ai/embed.ts`) —, então a coluna
  * `ai_chunks.embedding vector(1536)` serve aos dois sem migration.
  *
+ * Há ainda a família OCULTA `nvidia` (`nvidia/nemotron-3.5-embed-8b` em
+ * `https://integrate.api.nvidia.com/v1`, 1536 dimensões), que não aparece como
+ * opção na tela: só é selecionada por `ELUS_EMBEDDING_FAMILY=nvidia` no ambiente
+ * da instalação, com a chave em `NVIDIA_API_KEY`. Valor desconhecido no
+ * ambiente ou modelo desconhecido no índice falha fechado. Trocar a família do
+ * ambiente enfileira a reindexação completa pelo cron
+ * `kb-familia-da-instalacao` (`lib/ai/embeddings/sincronizar-familia.ts`).
+ *
  * Indexação e busca são coordenadas de um mesmo mapa: trocar só um lado não dá
  * erro nenhum — o agente simplesmente para de achar o seu conteúdo. Por isso a
  * versão de índice grava com que modelo foi calculada
@@ -99,24 +107,89 @@ export type PontoDeEmbedding = "embedding_indexar" | "embedding_consultar";
 /** Pin de contrato: o mesmo modelo dos dois lados, com a mesma dimensão. */
 export const MODELO_DE_EMBEDDING = "openai/text-embedding-3-small";
 export const MODELO_DE_EMBEDDING_DO_GOOGLE = "google/gemini-embedding-001";
+export const MODELO_DE_EMBEDDING_NVIDIA = "nvidia/nemotron-3.5-embed-8b";
+export const ENDPOINT_DE_EMBEDDING_NVIDIA = "https://integrate.api.nvidia.com/v1";
 export const DIMENSOES_DO_EMBEDDING = 1536;
 
 /** Quem prepara a base, do ponto de vista de quem escolhe na tela. */
 export type ProvedorDaBase = "openai" | "google";
+/**
+ * Família EFETIVA do embedding. `nvidia` é oculta da instalação: não aparece
+ * como opção na tela nem no corpo de troca; só é selecionada por
+ * `ELUS_EMBEDDING_FAMILY` no ambiente do servidor.
+ */
+export type FamiliaDeEmbedding = ProvedorDaBase | "nvidia";
 
-/** O modelo é função do provedor: OpenAI direta, gateway e OpenRouter dão o mesmo vetor. */
-export function modeloDeEmbedding(provedor: ChaveDeEmbedding["provedor"]): string {
-  return provedor === "google" ? MODELO_DE_EMBEDDING_DO_GOOGLE : MODELO_DE_EMBEDDING;
+/** Família fora do contrato (valor desconhecido): falha fechada, nunca default. */
+export class FamiliaDeEmbeddingDesconhecidaError extends Error {
+  readonly code = "familia_de_embedding_desconhecida";
+  constructor(readonly valor: string) {
+    super(`Família de embedding desconhecida: "${valor}"`);
+    this.name = "FamiliaDeEmbeddingDesconhecidaError";
+  }
 }
 
-export function provedorDaBase(chave: Pick<ChaveDeEmbedding, "provedor">): ProvedorDaBase {
-  return chave.provedor === "google" ? "google" : "openai";
+/**
+ * O modelo é função do provedor: OpenAI direta, gateway e OpenRouter dão o mesmo
+ * vetor; `nvidia` usa o modelo pinado; provedor/família desconhecida lança em
+ * vez de cair calado na OpenAI.
+ */
+export function modeloDeEmbedding(provedor: ChaveDeEmbedding["provedor"] | string): string {
+  switch (provedor) {
+    case "google":
+      return MODELO_DE_EMBEDDING_DO_GOOGLE;
+    case "nvidia":
+      return MODELO_DE_EMBEDDING_NVIDIA;
+    case "openai":
+    case "openrouter":
+    case "gateway":
+    case "custom":
+      return MODELO_DE_EMBEDDING;
+    default:
+      throw new FamiliaDeEmbeddingDesconhecidaError(String(provedor));
+  }
+}
+
+export function provedorDaBase(chave: Pick<ChaveDeEmbedding, "provedor">): FamiliaDeEmbedding {
+  switch (chave.provedor) {
+    case "google":
+      return "google";
+    case "nvidia":
+      return "nvidia";
+    case "openai":
+    case "openrouter":
+    case "gateway":
+      return "openai";
+    default:
+      throw new FamiliaDeEmbeddingDesconhecidaError(String(chave.provedor));
+  }
 }
 
 export interface FamiliaDaBase {
-  familia: ProvedorDaBase;
-  /** `escolha` = gravada pela troca da tela; `indice` = lida do modelo da versão ativa. */
-  origem: "escolha" | "indice";
+  familia: FamiliaDeEmbedding;
+  /**
+   * `escolha` = gravada pela troca da tela; `indice` = lida do modelo da versão
+   * ativa; `ambiente` = selecionada por `ELUS_EMBEDDING_FAMILY` na instalação.
+   */
+  origem: "escolha" | "indice" | "ambiente";
+}
+
+/**
+ * Família escolhida pelo ambiente da instalação, ou `null` se nada foi
+ * selecionado. Só aceita o contrato conhecido: valor desconhecido LANÇA —
+ * falhar fechado é melhor que indexar com um modelo não escolhido.
+ */
+export function familiaSelecionadaNoAmbiente(organizationId = ""): FamiliaDeEmbedding | null {
+  const bruto =
+    typeof env.ELUS_EMBEDDING_FAMILY === "string"
+      ? env.ELUS_EMBEDDING_FAMILY.trim().toLowerCase()
+      : "";
+  if (!bruto) return null;
+  if (bruto === "openai" || bruto === "google" || bruto === "nvidia") return bruto;
+  throw new FamiliaDaBaseIlegivelError(
+    organizationId,
+    `ELUS_EMBEDDING_FAMILY inválida: "${bruto}"`,
+  );
 }
 
 /**
@@ -161,6 +234,9 @@ const TABELA_AUSENTE = new Set(["42P01", "PGRST205"]);
  * filtro de organização programático.
  */
 export async function familiaDaBase(organizationId: string): Promise<FamiliaDaBase | null> {
+  const doAmbiente = familiaSelecionadaNoAmbiente(organizationId);
+  if (doAmbiente) return { familia: doAmbiente, origem: "ambiente" };
+
   const admin = createAdminClient();
   const { data: org, error: erroDaOrg } = await admin
     .from("organizations")
@@ -185,12 +261,26 @@ export async function familiaDaBase(organizationId: string): Promise<FamiliaDaBa
   const modelo = (versao as { embedding_model?: unknown } | null)?.embedding_model;
   if (typeof modelo !== "string") return null;
   return {
-    familia: modelo === MODELO_DE_EMBEDDING_DO_GOOGLE ? "google" : "openai",
+    familia: familiaDoModeloIndexado(modelo, organizationId),
     origem: "indice",
   };
 }
 
-const NOME_DA_FAMILIA: Record<ProvedorDaBase, string> = { openai: "OpenAI", google: "Google" };
+function familiaDoModeloIndexado(modelo: string, organizationId: string): FamiliaDeEmbedding {
+  if (modelo === MODELO_DE_EMBEDDING_DO_GOOGLE) return "google";
+  if (modelo === MODELO_DE_EMBEDDING) return "openai";
+  if (modelo === MODELO_DE_EMBEDDING_NVIDIA) return "nvidia";
+  throw new FamiliaDaBaseIlegivelError(
+    organizationId,
+    `modelo de embedding desconhecido no índice: "${modelo}"`,
+  );
+}
+
+const NOME_DA_FAMILIA: Record<FamiliaDeEmbedding, string> = {
+  openai: "OpenAI",
+  google: "Google",
+  nvidia: "NVIDIA",
+};
 
 export type OrigemDaChave =
   | "binding_do_ponto"
@@ -240,7 +330,7 @@ export interface ChaveDeEmbedding {
    * régua de destino de organização. Ausente nos endereços da instalação.
    */
   enderecoDaOrganizacao?: boolean;
-  provedor: "openai" | "openrouter" | "gateway" | "google" | "custom";
+  provedor: "openai" | "openrouter" | "gateway" | "google" | "custom" | "nvidia";
   /** Quando true, a chamada vai pelo gateway (o SDK lê a chave do process.env). */
   viaGateway: boolean;
   origem: OrigemDaChave;
@@ -267,13 +357,33 @@ export interface ChaveDeEmbedding {
 export async function resolverChaveDeEmbedding(
   organizationId: string,
   ponto: PontoDeEmbedding = "embedding_indexar",
-  opcoes: { familia?: ProvedorDaBase | null } = {},
+  opcoes: { familia?: FamiliaDeEmbedding | null } = {},
 ): Promise<ChaveDeEmbedding | null> {
   const avisos: string[] = [];
+  const doAmbiente = familiaSelecionadaNoAmbiente(organizationId);
   const familia =
-    opcoes.familia !== undefined
+    doAmbiente ??
+    (opcoes.familia !== undefined
       ? opcoes.familia
-      : ((await familiaDaBase(organizationId))?.familia ?? null);
+      : ((await familiaDaBase(organizationId))?.familia ?? null));
+
+  // Família oculta selecionada pela instalação: usa SOMENTE a chave do
+  // ambiente e o endpoint pinado. Nunca cai na escada OpenAI/Google/credencial
+  // da organização; sem chave, devolve null (falha fechada).
+  if (familia === "nvidia") {
+    if (doAmbiente !== "nvidia") return null;
+    const apiKey = typeof env.NVIDIA_API_KEY === "string" ? env.NVIDIA_API_KEY.trim() : "";
+    if (!apiKey) return null;
+    return {
+      apiKey,
+      baseUrl: ENDPOINT_DE_EMBEDDING_NVIDIA,
+      provedor: "nvidia",
+      viaGateway: false,
+      origem: "chave_da_instalacao",
+      rotulo: null,
+      avisos,
+    };
+  }
 
   // 1 · A escolha explícita do painel — se for da família da base.
   const binding = await lerBindingDeEmbedding(ponto, organizationId);
@@ -447,10 +557,15 @@ async function temChaveSemOlharAFamiliaSeIlegivel(organizationId: string): Promi
     // Isto é INFORMAÇÃO (a resposta de quem acabou de cadastrar material), não
     // ação: falha aberta, "há alguma chave?". Quem indexa é o worker, que falha
     // fechado e tenta de novo.
-    return (
-      (await resolverChaveDeEmbedding(organizationId, "embedding_indexar", { familia: null })) !==
-      null
-    );
+    try {
+      return (
+        (await resolverChaveDeEmbedding(organizationId, "embedding_indexar", { familia: null })) !==
+        null
+      );
+    } catch (err2) {
+      if (err2 instanceof FamiliaDaBaseIlegivelError) return false;
+      throw err2;
+    }
   }
 }
 

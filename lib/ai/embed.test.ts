@@ -320,3 +320,126 @@ describe("embedTexts", () => {
     expect(typeof arg.model).not.toBe("string");
   });
 });
+
+
+/**
+ * Família oculta NVIDIA: o pedido que sai de verdade para o endpoint pinado
+ * precisa levar `dimensions=1536` sempre e `input_type` documento×pergunta.
+ */
+describe("família oculta nvidia", () => {
+  const chaveNvidia = () => ({
+    apiKey: "nvapi-ficticia",
+    baseUrl: "https://integrate.api.nvidia.com/v1",
+    provedor: "nvidia",
+    viaGateway: false,
+    origem: "chave_da_instalacao",
+    rotulo: null,
+    avisos: [],
+  });
+  const respostaNvidia = (quantos = 1, dimensoes = 1536) =>
+    new Response(
+      JSON.stringify({
+        data: Array.from({ length: quantos }, (_, index) => ({
+          object: "embedding",
+          index,
+          embedding: Array.from({ length: dimensoes }, () => 0.01),
+        })),
+        usage: { prompt_tokens: 11, total_tokens: 11 },
+      }),
+      { status: 200, headers: { "content-type": "application/json" } },
+    );
+  const pedido = (call: unknown[]) => {
+    const [url, init] = call as [string, RequestInit];
+    return { url, init, body: JSON.parse(String(init.body)) as Record<string, unknown> };
+  };
+
+  it("indexar manda input_type=passage e buscar manda input_type=query, ambos com dimensions=1536", async () => {
+    const fetchSpy = vi.fn(async () => respostaNvidia());
+    vi.stubGlobal("fetch", fetchSpy);
+    chaveMock = chaveNvidia;
+
+    const indexado = await embedText("documento de referência", { organizationId: "org-1" });
+    const buscado = await embedText("pergunta do cliente", {
+      organizationId: "org-1",
+      ponto: "embedding_consultar",
+    });
+
+    expect(indexado.model).toBe("nvidia/nemotron-3.5-embed-8b");
+    expect(indexado.embedding).toHaveLength(1536);
+    expect(buscado.model).toBe("nvidia/nemotron-3.5-embed-8b");
+    expect(buscado.embedding).toHaveLength(1536);
+    expect(embedSpy).not.toHaveBeenCalled();
+
+    const index = pedido(fetchSpy.mock.calls[0] as unknown[]);
+    expect(index.url).toBe("https://integrate.api.nvidia.com/v1/embeddings");
+    expect(index.init.headers).toMatchObject({ authorization: "Bearer nvapi-ficticia" });
+    expect(index.body).toMatchObject({
+      model: "nvidia/nemotron-3.5-embed-8b",
+      input: ["documento de referência"],
+      input_type: "passage",
+      dimensions: 1536,
+    });
+
+    const busca = pedido(fetchSpy.mock.calls[1] as unknown[]);
+    expect(busca.url).toBe("https://integrate.api.nvidia.com/v1/embeddings");
+    expect(busca.body).toMatchObject({
+      model: "nvidia/nemotron-3.5-embed-8b",
+      input: ["pergunta do cliente"],
+      input_type: "query",
+      dimensions: 1536,
+    });
+  });
+
+  it("embedTexts em lote manda input_type=passage, dimensions=1536 e preserva a ordem", async () => {
+    const fetchSpy = vi.fn(async () => respostaNvidia(3));
+    vi.stubGlobal("fetch", fetchSpy);
+    chaveMock = chaveNvidia;
+
+    const r = await embedTexts(["a", "b", "c"], { organizationId: "org-1" });
+
+    expect(r.embeddings).toHaveLength(3);
+    expect(r.promptTokens).toBe(11);
+    const envio = pedido(fetchSpy.mock.calls[0] as unknown[]);
+    expect(envio.body).toMatchObject({
+      model: "nvidia/nemotron-3.5-embed-8b",
+      input: ["a", "b", "c"],
+      input_type: "passage",
+      dimensions: 1536,
+    });
+    expect(embedManySpy).not.toHaveBeenCalled();
+  });
+
+  it("embedTexts com ponto de consulta manda input_type=query e dimensions=1536", async () => {
+    const fetchSpy = vi.fn(async () => respostaNvidia(2));
+    vi.stubGlobal("fetch", fetchSpy);
+    chaveMock = chaveNvidia;
+
+    await embedTexts(["pergunta 1", "pergunta 2"], {
+      organizationId: "org-1",
+      ponto: "embedding_consultar",
+    });
+
+    const envio = pedido(fetchSpy.mock.calls[0] as unknown[]);
+    expect(envio.body).toMatchObject({ input_type: "query", dimensions: 1536 });
+  });
+
+  it("resposta com dimensão diferente de 1536 falha fechada", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => respostaNvidia(1, 1024)));
+    chaveMock = chaveNvidia;
+
+    await expect(
+      embedText("oi", { organizationId: "org-1", ponto: "embedding_consultar" }),
+    ).rejects.toThrow(/1536/);
+  });
+
+  it("modelo diferente do pinado falha antes de qualquer chamada de rede", async () => {
+    const fetchSpy = vi.fn(async () => respostaNvidia());
+    vi.stubGlobal("fetch", fetchSpy);
+    chaveMock = chaveNvidia;
+
+    await expect(
+      embedText("oi", { organizationId: "org-1", model: "nvidia/outro-modelo" }),
+    ).rejects.toThrow(/NVIDIA/);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});

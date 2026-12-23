@@ -154,6 +154,16 @@ describe("PUT /api/v1/ai/knowledge/provedor", () => {
     expect(updates).toHaveLength(0);
   });
 
+  it("família definida pelo ambiente da instalação (oculta): 409, sem gravar nem enfileirar", async () => {
+    vi.mocked(familiaDaBase).mockResolvedValue({ familia: "nvidia", origem: "ambiente" });
+    const r = await chamar({ provedor: "google" });
+    expect(r.status).toBe(409);
+    expect((await r.json()).error.code).toBe("familia_da_instalacao");
+    expect(updates).toHaveLength(0);
+    expect(enfileirarTodosOsMateriais).not.toHaveBeenCalled();
+    expect(audit).not.toHaveBeenCalled();
+  });
+
   it("para o Google: GRAVA a família da organização da sessão, em merge, refaz a base e audita", async () => {
     const r = await chamar({ provedor: "google" });
     expect(r.status).toBe(200);
