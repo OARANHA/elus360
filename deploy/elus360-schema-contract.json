@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "release": "v1.169.0",
-  "description": "Contrato mínimo ELUS360 v1.169.0: preserva requisitos das releases anteriores, o motor Oracle em modo somente leitura no CHECK de external_db_connections (9785), o aviso de agenda por conexão (9786) e a opção por conexão de não pausar a IA antes da primeira resposta (9787). 9786 e 9787 são funções, sem coluna nova; 9785 amplia vocabulário de constraint, sem tabela ou coluna nova. Não autoriza DDL nem deploy.",
+  "release": "v1.174.0",
+  "description": "Contrato mínimo ELUS360 v1.174.0: preserva requisitos das releases anteriores, o piso de papel `agent` nas escritas feitas pela sessão com gatilho de colunas em messages (9788) e a remoção da policy de leitura do bucket lgpd-exports, cuja saída fica só pela rota admin/service_role (9789). 9788 e 9789 são policies, função e gatilho: sem tabela ou coluna nova. Não autoriza DDL nem deploy.",
   "tables": {
     "contacts": [
       "id",
