@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "base_head": "9d61f258a971340660aff2ee97abc2a2e2d4a818",
+  "target_sha": "ff7ce08ac625b5faa4bfdcc185ef823fcafb2fc6",
+  "merge_base": "a54263d56b3f9b1e3214471bae0c169464e2d2ef",
+  "resolutions": [
+    {
+      "path": "supabase/baseline.sql",
+      "stages": [
+        "ab04cf58fbd5715c24bd8ade36b50289ae600fb9",
+        "291cf5e9fa1a9bc42f0f38977dfdd91dc17b7e75",
+        "454eceb2d89be2feab5d14b27049422da0b882c5"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "baseline_forward",
+      "reason": "Baseline oficial v1.169.0 + apêndices 9786 (aviso de agenda por conexão) e 9787 (pausa antes da primeira resposta por conexão), forwards ELUS 9900–9905 imutáveis e varredura ACL final. A 9785 aparece no corpo oficial (bloco da 0691 com 'oracle' no CHECK). A varredura anon duplicada que veio no hunk do upstream foi removida e a única ficou no fim, depois dos forwards ELUS.",
+      "result_blob": "8571a6b086e27cb36d2784d0bc0771bf6bd6bf9e",
+      "migrations": [
+        [
+          "supabase/migrations/20261028235959_9900_elus_ai_autonomy_guarded.sql",
+          "b4fd132fdd482c017a823f2baf013b20b2850c2d"
+        ],
+        [
+          "supabase/migrations/20261106140000_9901_elus_ai_agent_create_fields.sql",
+          "b91a939129f637db5f8bbc74019ac9694d335a93"
+        ],
+        [
+          "supabase/migrations/20261106160000_9902_elus_molde_chutes_pt409.sql",
+          "f718675d50b4ae1dc81373b15139acda4767ec13"
+        ],
+        [
+          "supabase/migrations/20261106170000_9903_elus_agent_version_columns.sql",
+          "7d6af15a5306912fe3b1fe595ff277a56a7afbb6"
+        ],
+        [
+          "supabase/migrations/20261219060000_9904_elus_guarded_transcription_languages.sql",
+          "95d392c6fa8e4e03459fd3ad95321c5bab364df1"
+        ],
+        [
+          "supabase/migrations/20261220010000_9905_elus_molde_sem_chutes.sql",
+          "707333c9557bcb2f5e6cf2cf8f82fdb8e1233f45"
+        ]
+      ]
+    },
+    {
+      "path": "README.md",
+      "stages": [
+        "0334d62e7e70eeea653adfb178f88465188f8b1c",
+        "e8b39143afb5a2ba70641a9af9eb3b7716e34ffb",
+        "57d9b061a68120beb0e10c25e10c181f1ca0845a"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Mantém identidade ELUS: o bloco de instalação gerenciada, a linha de VPS sem link de afiliado e a comunidade em OARANHA/elus360. O upstream só acrescentou bloco promocional da HostGator, link de afiliado e links pessoais do autor; mudanças fora dos conflitos entraram normalmente. As linhas de 'deixe uma estrela' auto-mergeadas fora dos conflitos também foram adaptadas para ELUS360 e github.com/OARANHA/elus360.",
+      "result_blob": "5587025f80ae5463c33169957047e04f43b9749a"
+    },
+    {
+      "path": "README.en.md",
+      "stages": [
+        "dec5753c39ac735e07808b9c2407941814245247",
+        "d81a4b95015ac6afa6a3b93bfaaa6c9bf9c506e4",
+        "7d20f8656d286d624b128f4c1c4a72464cdd13ea"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Mesma política do README.md em inglês: mantém identidade ELUS e rejeita o bloco promocional/link de afiliado; demais mudanças upstream preservadas. As linhas de 'deixe uma estrela' auto-mergeadas fora dos conflitos também foram adaptadas para ELUS360 e github.com/OARANHA/elus360.",
+      "result_blob": "8f881c1faaf2eb324d32cb7ae1260ca3a9ffbc08"
+    },
+    {
+      "path": "README.es.md",
+      "stages": [
+        "2863d8fb62904a44a4a3fab73b0d66c4275e7bbe",
+        "bb5b6403d4507dbf9b9f61ed1e1470f3b2960db0",
+        "b1a83a91c757b17ad1255b5b4392175c067fa191"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Mesma política do README.md em espanhol: mantém identidade ELUS e rejeita o bloco promocional/link de afiliado; demais mudanças upstream preservadas. As linhas de 'deixe uma estrela' auto-mergeadas fora dos conflitos também foram adaptadas para ELUS360 e github.com/OARANHA/elus360.",
+      "result_blob": "1ce2b4ea4fd8c33dcfa687584aed8b32476a0684"
+    }
+  ],
+  "delta_migrations": [
+    {
+      "path": "supabase/migrations/20261221093000_9785_banco_externo_oracle.sql",
+      "number": 9785,
+      "sha256": "3946f920fde424435baf517dc00a19b4e0e2313b786d66747924d12906a82da3",
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "aditiva: CHECK de external_db_connections.db_type ampliado para aceitar oracle; drop+add no mesmo bloco DO; sem coluna ou tabela nova e sem alterar linhas"
+    },
+    {
+      "path": "supabase/migrations/20261221115200_9787_pausa_antes_da_primeira_resposta.sql",
+      "number": 9787,
+      "sha256": "0203271578e3747aa2919e9b782a7dffd24160375b509b7018ca05d32636aa7c",
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "aditiva: CREATE OR REPLACE de função que grava opção em channel_sessions.metadata; EXECUTE só para service_role; sem DDL em tabela"
+    },
+    {
+      "path": "supabase/migrations/20261221120000_9786_agenda_aviso_por_conexao.sql",
+      "number": 9786,
+      "sha256": "d55b51a2be8aaaf32b337634d089508433eb63996f3ad766a105f6bf9ec125a1",
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "aditiva: DROP FUNCTION IF EXISTS + CREATE FUNCTION com retorno ampliado de 5 para 8 colunas; sem dado alterado; grants reaplicados (anon revogado, authenticated/service_role mantidos)"
+    }
+  ]
+}

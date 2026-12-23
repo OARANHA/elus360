@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "release": "v1.166.1",
-  "description": "Contrato mínimo ELUS360 v1.166.1: preserva requisitos das releases anteriores, o pedido LGPD recusável (9781) e a marca de execução do pedido (9784), além do desfazer de importação (9772), do intervalo máximo de campanha (9773) e dos campos calculados PostgREST (9765). Cura de organizações redigidas (9774) é dado, e o gatilho de reativação (9777) não muda coluna. Não autoriza DDL nem deploy.",
+  "release": "v1.169.0",
+  "description": "Contrato mínimo ELUS360 v1.169.0: preserva requisitos das releases anteriores, o motor Oracle em modo somente leitura no CHECK de external_db_connections (9785), o aviso de agenda por conexão (9786) e a opção por conexão de não pausar a IA antes da primeira resposta (9787). 9786 e 9787 são funções, sem coluna nova; 9785 amplia vocabulário de constraint, sem tabela ou coluna nova. Não autoriza DDL nem deploy.",
   "tables": {
     "contacts": [
       "id",

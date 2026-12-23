@@ -21,6 +21,8 @@ Identidade e distribuição ELUS360 by Wandora, com governança de IA e controle
 
 [**⚡ Instalar**](#-instalar-na-sua-vps-o-caminho-principal) · [**🔄 Atualizar**](#-atualizar) · [**🧭 Visão**](VISION.md) · [**🏗️ Arquitetura**](ARCHITECTURE.md) · [**🤝 Contribuir**](CONTRIBUTING.md) · [**🗺️ Roadmap**](#%EF%B8%8F-roadmap)
 
+⭐ **Se o ELUS360 te ajuda, deixe uma estrela:** é o botão **Star**, no topo desta página (com a sua conta do GitHub logada). É grátis, leva um segundo e é o que faz o projeto aparecer para mais gente.
+
 </div>
 
 ---
@@ -462,6 +464,8 @@ Entre os invariantes está o **teste de isolamento RLS**: cria 2 organizações,
 ## 🤝 Contribuindo
 
 Esse projeto é open source pra comunidade. Toda contribuição é bem-vinda — desde fix de typo em doc até feature nova.
+
+**A forma mais rápida de ajudar não é código:** dê uma estrela no [repositório](https://github.com/OARANHA/elus360). Ela faz o projeto aparecer para mais gente na busca do GitHub e mostra que ele já foi útil para alguém.
 
 **Antes de abrir PR:**
 
