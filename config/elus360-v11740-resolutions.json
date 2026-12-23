@@ -124,7 +124,7 @@
       ],
       "strategy": "materialized",
       "reason": "Mantém o alvo padrão da fixture ELUS (`v1.102.0`) e aceita o override upstream `${ALVO}` para os casos de restauração pendente; asserções de contrato ELUS preservadas.",
-      "result_blob": "3501303a50a6ba67135192582840124c1913b437"
+      "result_blob": "86b1b903041c55b7e75b0d30e70484d3b139c638"
     }
   ],
   "delta_migrations": [
