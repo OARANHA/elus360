@@ -82,7 +82,7 @@
       ],
       "strategy": "baseline_forward",
       "reason": "Baseline oficial v1.174.0 (9788 escrita pela sessão com piso agent e 9789 remoção da policy lgpd-exports), forwards ELUS 9900–9905 imutáveis e varredura ACL anon única no fim, depois dos forwards.",
-      "result_blob": "042f4f95cee6bd7e05f8f10dc41dd4f884b92177",
+      "result_blob": "2d6d89d556f0152dd08d02de4c8a07348fed58be",
       "migrations": [
         [
           "supabase/migrations/20261028235959_9900_elus_ai_autonomy_guarded.sql",

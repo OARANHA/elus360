@@ -107349,6 +107349,7 @@ begin
   revoke select on public.catalog_products from authenticated;
   execute format('grant select (%s) on public.catalog_products to authenticated', colunas);
 end $$;
+
 -- ELUS360_FORWARD_BEGIN supabase/migrations/20261028235959_9900_elus_ai_autonomy_guarded.sql
 -- manifest: ELUS 360 — isolar autonomia tecnica de IA das settings da organizacao; so Superadmin full/MFA via service_role pode alterar grants, com trigger que impede writes diretos JWT e preserva revogacoes.
 -- GATE 2B.2 (proposto): port seleto do contrato ELUS antigo, sem aplicar em producao.
