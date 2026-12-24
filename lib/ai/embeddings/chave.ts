@@ -414,7 +414,12 @@ export async function resolverChaveDeEmbedding(
     if (familia === "google") return null;
   }
   if (binding?.credential_id) {
-    if (credencial && familia !== null && provedorDaBase(credencial) !== familia) {
+    if (
+      credencial &&
+      familia !== null &&
+      credencial.provedor !== "custom" &&
+      provedorDaBase(credencial) !== familia
+    ) {
       avisos.push(
         `O painel de Provedores aponta para este ponto uma chave que a base de conhecimento não usa: ` +
           `a base é preparada com ${NOME_DA_FAMILIA[familia]}. Para mudar, troque o provedor na tela de Conhecimento.`,
