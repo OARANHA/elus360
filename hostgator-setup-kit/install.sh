@@ -18,6 +18,24 @@ set -euo pipefail
 # de qualquer 'cd' (step 2 pode entrar num repo clonado à parte).
 KIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 
+# Restauração sem as regras de acesso conferidas (`acesso_pendente`, _common.sh):
+# este instalador sobe o app, então para aqui, antes de rede, pergunta ou
+# qualquer mutação. Fica antes do preflight de release para avisar primeiro
+# quem está com o sistema desligado; só lê git local e não altera nada.
+# INSTALL_SH_LIB=1 carrega o instalador como biblioteca (test-validators).
+if [ "${INSTALL_SH_LIB:-}" != "1" ]; then
+  pasta_do_projeto="$PWD"
+  if [ ! -f "$pasta_do_projeto/docker-compose.prod.yml" ]; then
+    pasta_do_projeto="$PWD/${REPO_DIR:-deskcommcrm}"
+  fi
+  if [ -f "$pasta_do_projeto/.deskcomm-acesso-pendente" ]; then
+    trap - EXIT
+    PROJECT_DIR="$pasta_do_projeto"
+    source "$KIT_DIR/_common.sh"
+    recusar_instalacao_com_acesso_pendente
+  fi
+fi
+
 REPO_URL="${REPO_URL:-https://github.com/OARANHA/elus360.git}"
 # ELUS360 nunca clona automaticamente um repositório externo: mesmo um REPO_URL
 # injetado no ambiente deve ser validado antes de qualquer instalação.
@@ -990,17 +1008,6 @@ sb_carrega_credenciais() {
 # Carrega só as funções acima, sem instalar nada — é assim que
 # `test-validators.sh` exercita os validadores:  INSTALL_SH_LIB=1 . install.sh
 if [ "${INSTALL_SH_LIB:-}" = "1" ]; then trap - EXIT; return 0; fi
-
-# Restauração sem as regras de acesso conferidas (`acesso_pendente`, _common.sh):
-# este instalador sobe o app, então para aqui, antes de perguntar ou mudar
-# qualquer coisa. Sem o trap de saída: "apague o .env e recomece" não vale aqui.
-pasta_do_projeto="$PWD"; [ -f "$COMPOSE" ] || pasta_do_projeto="$PWD/$REPO_DIR"
-if [ -f "$pasta_do_projeto/.deskcomm-acesso-pendente" ]; then
-  trap - EXIT
-  PROJECT_DIR="$pasta_do_projeto"
-  source "$KIT_DIR/_common.sh"
-  recusar_instalacao_com_acesso_pendente
-fi
 
 # Primeiro passo interativo de todos — antes do banner, para o resto da
 # instalação já nascer no idioma escolhido.

@@ -49,8 +49,8 @@
         "100755"
       ],
       "strategy": "materialized",
-      "reason": "Preserva o preflight ELUS (REPO_URL só OARANHA/elus360, sem override de release, release e imagens GHCR comprovadas, sem build implícito) e adota as melhorias upstream (acesso pendente, canal de recados, constantes de comunidade gratuita/paga).",
-      "result_blob": "c9e3fda5bec503aecba4f51ef239b4db7f6893a9"
+      "reason": "Preserva o preflight ELUS (REPO_URL só OARANHA/elus360, sem override de release, release e imagens GHCR comprovadas, sem build implícito) e adota as melhorias upstream (acesso pendente antes de rede/preflight, canal de recados, constantes de comunidade gratuita/paga).",
+      "result_blob": "4ec04bc46f4b49d7364581b6d043fa9bb2b41f03"
     },
     {
       "path": "hostgator-setup-kit/update.sh",
