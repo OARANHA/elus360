@@ -188,6 +188,10 @@ CRONS="
 50 5 * * *|60|api/v1/cron/canal-mudo-watcher
 0 12 * * *|60|api/v1/cron/lgpd-sla-watcher
 30 3 * * *|120|api/v1/cron/kb-conversations-batch
+# A FAMÍLIA DE EMBEDDING DA INSTALAÇÃO (ELUS_EMBEDDING_FAMILY): quando o
+# ambiente seleciona outra família (inclui a oculta nvidia), enfileira a
+# reindexação dos materiais com modelo antigo. Sem seleção, sai sem consultar.
+*/5 * * * *|60|api/v1/cron/kb-familia-da-instalacao
 15 4 * * *|60|api/v1/cron/sync-model-catalog
 40 4 * * *|120|api/v1/cron/data-retention
 0 8 * * *|60|api/v1/cron/proposal-expiry

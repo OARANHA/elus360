@@ -335,6 +335,11 @@ const schema = z.object({
   ELUS_INCLUDED_AI_BASE_URL: z.string().optional().default(""),
   ELUS_INCLUDED_AI_API_KEY: z.string().optional().default(""),
   ELUS_INCLUDED_AI_MODEL: z.string().optional().default(""),
+  // ELUS360: família de embedding escolhida pela instalação (oculta da tela do
+  // cliente). Vazio = OpenAI/Google pela tela; `nvidia` usa o modelo pinado com
+  // a chave abaixo. Valor desconhecido falha fechado.
+  ELUS_EMBEDDING_FAMILY: z.string().optional().default(""),
+  NVIDIA_API_KEY: z.string().optional().default(""),
   OPENROUTER_BASE_URL: z.string().optional().default(""),
   // Atribuição OPCIONAL da OpenRouter (`HTTP-Referer` / `X-Title`): identifica a
   // instalação no painel e no ranking público DELES. A doc da OpenRouter chama

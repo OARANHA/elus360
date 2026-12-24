@@ -17,6 +17,7 @@ import {
   pontoEscolheuServicoCompativel,
   provedorDaBase,
   resolverChaveDeEmbedding,
+  type FamiliaDeEmbedding,
   type ProvedorDaBase,
 } from "@/lib/ai/embeddings/chave";
 
@@ -64,10 +65,13 @@ export async function montarEstadoDaChave(
 ): Promise<EstadoDaChave> {
   // A tela é INFORMAÇÃO: se a família não pôde ser lida, ela ainda mostra a
   // chave e diz que não sabe o provedor — sem oferecer troca nenhuma.
-  let familia: ProvedorDaBase | null = null;
+  let familia: FamiliaDeEmbedding | null = null;
   let familiaIlegivel = false;
+  let origemAmbiente = false;
   try {
-    familia = (await familiaDaBase(organizationId))?.familia ?? null;
+    const daBase = await familiaDaBase(organizationId);
+    familia = daBase?.familia ?? null;
+    origemAmbiente = daBase?.origem === "ambiente";
   } catch (err) {
     if (!(err instanceof FamiliaDaBaseIlegivelError)) throw err;
     familiaIlegivel = true;
@@ -85,7 +89,9 @@ export async function montarEstadoDaChave(
     }
   };
   const [chave, { data }] = await Promise.all([
-    chaveDa(familia),
+    // Família oculta (nvidia, ambiente) não resolve chave via provedor: a
+    // credencial vem de ELUS_EMBEDDING_FAMILY/NVIDIA_API_KEY, não da escada.
+    chaveDa(familia === "nvidia" ? null : familia),
     supabase
       .from("ai_provider_credentials_safe")
       .select("id, provider, label, api_key_last4, validated_at, validation_error, is_active")
@@ -94,9 +100,16 @@ export async function montarEstadoDaChave(
       .order("created_at", { ascending: true }),
   ]);
   const credenciais = (data ?? []) as EstadoDaChave["credenciais_embedding"];
-  const provedor = familiaIlegivel ? null : (familia ?? (chave ? provedorDaBase(chave) : null));
+  const familiaPublica: ProvedorDaBase | null =
+    familia === "openai" || familia === "google" ? familia : null;
+  let provedor: ProvedorDaBase | null = familiaIlegivel ? null : familiaPublica;
+  if (!familiaIlegivel && provedor === null && familia === null && chave) {
+    const daChave = provedorDaBase(chave);
+    provedor = daChave === "openai" || daChave === "google" ? daChave : null;
+  }
 
   // A troca só é oferecida quando a OUTRA família tem chave utilizável agora.
+  // Família oculta (nvidia, selecionada pelo ambiente) não expõe troca nenhuma.
   const outra: ProvedorDaBase | null =
     provedor === "openai" ? "google" : provedor === "google" ? "openai" : null;
   let servicoCompativelSemChave = false;
@@ -109,7 +122,13 @@ export async function montarEstadoDaChave(
     }
   }
   const podeTrocarPara =
-    outra && !escolhaIlegivel && !servicoCompativelSemChave && (await chaveDa(outra)) ? outra : null;
+    !origemAmbiente &&
+    outra &&
+    !escolhaIlegivel &&
+    !servicoCompativelSemChave &&
+    (await chaveDa(outra))
+      ? outra
+      : null;
 
   return {
     pode_indexar: chave !== null,
@@ -124,7 +143,12 @@ export async function montarEstadoDaChave(
     ],
     provedor,
     familia_sem_chave:
-      familia !== null && chave === null && !escolhaIlegivel && !servicoCompativelSemChave ? familia : null,
+      familiaPublica !== null &&
+      chave === null &&
+      !escolhaIlegivel &&
+      !servicoCompativelSemChave
+        ? familiaPublica
+        : null,
     servico_compativel_sem_chave: servicoCompativelSemChave,
     pode_trocar_para: podeTrocarPara,
     credenciais_embedding: credenciais,

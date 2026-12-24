@@ -91,6 +91,16 @@ export async function PUT(req: NextRequest): Promise<Response> {
       { requestId },
     );
   }
+  // Família selecionada pelo ambiente da instalação (nvidia, oculta): a tela
+  // não é dona da escolha e não pode trocá-la nem gravar settings.
+  if (familia?.origem === "ambiente") {
+    return fail(
+      "familia_da_instalacao",
+      t("Esta instalação define o provedor de embeddings pelo ambiente; a troca pela tela não se aplica."),
+      409,
+      { requestId },
+    );
+  }
   // Sem a escolha do painel legível, a troca também não decide nada.
   const indisponivel = () =>
     fail(

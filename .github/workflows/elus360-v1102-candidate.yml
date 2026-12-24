@@ -37,9 +37,12 @@ jobs:
       - name: Verify exact committed source without writing or committing
         run: python3 scripts/elus360-v1108-sql-reconcile.py
       - name: Verify integration manifest has no unresolved paths
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
         run: |
           python3 - <<'PY'
           import json
+          import os
           from pathlib import Path
           target = Path("config/elus360-upgrade-target.json")
           if target.is_file():
@@ -59,7 +62,12 @@ jobs:
                       def blob(ref):
                           return subprocess.check_output(["git", "rev-parse", ref + ":" + entry["path"]], text=True).strip()
                       assert [blob(ref) for ref in refs] == entry["stages"]
-                      assert blob("HEAD") == entry["result_blob"]
+                      # result_blob é o resultado histórico da absorção: só o
+                      # candidato upgrade/* precisa reproduzi-lo em HEAD. PRs
+                      # posteriores podem alterar legitimamente esses paths;
+                      # os stages acima continuam sempre verificados.
+                      if os.environ.get("HEAD_REF", "").startswith("upgrade/"):
+                          assert blob("HEAD") == entry["result_blob"]
               else:
                   assert len(paths) == 30
               print("materialized_resolution_manifest source_sha=" + report["target_sha"])

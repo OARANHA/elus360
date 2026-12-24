@@ -22,7 +22,7 @@ import { generateText, type LanguageModel } from "ai";
 
 import { gatewayConfig, gatewayHeaders } from "@/lib/ai/gateway";
 import { embedText } from "@/lib/ai/embed";
-import { MODELO_DE_EMBEDDING_DO_GOOGLE } from "@/lib/ai/embeddings/chave";
+import { MODELO_DE_EMBEDDING_DO_GOOGLE, MODELO_DE_EMBEDDING_NVIDIA } from "@/lib/ai/embeddings/chave";
 import { getBudgetStatus, type BudgetStatus } from "@/lib/ai/budget/check";
 import {
   corpoDoAvisoDeGasto,
@@ -1110,7 +1110,7 @@ async function retrieveContext(input: RetrieveInput): Promise<RagHit[]> {
             p_embedding_model: modelo,
           } as never,
         )
-      : modelo === MODELO_DE_EMBEDDING_DO_GOOGLE
+      : modelo === MODELO_DE_EMBEDDING_DO_GOOGLE || modelo === MODELO_DE_EMBEDDING_NVIDIA
         ? // Legado sem filtro de modelo e só com vetores OpenAI (ver search-knowledge.ts).
           { data: [], error: null }
         : await admin.rpc(

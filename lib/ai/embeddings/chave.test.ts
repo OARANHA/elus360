@@ -15,6 +15,8 @@ const state = vi.hoisted(() => ({
     OPENAI_API_KEY: "",
     OPENROUTER_API_KEY: "",
     OPENROUTER_BASE_URL: "",
+    ELUS_EMBEDDING_FAMILY: "",
+    NVIDIA_API_KEY: "",
   },
 }));
 
@@ -70,7 +72,11 @@ import { embedText } from "@/lib/ai/embed";
 import { logger } from "@/lib/logger";
 import {
   BindingDeEmbeddingIlegivelError,
+  ENDPOINT_DE_EMBEDDING_NVIDIA,
   FamiliaDaBaseIlegivelError,
+  FamiliaDeEmbeddingDesconhecidaError,
+  MODELO_DE_EMBEDDING_NVIDIA,
+  familiaDaBase,
   modeloDeEmbedding,
   resolverChaveDeEmbedding,
   temChaveDeEmbedding,
@@ -103,6 +109,8 @@ beforeEach(() => {
   state.env.AI_GATEWAY_API_KEY = "";
   state.env.OPENAI_API_KEY = "";
   state.env.OPENROUTER_API_KEY = "";
+  state.env.ELUS_EMBEDDING_FAMILY = "";
+  state.env.NVIDIA_API_KEY = "";
 });
 
 describe("resolverChaveDeEmbedding", () => {
@@ -610,5 +618,85 @@ describe("a família da base não muda porque uma credencial apareceu ou sumiu",
     state.falhas.add("organizations");
 
     expect(await temChaveDeEmbedding("org-1")).toBe(true);
+  });
+});
+
+
+/**
+ * Família oculta NVIDIA: selecionada só pelo ambiente da instalação, nunca pela
+ * tela; modelo e endpoint pinados; qualquer valor desconhecido falha fechado.
+ */
+describe("família de embedding NVIDIA (oculta da instalação)", () => {
+  it("ELUS_EMBEDDING_FAMILY=nvidia vence a escolha gravada e resolve endpoint, modelo e chave", async () => {
+    state.env.ELUS_EMBEDDING_FAMILY = "nvidia";
+    state.env.NVIDIA_API_KEY = "nvapi-ficticia";
+    state.env.OPENAI_API_KEY = "chave-openai-nao-usar";
+    state.organizations = [
+      { id: "org-1", settings: { base_de_conhecimento: { familia: "openai" } } },
+    ];
+    state.credentials = [credential({ provider: "openai", api_key_encrypted: "nao-usar" })];
+    state.versions = [
+      { organization_id: "org-1", is_active: true, embedding_model: "openai/text-embedding-3-small" },
+    ];
+
+    expect(await familiaDaBase("org-1")).toEqual({ familia: "nvidia", origem: "ambiente" });
+    const chave = await resolverChaveDeEmbedding("org-1", "embedding_indexar");
+    expect(chave).toMatchObject({
+      apiKey: "nvapi-ficticia",
+      baseUrl: ENDPOINT_DE_EMBEDDING_NVIDIA,
+      provedor: "nvidia",
+      viaGateway: false,
+      origem: "chave_da_instalacao",
+    });
+    expect(modeloDeEmbedding(chave!.provedor)).toBe(MODELO_DE_EMBEDDING_NVIDIA);
+    // Nem pedir outra família pela tela escapa da seleção da instalação.
+    expect(
+      await resolverChaveDeEmbedding("org-1", "embedding_consultar", { familia: "google" }),
+    ).toMatchObject({ provedor: "nvidia" });
+  });
+
+  it("nvidia sem NVIDIA_API_KEY falha fechado e não cai na OpenAI nem em credencial da org", async () => {
+    state.env.ELUS_EMBEDDING_FAMILY = "nvidia";
+    state.env.OPENAI_API_KEY = "chave-openai-nao-usar";
+    state.credentials = [credential({})];
+    state.organizations = [{ id: "org-1", settings: {} }];
+
+    expect(await resolverChaveDeEmbedding("org-1", "embedding_indexar")).toBeNull();
+    expect(await temChaveDeEmbedding("org-1")).toBe(false);
+  });
+
+  it("valor desconhecido em ELUS_EMBEDDING_FAMILY falha fechado em vez de virar OpenAI", async () => {
+    state.env.ELUS_EMBEDDING_FAMILY = "familia-desconhecida";
+    state.env.OPENAI_API_KEY = "chave-openai";
+    state.credentials = [credential({})];
+
+    await expect(familiaDaBase("org-1")).rejects.toBeInstanceOf(FamiliaDaBaseIlegivelError);
+    await expect(resolverChaveDeEmbedding("org-1")).rejects.toBeInstanceOf(
+      FamiliaDaBaseIlegivelError,
+    );
+    await expect(
+      resolverChaveDeEmbedding("org-1", "embedding_indexar", { familia: "openai" }),
+    ).rejects.toBeInstanceOf(FamiliaDaBaseIlegivelError);
+    await expect(temChaveDeEmbedding("org-1")).resolves.toBe(false);
+  });
+
+  it("modelo/família desconhecidos lançam e não caem calados na OpenAI", async () => {
+    expect(() => modeloDeEmbedding("familia-desconhecida")).toThrow(
+      FamiliaDeEmbeddingDesconhecidaError,
+    );
+    state.versions = [
+      { organization_id: "org-1", is_active: true, embedding_model: "fabricante/modelo-x" },
+    ];
+    await expect(familiaDaBase("org-1")).rejects.toBeInstanceOf(FamiliaDaBaseIlegivelError);
+  });
+
+  it("família oculta só vale com o ambiente selecionado: índice nvidia sem env não usa chave", async () => {
+    state.env.NVIDIA_API_KEY = "nvapi-ficticia";
+    state.versions = [
+      { organization_id: "org-1", is_active: true, embedding_model: MODELO_DE_EMBEDDING_NVIDIA },
+    ];
+
+    expect(await familiaDaBase("org-1")).toEqual({ familia: "nvidia", origem: "indice" });
+    expect(await resolverChaveDeEmbedding("org-1", "embedding_consultar")).toBeNull();
   });
 });
