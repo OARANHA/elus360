@@ -89,7 +89,9 @@ export async function montarEstadoDaChave(
     }
   };
   const [chave, { data }] = await Promise.all([
-    chaveDa(familia),
+    // Família oculta (nvidia, ambiente) não resolve chave via provedor: a
+    // credencial vem de ELUS_EMBEDDING_FAMILY/NVIDIA_API_KEY, não da escada.
+    chaveDa(familia === "nvidia" ? null : familia),
     supabase
       .from("ai_provider_credentials_safe")
       .select("id, provider, label, api_key_last4, validated_at, validation_error, is_active")
