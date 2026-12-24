@@ -178,7 +178,7 @@ class DisposableEntrypoints(unittest.TestCase):
     def test_agent_refusal_does_not_rollback_untouched_installation(self):
         agent = (ROOT / "hostgator-setup-kit" / "agent.sh").read_text()
         refusal = agent.index('if [ $RC -eq "$REFUSED_RC" ]; then')
-        rollback = agent.index('if [ -n "$PREV_IMAGE" ]; then', refusal)
+        rollback = agent.index('if [ -n "$PREV_IMAGE" ]', refusal)
         self.assertLess(refusal, rollback)
         self.assertIn('STATUS="failed"', agent[refusal:rollback])
         self.assertNotIn('dc up -d', agent[refusal:rollback])

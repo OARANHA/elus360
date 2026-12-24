@@ -24,7 +24,7 @@ esac
 # Link de parceria com a HostGator. Mesma URL e mesmo rótulo do README: uma
 # promessa só, num lugar só — duas redações da mesma oferta viram duas ofertas.
 VPS_URL="https://www.hostgator.com.br/52708-141-3-52.html"
-COMUNIDADE_URL="https://lp-comunidade.automatiklabs.com.br"
+COMUNIDADE_GRATUITA_URL="https://deskcomm.automatiklabs.com.br"
 
 # ── Aparência ───────────────────────────────────────────────────────────────
 # Gêmeas das do install.sh (que por sua vez é standalone porque roda antes do
@@ -251,9 +251,9 @@ done
 cat <<FIM
   ─── Quando travar ────────────────────────────────────────
 
-  Tem gente rodando exatamente este CRM na comunidade, e é lá que saem os
-  avisos de versão nova:
+  Tem gente rodando exatamente este CRM na comunidade gratuita, e dá pra
+  perguntar lá:
 
-       ${COMUNIDADE_URL}
+       ${COMUNIDADE_GRATUITA_URL}
 
 FIM

@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "base_head": "234fe2f708b4184d59caeb9c7a57efa1f3e63a03",
+  "target_sha": "bcdc5271caabd35620b78e79c246e06e39251bf1",
+  "merge_base": "ff7ce08ac625b5faa4bfdcc185ef823fcafb2fc6",
+  "resolutions": [
+    {
+      "path": "app/api/v1/ai/knowledge/provedor/route.ts",
+      "stages": [
+        "a80e3d3bb5a7a81564cdaec8d5be391180c8ad25",
+        "7db2f5235f3423e1a2056f55a51f3e9b39c19ad1",
+        "a064662455f69df89921b77b655a9d720c26221e"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Mantém o gate ELUS fail-closed `recusaConfiguracaoDeIa` antes da troca de família e adota o helper upstream `chaveDa(provedor)` + `indisponivel()` para falha de leitura do binding (503 sem gravar, sem fila e sem audit). A escolha de família continua restrita a openai/google em `corpoSchema`; governança preservada.",
+      "result_blob": "aa0183a496b4ff783351f8b8bd3236d747546ff3"
+    },
+    {
+      "path": "lib/ai/agents/edicao.ts",
+      "stages": [
+        "ab9a13eb827daf0eb949c5aefa25bdd45f3e9e12",
+        "300cda4d0358064fda148b92c25ca2c53954d325",
+        "b070cd1f14100d19474baaf5c3b307055ccb4bd9"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Import único combinando o tipo `PublishFail` e o helper upstream `publicacaoQueNaoEntrou` com o `agentMcpPatchSchema` e o fluxo transacional ELUS (`fn_elus_ai_draft_save_guarded`/`fn_elus_ai_version_create_guarded`), sem escrita direta.",
+      "result_blob": "87758fc3d5428356c254eeb9f0db6f881d060727"
+    },
+    {
+      "path": "hostgator-setup-kit/install.sh",
+      "stages": [
+        "741c2557cbdce6f75031b656026c2e6c9c06af00",
+        "16d96523b8de1a5db734d960116ef4f9e2932358",
+        "2fca6d90dd703158a40cd2f0175e84de1403b790"
+      ],
+      "modes": [
+        "100755",
+        "100644",
+        "100755"
+      ],
+      "strategy": "materialized",
+      "reason": "Preserva o preflight ELUS (REPO_URL só OARANHA/elus360, sem override de release, release e imagens GHCR comprovadas, sem build implícito) e adota as melhorias upstream (acesso pendente antes de rede/preflight, canal de recados, constantes de comunidade gratuita/paga).",
+      "result_blob": "4ec04bc46f4b49d7364581b6d043fa9bb2b41f03"
+    },
+    {
+      "path": "hostgator-setup-kit/update.sh",
+      "stages": [
+        "9bb8b6ec96a56f0ec16a3b8375f3f55d95a967b4",
+        "5ee20ce0656c094565b4e57abe43653749b25cc3",
+        "02efa66332bd8706ed5e9adf22ccd02c1a7a7daa"
+      ],
+      "modes": [
+        "100755",
+        "100755",
+        "100755"
+      ],
+      "strategy": "materialized",
+      "reason": "Preserva o cadeado ELUS estrito (flock obrigatório, trava herdada validada pelo fd real) e o gate de origem/release/imagens; adota as correções upstream de restauração/acesso pendente e mantém uma única `subir_para_ler_o_par` com guarda `acesso_pendente` e `--no-build`.",
+      "result_blob": "404ce45790f638736cc3bf0fd6bdbca11818515d"
+    },
+    {
+      "path": "supabase/baseline.sql",
+      "stages": [
+        "454eceb2d89be2feab5d14b27049422da0b882c5",
+        "8571a6b086e27cb36d2784d0bc0771bf6bd6bf9e",
+        "f4801c40db913b0e5578aa3e4ed29279b62a774b"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "baseline_forward",
+      "reason": "Baseline oficial v1.174.0 (9788 escrita pela sessão com piso agent e 9789 remoção da policy lgpd-exports), forwards ELUS 9900–9905 imutáveis e varredura ACL anon única no fim, depois dos forwards.",
+      "result_blob": "2d6d89d556f0152dd08d02de4c8a07348fed58be",
+      "migrations": [
+        [
+          "supabase/migrations/20261028235959_9900_elus_ai_autonomy_guarded.sql",
+          "b4fd132fdd482c017a823f2baf013b20b2850c2d"
+        ],
+        [
+          "supabase/migrations/20261106140000_9901_elus_ai_agent_create_fields.sql",
+          "b91a939129f637db5f8bbc74019ac9694d335a93"
+        ],
+        [
+          "supabase/migrations/20261106160000_9902_elus_molde_chutes_pt409.sql",
+          "f718675d50b4ae1dc81373b15139acda4767ec13"
+        ],
+        [
+          "supabase/migrations/20261106170000_9903_elus_agent_version_columns.sql",
+          "7d6af15a5306912fe3b1fe595ff277a56a7afbb6"
+        ],
+        [
+          "supabase/migrations/20261219060000_9904_elus_guarded_transcription_languages.sql",
+          "95d392c6fa8e4e03459fd3ad95321c5bab364df1"
+        ],
+        [
+          "supabase/migrations/20261220010000_9905_elus_molde_sem_chutes.sql",
+          "707333c9557bcb2f5e6cf2cf8f82fdb8e1233f45"
+        ]
+      ]
+    },
+    {
+      "path": "tests/shell/regras-isolamento-sem-modulo.test.sh",
+      "stages": [
+        "b82c96535ee823637b6fcde798d38a547bb2da05",
+        "36f15aec7bec73fbaeacebebb9b9a0d9956cd32c",
+        "fd4de331a07705df45d487c184fda6336fd0c022"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Mantém o alvo padrão da fixture ELUS (`v1.102.0`) e aceita o override upstream `${ALVO}` para os casos de restauração pendente; asserções de contrato ELUS preservadas.",
+      "result_blob": "86b1b903041c55b7e75b0d30e70484d3b139c638"
+    }
+  ],
+  "delta_migrations": [
+    {
+      "path": "supabase/migrations/20261222100000_9788_escrita_pela_sessao_pede_agent.sql",
+      "number": 9788,
+      "sha256": "ea600d76bb8d5472433c218433ed49183f5da859217afb74a037d591afe14efc",
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "aditiva/restritiva idempotente: policies restritivas papel_minimo_* exigindo papel agent nas escritas de sessão e gatilho de colunas permitidas em messages; recria policy com DROP IF EXISTS + CREATE, sem DDL destrutiva de tabela ou dado"
+    },
+    {
+      "path": "supabase/migrations/20261222100100_9789_pacote_lgpd_so_pela_rota.sql",
+      "number": 9789,
+      "sha256": "93c966ee8da3dd9ec9f3b9061b480ce2b2c0f0dc5103c72e935d2385d8f0be38",
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "restritiva idempotente: DROP POLICY IF EXISTS tenant_read_lgpd_exports em storage.objects remove leitura tenant do bucket lgpd-exports; sem DDL em tabela ou dado"
+    }
+  ]
+}
