@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
     OPENROUTER_BASE_URL: "",
     ELUS_EMBEDDING_FAMILY: "",
     NVIDIA_API_KEY: "",
+    DEEPINFRA_API_KEY: "",
   },
 }));
 
@@ -72,9 +73,11 @@ import { embedText } from "@/lib/ai/embed";
 import { logger } from "@/lib/logger";
 import {
   BindingDeEmbeddingIlegivelError,
+  ENDPOINT_DE_EMBEDDING_DEEPINFRA,
   ENDPOINT_DE_EMBEDDING_NVIDIA,
   FamiliaDaBaseIlegivelError,
   FamiliaDeEmbeddingDesconhecidaError,
+  MODELO_DE_EMBEDDING_DEEPINFRA,
   MODELO_DE_EMBEDDING_NVIDIA,
   familiaDaBase,
   modeloDeEmbedding,
@@ -111,6 +114,7 @@ beforeEach(() => {
   state.env.OPENROUTER_API_KEY = "";
   state.env.ELUS_EMBEDDING_FAMILY = "";
   state.env.NVIDIA_API_KEY = "";
+  state.env.DEEPINFRA_API_KEY = "";
 });
 
 describe("resolverChaveDeEmbedding", () => {
@@ -697,6 +701,56 @@ describe("família de embedding NVIDIA (oculta da instalação)", () => {
     ];
 
     expect(await familiaDaBase("org-1")).toEqual({ familia: "nvidia", origem: "indice" });
+    expect(await resolverChaveDeEmbedding("org-1", "embedding_consultar")).toBeNull();
+  });
+});
+
+describe("família de embedding DeepInfra (oculta da instalação)", () => {
+  it("ELUS_EMBEDDING_FAMILY=deepinfra vence a escolha gravada e resolve endpoint, modelo e chave", async () => {
+    state.env.ELUS_EMBEDDING_FAMILY = "deepinfra";
+    state.env.DEEPINFRA_API_KEY = "deep-ficticia";
+    state.env.OPENAI_API_KEY = "chave-openai-nao-usar";
+    state.organizations = [
+      { id: "org-1", settings: { base_de_conhecimento: { familia: "openai" } } },
+    ];
+    state.credentials = [credential({ provider: "openai", api_key_encrypted: "nao-usar" })];
+    state.versions = [
+      { organization_id: "org-1", is_active: true, embedding_model: "openai/text-embedding-3-small" },
+    ];
+
+    expect(await familiaDaBase("org-1")).toEqual({ familia: "deepinfra", origem: "ambiente" });
+    const chave = await resolverChaveDeEmbedding("org-1", "embedding_indexar");
+    expect(chave).toMatchObject({
+      apiKey: "deep-ficticia",
+      baseUrl: ENDPOINT_DE_EMBEDDING_DEEPINFRA,
+      provedor: "deepinfra",
+      viaGateway: false,
+      origem: "chave_da_instalacao",
+    });
+    expect(modeloDeEmbedding(chave!.provedor)).toBe(MODELO_DE_EMBEDDING_DEEPINFRA);
+    // Nem pedir outra família pela tela escapa da seleção da instalação.
+    expect(
+      await resolverChaveDeEmbedding("org-1", "embedding_consultar", { familia: "google" }),
+    ).toMatchObject({ provedor: "deepinfra" });
+  });
+
+  it("deepinfra sem DEEPINFRA_API_KEY falha fechado e não cai na OpenAI nem em credencial da org", async () => {
+    state.env.ELUS_EMBEDDING_FAMILY = "deepinfra";
+    state.env.OPENAI_API_KEY = "chave-openai-nao-usar";
+    state.credentials = [credential({})];
+    state.organizations = [{ id: "org-1", settings: {} }];
+
+    expect(await resolverChaveDeEmbedding("org-1", "embedding_indexar")).toBeNull();
+    expect(await temChaveDeEmbedding("org-1")).toBe(false);
+  });
+
+  it("família oculta deepinfra só vale com o ambiente selecionado: índice deepinfra sem env não usa chave", async () => {
+    state.env.DEEPINFRA_API_KEY = "deep-ficticia";
+    state.versions = [
+      { organization_id: "org-1", is_active: true, embedding_model: MODELO_DE_EMBEDDING_DEEPINFRA },
+    ];
+
+    expect(await familiaDaBase("org-1")).toEqual({ familia: "deepinfra", origem: "indice" });
     expect(await resolverChaveDeEmbedding("org-1", "embedding_consultar")).toBeNull();
   });
 });

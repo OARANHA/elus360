@@ -340,6 +340,9 @@ const schema = z.object({
   // a chave abaixo. Valor desconhecido falha fechado.
   ELUS_EMBEDDING_FAMILY: z.string().optional().default(""),
   NVIDIA_API_KEY: z.string().optional().default(""),
+  // ELUS360: família de embedding oculta deepinfra, selecionada por
+  // ELUS_EMBEDDING_FAMILY=deepinfra. Chave: DEEPINFRA_API_KEY.
+  DEEPINFRA_API_KEY: z.string().optional().default(""),
   OPENROUTER_BASE_URL: z.string().optional().default(""),
   // Atribuição OPCIONAL da OpenRouter (`HTTP-Referer` / `X-Title`): identifica a
   // instalação no painel e no ranking público DELES. A doc da OpenRouter chama

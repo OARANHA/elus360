@@ -21,7 +21,9 @@ import { embed, embedMany } from "ai";
 
 import {
   DIMENSOES_DO_EMBEDDING,
+  ENDPOINT_DE_EMBEDDING_DEEPINFRA,
   ENDPOINT_DE_EMBEDDING_NVIDIA,
+  MODELO_DE_EMBEDDING_DEEPINFRA,
   MODELO_DE_EMBEDDING_NVIDIA,
   modeloDeEmbedding,
   resolverChaveDeEmbedding,
@@ -111,6 +113,33 @@ async function prepararEmbedding(opts: EmbedOptions) {
       modelId,
       apiKey,
       baseUrl: chave.baseUrl ?? ENDPOINT_DE_EMBEDDING_NVIDIA,
+      inputType: opts.ponto === "embedding_consultar" ? ("query" as const) : ("passage" as const),
+    };
+  }
+
+  // Família oculta DeepInfra: endpoint e modelo pinados, `dimensions=1536`
+  // sempre e `input_type` documento×pergunta. A chamada direta abaixo carrega
+  // os campos que a API da DeepInfra exige além do contrato OpenAI.
+  if (chave.provedor === "deepinfra") {
+    if (modelId !== MODELO_DE_EMBEDDING_DEEPINFRA) {
+      const motivo = `o modelo de embedding DeepInfra é fixo (${MODELO_DE_EMBEDDING_DEEPINFRA})`;
+      logger.warn("ia: par provedor+modelo recusado antes da chamada", {
+        organization_id: opts.organizationId,
+        purpose: opts.ponto,
+        provider: "deepinfra",
+        model: modelId,
+        origem_da_configuracao: opts.chave ? "chave_resolvida_antes" : "chave_da_organizacao",
+        motivo,
+      });
+      throw new ParProvedorModeloInvalidoError("deepinfra", modelId, motivo, opts.ponto);
+    }
+    const apiKey = chave.apiKey?.trim() ?? "";
+    if (!apiKey) throw new SemChaveDeEmbeddingError(opts.organizationId);
+    return {
+      modo: "deepinfra" as const,
+      modelId,
+      apiKey,
+      baseUrl: chave.baseUrl ?? ENDPOINT_DE_EMBEDDING_DEEPINFRA,
       inputType: opts.ponto === "embedding_consultar" ? ("query" as const) : ("passage" as const),
     };
   }
@@ -274,6 +303,76 @@ async function chamarEmbeddingsNvidia(
   return { embeddings, promptTokens };
 }
 
+/**
+ * Chamada direta ao endpoint da DeepInfra (compatível com OpenAI, com os campos
+ * próprios `dimensions` e `input_type`). Devolve os vetores na ordem da entrada
+ * e confere a dimensão do contrato antes de qualquer gravação/uso.
+ */
+async function chamarEmbeddingsDeepInfra(
+  inputs: string[],
+  cfg: { apiKey: string; baseUrl: string; inputType: "passage" | "query" },
+): Promise<{ embeddings: number[][]; promptTokens: number }> {
+  const url = `${cfg.baseUrl.replace(/\/+$/, "")}/embeddings`;
+  const resposta = await fetch(url, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${cfg.apiKey}`,
+      "content-type": "application/json",
+      accept: "application/json",
+    },
+    body: JSON.stringify({
+      model: MODELO_DE_EMBEDDING_DEEPINFRA,
+      input: inputs,
+      input_type: cfg.inputType,
+      dimensions: DIMENSOES_DO_EMBEDDING,
+      encoding_format: "float",
+    }),
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!resposta.ok) {
+    const detalhe = (await resposta.text().catch(() => "")).slice(0, 300);
+    throw new Error(
+      `embedding DeepInfra falhou (HTTP ${resposta.status})${detalhe ? `: ${detalhe}` : ""}`,
+    );
+  }
+  const dados = (await resposta.json()) as {
+    data?: Array<{ embedding?: unknown; index?: unknown }>;
+    usage?: { prompt_tokens?: unknown; tokens?: unknown; total_tokens?: unknown };
+  };
+  const itens = Array.isArray(dados.data) ? [...dados.data] : [];
+  if (itens.some((item) => typeof item?.index === "number")) {
+    itens.sort((a, b) => (Number(a.index) || 0) - (Number(b.index) || 0));
+  }
+  if (itens.length !== inputs.length) {
+    throw new Error(
+      `embedding DeepInfra devolveu ${itens.length} vetores para ${inputs.length} textos ` +
+        `(modelo ${MODELO_DE_EMBEDDING_DEEPINFRA}) — a ordem deixaria de casar com os trechos`,
+    );
+  }
+  const embeddings = itens.map((item, indice) => {
+    if (!Array.isArray(item?.embedding)) {
+      throw new Error(`embedding DeepInfra sem vetor no índice ${indice}`);
+    }
+    const vetor = item.embedding;
+    if (!vetor.every((valor) => typeof valor === "number" && Number.isFinite(valor))) {
+      throw new Error(`embedding DeepInfra com valor não numérico no índice ${indice}`);
+    }
+    const numeros = vetor as number[];
+    conferirDimensao(numeros, MODELO_DE_EMBEDDING_DEEPINFRA);
+    return numeros;
+  });
+  const uso = dados.usage ?? {};
+  const promptTokens =
+    typeof uso.prompt_tokens === "number"
+      ? uso.prompt_tokens
+      : typeof uso.tokens === "number"
+        ? uso.tokens
+        : typeof uso.total_tokens === "number"
+          ? uso.total_tokens
+          : 0;
+  return { embeddings, promptTokens };
+}
+
 export async function embedText(
   content: string,
   opts: EmbedOptions,
@@ -281,6 +380,14 @@ export async function embedText(
   const prep = await prepararEmbedding(opts);
   if (prep.modo === "nvidia") {
     const r = await chamarEmbeddingsNvidia([content], {
+      apiKey: prep.apiKey,
+      baseUrl: prep.baseUrl,
+      inputType: prep.inputType,
+    });
+    return { embedding: r.embeddings[0] as number[], promptTokens: r.promptTokens, model: prep.modelId };
+  }
+  if (prep.modo === "deepinfra") {
+    const r = await chamarEmbeddingsDeepInfra([content], {
       apiKey: prep.apiKey,
       baseUrl: prep.baseUrl,
       inputType: prep.inputType,
@@ -329,6 +436,14 @@ export async function embedTexts(
   }
   if (prep.modo === "nvidia") {
     const r = await chamarEmbeddingsNvidia(contents, {
+      apiKey: prep.apiKey,
+      baseUrl: prep.baseUrl,
+      inputType: prep.inputType,
+    });
+    return { embeddings: r.embeddings, promptTokens: r.promptTokens, model: modelId };
+  }
+  if (prep.modo === "deepinfra") {
+    const r = await chamarEmbeddingsDeepInfra(contents, {
       apiKey: prep.apiKey,
       baseUrl: prep.baseUrl,
       inputType: prep.inputType,
