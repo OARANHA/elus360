@@ -5,8 +5,8 @@
 ajuda() {
   cat <<'AJUDA'
 instalar-guias.sh — deixa os guias do assistente (elus360-instalar, elus360-cliente-novo,
-elus360-metricas, elus360-prompt, elus360-contribuir, elus360-doutrina e elus360-curso) disponíveis
-em QUALQUER pasta, não só dentro de um clone do DeskcommCRM.
+elus360-metricas, elus360-prompt, elus360-contribuir, elus360-doutrina, elus360-curso e
+elus360-vendas) disponíveis em QUALQUER pasta, não só dentro de um clone do ELUS360.
 
 ── Por que existe ────────────────────────────────────────────────────────────
 
@@ -18,7 +18,7 @@ clone/branch antigo, e quem opera vários clientes a partir de outra pasta. Medi
 
 ── O que faz ─────────────────────────────────────────────────────────────────
 
-1. Mantém uma cópia rasa só de `.agents/skills` em ~/.deskcomm/guias (clone esparso da main,
+1. Mantém uma cópia rasa só de `.agents/skills` em ~/.elus360/guias (clone esparso da main,
    atualizado a cada execução — e SÓ nela). Com --fonte DIR, usa o `.agents/skills` de um
    clone seu.
 2. Liga cada guia `elus360-*` nas pastas GLOBAIS que os CLIs leem — medidas, não supostas:
@@ -27,14 +27,14 @@ clone/branch antigo, e quem opera vários clientes a partir de outra pasta. Medi
      ~/.gemini/config/skills  Antigravity
    Por link simbólico: rodar de novo atualiza a cópia e as três pastas enxergam a versão nova
    sem recopiar. Onde o sistema não cria link (Windows sem modo desenvolvedor), copia e marca
-   a pasta com `.deskcomm-guia`. Nada se atualiza sem rodar o script de novo — a exceção é
+   a pasta com `.elus360-guia`. Nada se atualiza sem rodar o script de novo — a exceção é
    `--fonte` com link, que segue a árvore viva do clone (é para isso que ele serve).
    Guia que saiu da fonte (renomeado ou removido) sai também das três pastas — e, ao trocar
    de fonte (da cópia para `--fonte` ou o inverso), sai também o que só a fonte anterior tinha.
 
 Nunca sobrescreve uma skill sua com o mesmo nome: se a pasta existe e não foi este script
 que a criou, avisa e pula. `--remover` só apaga o que este script criou: ele anota em cada
-pasta global, num `.deskcomm-fonte`, de onde saíram as ligações daquela pasta, e por isso não
+pasta global, num `.elus360-fonte`, de onde saíram as ligações daquela pasta, e por isso não
 toca no link que você mesmo fez para o `deskcomm-*` de outro clone.
 
 ── Uso ───────────────────────────────────────────────────────────────────────
@@ -55,14 +55,23 @@ AJUDA
 set -euo pipefail
 
 REPO_URL="${DESKCOMM_REPO_URL:-https://github.com/OARANHA/elus360.git}"
-CACHE_PADRAO="$HOME/.deskcomm/guias"
+CACHE_PADRAO="$HOME/.elus360/guias"
 CACHE="${DESKCOMM_GUIAS_HOME:-$CACHE_PADRAO}"
 # Absoluto, como o --fonte: o link guarda o caminho LITERAL, e um relativo
 # (`DESKCOMM_GUIAS_HOME=cache`) nascia quebrado e ainda era contado como "ligado".
 case "$CACHE" in /*) ;; *) CACHE="$PWD/$CACHE" ;; esac
 DESTINOS=("$HOME/.claude/skills" "$HOME/.agents/skills" "$HOME/.gemini/config/skills")
-MARCA=".deskcomm-guia"
-REGISTRO=".deskcomm-fonte"
+MARCA=".elus360-guia"
+REGISTRO=".elus360-fonte"
+
+# Compatibilidade com o cache antigo (~/.deskcomm/guias): se a pessoa já instalou guias
+# numa versão anterior deste script e não apontou DESKCOMM_GUIAS_HOME, usamos o cache
+# antigo em vez de criar um vazio no novo padrão. A migração para ~/.elus360/guias pode
+# ser feita à mão (mv) quando a pessoa quiser; o script continua funcionando nos dois.
+if [ -z "${DESKCOMM_GUIAS_HOME:-}" ] && [ ! -e "$CACHE_PADRAO" ] && [ -e "$HOME/.deskcomm/guias" ]; then
+  CACHE="$HOME/.deskcomm/guias"
+  echo "  aviso: usando cache antigo em $CACHE (migrar para ~/.elus360/guias quando quiser)" >&2
+fi
 
 acao="instalar"; fonte=""
 while [ $# -gt 0 ]; do
