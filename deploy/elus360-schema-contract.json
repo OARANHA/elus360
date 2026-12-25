@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "release": "v1.174.3",
+  "release": "v1.174.4",
   "description": "Contrato mínimo ELUS360 v1.174.0: preserva requisitos das releases anteriores, o piso de papel `agent` nas escritas feitas pela sessão com gatilho de colunas em messages (9788) e a remoção da policy de leitura do bucket lgpd-exports, cuja saída fica só pela rota admin/service_role (9789). 9788 e 9789 são policies, função e gatilho: sem tabela ou coluna nova. Não autoriza DDL nem deploy.",
   "tables": {
     "contacts": [
