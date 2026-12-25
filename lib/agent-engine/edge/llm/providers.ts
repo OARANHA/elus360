@@ -142,7 +142,9 @@ export function cabecalhosDeAtribuicaoOpenRouter(): Record<string, string> | und
 /**
  * Toggle do raciocínio (thinking) da DeepSeek — knob DEEPSEEK_THINKING.
  * `'provider'` preserva o default do provedor (raciocínio LIGADO); `'disabled'`
- * injeta o desligamento no corpo das chamadas. Só a DeepSeek o lê.
+ * injeta o desligamento no corpo das chamadas de modelo DeepSeek — na fábrica
+ * `deepseek` e, pelo id do modelo, também na `custom` (ex.: DeepInfra servindo
+ * `deepseek-ai/DeepSeek-V4.1-Flash-1017` pelo provedor personalizado).
  */
 export type RaciocinioDeepseek = 'provider' | 'disabled';
 
@@ -190,6 +192,51 @@ function comRaciocinioDesligado(inner: typeof fetch): typeof fetch {
       } catch {
         // Corpo não-JSON: repassa intacto. Um ajuste de tuning nunca pode
         // derrubar a chamada que ele veio otimizar.
+      }
+    }
+    return inner(input, init);
+  };
+}
+
+/**
+ * O id é de um modelo DeepSeek? É o critério do knob no provedor `custom`,
+ * onde quem serve o modelo é um gateway OpenAI-compatível escolhido pelo
+ * operador (DeepInfra, LiteLLM...) e não existe fábrica `deepseek` para
+ * pendurar o desligamento: `deepseek-ai/DeepSeek-V4.1-Flash-1017`,
+ * `deepseek/deepseek-chat` e `deepseek-flash` casam; um id que só contém a
+ * palavra colada em outra (`notdeepseekx`) não.
+ */
+export function modeloDeepseek(modelId: string): boolean {
+  return /(^|[^a-z])deepseek([^a-z]|$)/i.test(modelId);
+}
+
+/**
+ * Desliga o raciocínio no formato Chat Completions de gateway
+ * OpenAI-compatível: `reasoning_effort: 'none'` no TOPO do corpo. É a grafia
+ * que a DeepInfra documenta para o DeepSeek-V4.1-Flash-1017 ("`none` turns
+ * thinking off"; o controle nativo 1–100 da DeepSeek não faz parte da API
+ * dela) e o parâmetro padrão da OpenAI para Chat Completions — diferente das
+ * duas grafias da fábrica `deepseek` acima (`thinking.type` /
+ * `reasoning.effort`), que são da API direta da DeepSeek e um gateway estrito
+ * pode recusar como campo desconhecido.
+ *
+ * Um `reasoning_effort` já presente na chamada é preservado: o knob é o
+ * padrão da instalação, não uma ordem por cima de quem pediu um esforço
+ * específico (mesma regra de `comEsforcoDeRaciocinio`).
+ */
+function comRaciocinioDesligadoNoGateway(inner: typeof fetch): typeof fetch {
+  return (input, init) => {
+    const corpo = init?.body;
+    if (typeof corpo === 'string') {
+      try {
+        const json = JSON.parse(corpo) as Record<string, unknown>;
+        if (typeof json['reasoning_effort'] === 'string') return inner(input, init);
+        return inner(input, {
+          ...init,
+          body: JSON.stringify({ ...json, reasoning_effort: 'none' }),
+        });
+      } catch {
+        // Corpo não-JSON: repassa intacto — um ajuste de tuning nunca derruba a chamada.
       }
     }
     return inner(input, init);
@@ -357,8 +404,9 @@ export function fetchDoEnderecoDoProvedor(
 export function createDefaultRegistry(opts?: {
   allowedHosts?: string[];
   /**
-   * Knob DEEPSEEK_THINKING aplicado à fábrica da DeepSeek (e SÓ a ela — a
-   * fábrica é dela). Ausente = 'provider' = nada é injetado.
+   * Knob DEEPSEEK_THINKING aplicado aos modelos DeepSeek: à fábrica
+   * `deepseek` sempre, e à `custom` quando o id do modelo é DeepSeek
+   * (`modeloDeepseek`). Ausente = 'provider' = nada é injetado.
    */
   deepseekThinking?: RaciocinioDeepseek;
   /** Knob OPENAI_REASONING_EFFORT; ausente = lido do ambiente. `null` = não injeta. */
@@ -505,10 +553,20 @@ export function createDefaultRegistry(opts?: {
           "custom_provider_sem_base_url: cadastre o endereço (base URL) na credencial do provedor personalizado",
         );
       }
+      const contido = containDoEndereco(baseUrl, baseUrl);
+      // Knob DEEPSEEK_THINKING também aqui: o modelo DeepSeek servido por um
+      // gateway (ex.: DeepInfra) nasce pensando igual ao da API direta, e sem
+      // isto o knob da instalação não alcançava justamente esse caminho — o
+      // turno pagava o raciocínio inteiro (88 s–2 min medidos) com o knob
+      // ligado. Só modelo DeepSeek recebe o campo; os demais, intactos.
+      const fetchFinal =
+        opts?.deepseekThinking === 'disabled' && modeloDeepseek(modelId)
+          ? comRaciocinioDesligadoNoGateway(contido)
+          : contido;
       return createOpenAI({
         apiKey,
         baseURL: baseUrl,
-        fetch: containDoEndereco(baseUrl, baseUrl),
+        fetch: fetchFinal,
         // Gateway OpenAI-compatível (9Router, LiteLLM...) pode assumir streaming quando o
         // pedido não traz `stream`; o SDK não manda o campo em generateText, e a resposta
         // vira SSE que o parse de JSON recusa ("Invalid JSON response" com HTTP 200). Pedir

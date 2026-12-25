@@ -6,16 +6,19 @@ import { test } from "node:test";
 // pelo compose.portainer.yml aos containers app e worker. Sem o repasse, a
 // variável existe na stack do Portainer mas nunca chega ao processo
 // (foi o que aconteceu com ELUS_INCLUDED_AI_* e ELUS_EMBEDDING_FAMILY).
+// DEEPSEEK_THINKING entra pela mesma razão: declarada em lib/env.ts e no
+// schema do worker, sem o repasse o knob nunca chegava ao container.
 test("ELUS360 compose repassa variáveis ELUS de lib/env.ts para app e worker", () => {
   const envTs = readFileSync("lib/env.ts", "utf8");
   const compose = readFileSync("compose.portainer.yml", "utf8");
 
   const declaradas = [
-    ...new Set(
-      [...envTs.matchAll(/^\s{2}((?:ELUS|NVIDIA|DEEPINFRA)_[A-Z0-9_]+):/gm)].map(
+    ...new Set([
+      ...[...envTs.matchAll(/^\s{2}((?:ELUS|NVIDIA|DEEPINFRA)_[A-Z0-9_]+):/gm)].map(
         (m) => m[1],
       ),
-    ),
+      "DEEPSEEK_THINKING",
+    ]),
   ];
   assert.ok(
     declaradas.length > 0,
