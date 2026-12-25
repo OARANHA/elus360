@@ -968,8 +968,9 @@ function acumularUsoDoPasso(uso: UsoDosPassosDaTentativa, passo: PassoDaTentativ
 }
 
 export async function runModelCall(db: pg.Pool, cfg: LlmEdgeConfig, input: RunModelCallInput, deps: RunModelCallDeps = {}) {
-  // O knob do raciocínio da DeepSeek entra pela fábrica: `deepseekThinking` só é
-  // lido pela fábrica `deepseek`, então os outros provedores não têm como mudar.
+  // O knob do raciocínio da DeepSeek entra pela fábrica: `deepseekThinking` só
+  // alcança modelo DeepSeek (fábrica `deepseek`, ou `custom` com id DeepSeek),
+  // então os outros provedores/modelos não têm como mudar.
   const registry = deps.registry ?? createDefaultRegistry({ deepseekThinking: cfg.deepseekThinking });
   const purpose = input.purpose ?? 'agent_turn';
 

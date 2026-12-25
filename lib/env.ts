@@ -358,6 +358,13 @@ const schema = z.object({
   // e NUNCA `z.enum` (motivo mais abaixo, em AGENT_DISPATCH_CONSUMER): quem valida
   // a grafia é o boot do worker, em `lib/agent-engine/env.ts`.
   OPENAI_REASONING_EFFORT: z.string().optional().default(""),
+  // Raciocínio (thinking) dos modelos DeepSeek — knob DEEPSEEK_THINKING
+  // (`provider` = default do provedor, `disabled` = desliga; vale na fábrica
+  // `deepseek` e no provedor `custom` com modelo DeepSeek, ex.: DeepInfra).
+  // Declarada aqui para o env do APP não descartá-la: sem a linha, o
+  // `llmEdgeConfigFromEnv(env)` das rotas nunca via o knob. `z.string()` pelo
+  // mesmo motivo do knob acima: quem valida a grafia é o boot do worker.
+  DEEPSEEK_THINKING: z.string().optional().default(""),
   // Cache de prompt nos Claude pela OpenRouter (ligado por padrão; `off` desliga).
   // `z.string()` pelo mesmo motivo do knob acima: quem valida a grafia é o boot
   // do worker, e quem lê em runtime é `createDefaultRegistry`, via process.env.
