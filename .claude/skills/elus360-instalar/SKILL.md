@@ -44,7 +44,7 @@ Quatro perguntas, uma por vez, antes de qualquer comando:
 | pergunta | por que importa |
 |---|---|
 | **Onde estamos rodando?** — dentro da VPS (por SSH), no computador da pessoa, ou no computador de uma agência que vai instalar na VPS de um cliente | O instalador roda **dentro da VPS**. Fora dela, você só prepara (domínio, Supabase, chaves) e monta o comando que ela vai colar no servidor |
-| **Já tem servidor?** | Sem servidor: o `comecar.sh`, no computador da pessoa, nomeia o plano (2 vCPU / 4 GB, 80 GB, Ubuntu 22.04/24.04, datacenter em São Paulo — o de 1 vCPU / 2 GB **não** dá conta do WhatsApp) e abre o link de parceria. Ele roda de qualquer pasta, sem clone — e este guia pode ter sido aberto fora de um: `curl -fsSL https://raw.githubusercontent.com/melgarafael/DeskcommCRM/main/hostgator-setup-kit/comecar.sh \| bash` (dentro de um clone, `bash hostgator-setup-kit/comecar.sh`) |
+| **Já tem servidor?** | Sem servidor: o `comecar.sh`, no computador da pessoa, nomeia o plano (2 vCPU / 4 GB, 80 GB, Ubuntu 22.04/24.04, datacenter em São Paulo — o de 1 vCPU / 2 GB **não** dá conta do WhatsApp) e abre o link de parceria. Ele roda de qualquer pasta, sem clone — e este guia pode ter sido aberto fora de um: `curl -fsSL https://raw.githubusercontent.com/OARANHA/elus360/main/hostgator-setup-kit/comecar.sh \| bash` (dentro de um clone, `bash hostgator-setup-kit/comecar.sh`) |
 | **Onde vai ficar o banco: na nuvem da Supabase ou no próprio servidor?** | Decide o instalador e o tamanho do servidor. Régua no passo 3; o modo no próprio servidor (single-server) está em `references/supabase-local.md` |
 | **É para você ou para um cliente?** | Para cliente, leia `references/agencia.md` antes de pedir qualquer chave: o token do Supabase é uma chave mestra da **conta**, e o plano grátis permite **2 projetos por usuário** |
 
@@ -65,18 +65,27 @@ ss -tlnp | grep sshd     # a porta do SSH: alguns VPS usam uma que não é a 22
 - Já existe algo nas portas 80/443 (Traefik do Coolify/Dokploy, Nginx do CloudPanel, painel da
   Hostinger)? Leia `references/dominio-e-dns.md`, seção "proxy que já existe", **antes** de rodar.
 
-### 2. Qual IA vai atender
+### 2. IA incluída já está ativa (não há escolha do cliente)
 
-O instalador pergunta isso **antes** das chaves, porque a resposta decide qual chave ele pede:
+O ELUS360 nasce com a **IA incluída** ativa no onboarding: um provedor OpenAI-compatível
+pré-configurado pela instalação, oculto para o cliente. A pessoa que instala **não** escolhe
+provedor, não escolhe modelo e não digita chave de IA durante o onboarding. O fornecedor e o
+modelo da IA incluída **não aparecem** no material para o cliente e não devem ser revelados.
 
-- **OpenRouter** — uma chave, centenas de modelos; o caminho mais simples para experimentar.
-- **Anthropic** (Claude) — o que melhor segue instruções longas e usa as ferramentas do CRM. É o
-  padrão do `Enter`.
-- **OpenAI** (GPT).
+- **Como ativa:** `ELUS_INCLUDED_AI_BASE_URL`, `ELUS_INCLUDED_AI_API_KEY` e
+  `ELUS_INCLUDED_AI_MODEL` definidas no servidor (app e worker). Faltando qualquer uma, a IA
+  incluída não ativa e o onboarding segue o fluxo original (sem IA).
+- **Quem paga o consumo:** a chave central é da instalação. Use tetos por organização
+  (`ai_budgets`) e monitore o custo (`Uso e orçamento`).
+- **Governança fail-closed:** sem permissão concedida, o tenant **não** altera provedor, modelo,
+  credenciais nem endpoint. A tela de provedores não oferece troca ao cliente comum.
+- **BYOK (próprio provedor de IA):** exceção Enterprise. Só aparece em **IA › Credenciais**
+  quando liberado para a organização.
+- **Base de conhecimento (RAG):** o embedding da instalação é oculto (`ELUS_EMBEDDING_FAMILY`,
+  vetor de 1536) e falha-closed sem chave; não precisa de chave da OpenAI do cliente.
 
-Se a escolha não for OpenAI, o instalador pede a chave da OpenAI **à parte e opcional**: ela serve
-para ouvir áudios e indexar a base de conhecimento. Dá para cadastrar depois em IA › Credenciais.
-Dá para trocar de provedor depois pela tela, em Agente de IA › Provedores.
+Não prometa um provedor nem modelo de IA específico ao cliente — eles são de servidor e podem
+mudar sem alterar o código.
 
 ### 3. O banco (Supabase) — na nuvem ou no próprio servidor
 
