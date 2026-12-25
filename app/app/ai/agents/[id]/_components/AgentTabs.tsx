@@ -23,8 +23,12 @@ import type { AutonomiaIa } from "@/lib/elus360/ai-managed/policy";
 interface Props {
   /** Funis da org, para a marcação de escopo do agente (spec 17 passo 3). */
   funis?: FunilDaResposta[];
-  /** Funis ARQUIVADOS que seguem marcados no agente (#6594) — ver `FunisDoAgente`. */
+  /** Funis ARQUIVADOS que as versões da tela citam (#6594) — ver `AgentForm`. */
   funisArquivadosMarcados?: FunilDaResposta[];
+  /** Fluxos de follow-up que as versões da tela citam — ver `AgentForm`. */
+  fluxosCitados?: Array<{ id: string; name: string }>;
+  /** A leitura dos itens citados falhou — ver `AgentForm`. */
+  citadosIncompletos?: boolean;
   cobertura?: CoberturaPorFunil;
   /**
    * Funil de entrada por número (#4921) — ver `AgentForm`. Obrigatório aqui (a
@@ -45,6 +49,8 @@ interface Props {
   base?: AgentVersionRow | null;
   /** Rascunho anterior à publicada: existe, mas não abre nem publica. */
   draftObsoleto?: AgentVersionRow | null;
+  /** A impressão do conteúdo de `draft` — ver `AgentForm`. */
+  impressaoDoRascunho?: string | null;
   versions: AgentVersionRow[];
   credentials: CredentialRow[];
   /** Provedores cuja chave veio na instalação — ver `AgentForm`. */
@@ -93,6 +99,7 @@ export function AgentTabs(props: Props) {
           published={props.published}
           base={props.base}
           draftObsoleto={props.draftObsoleto}
+          impressaoDoRascunho={props.impressaoDoRascunho}
           credentials={props.credentials}
           provedoresDaInstalacao={props.provedoresDaInstalacao}
           provedoresOferecidos={props.provedoresOferecidos}
@@ -101,6 +108,8 @@ export function AgentTabs(props: Props) {
           channelSessions={props.channelSessions}
           funis={props.funis}
           funisArquivadosMarcados={props.funisArquivadosMarcados}
+          fluxosCitados={props.fluxosCitados}
+          citadosIncompletos={props.citadosIncompletos}
           cobertura={props.cobertura}
           funilDeEntradaPorNumero={props.funilDeEntradaPorNumero}
           numerosDoRoteador={props.numerosDoRoteador}

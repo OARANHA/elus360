@@ -9,6 +9,9 @@ import { requireSupportWrite } from "@/lib/impersonate/support";
  *
  * Auth: sessão de navegador OU Bearer `dsk_...` (api_tokens), resolvidos por
  * `lib/api/auth-dual.ts` — a org sai do JWT (sessão) ou da linha do token.
+ * Do token a rota pede `config:read` (GET, que devolve o `system_prompt` de
+ * cada versão) ou `config:write` (POST) e papel admin, como a rota de uma
+ * versão (`[vid]/route.ts`). A sessão segue com o papel de cada método.
  */
 import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
@@ -17,8 +20,10 @@ import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { avisaRascunhoPorAplicativo } from "@/lib/ai/agents/aviso-de-rascunho-por-aplicativo";
 import { codigoDoEscopo, mensagemDoEscopo, validarEscopoDaVersao } from "@/lib/ai/agents/escopo";
 import { versionCreateSchema } from "@/lib/ai/agents/validation";
+import { escolherVersoesDaTela } from "@/lib/ai/agents/versoes-da-tela";
 import { lerAmbiente } from "@/lib/instalacao/ambiente";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { podeAlterarTecnicaDeVersao } from "@/lib/elus360/ai-managed/authorize-version-write";
@@ -30,7 +35,7 @@ import { podeAlterarTecnicaDeVersao } from "@/lib/elus360/ai-managed/authorize-v
 export const dynamic = "force-dynamic";
 
 const VERSION_COLUMNS =
-  "id, organization_id, agent_id, version_number, system_prompt, provider, model, credential_id, tool_ids, trigger_config, channel_session_id, max_steps, token_budget, cost_budget_cents, history_message_window, history_token_window, handoff_keywords, handoff_tool_enabled, handoff_legal_enabled, proposal_ai_draft_enabled, cases_enabled, split_messages, split_max_chars, followup, voz_enabled, voz_quando, operator_enabled, operator_model, operator_tool_ids, status, published_at, superseded_at, created_at, created_by,pipeline_ids,knowledge_source_ids,skill_names,image_vision_enabled,provisioning_origin,inbound_debounce_ms,reply_min_interval_ms";
+  "id, organization_id, agent_id, version_number, system_prompt, provider, model, credential_id, tool_ids, trigger_config, channel_session_id, max_steps, token_budget, cost_budget_cents, history_message_window, history_token_window, handoff_keywords, handoff_tool_enabled, handoff_legal_enabled, proposal_ai_draft_enabled, cases_enabled, split_messages, split_max_chars, followup, voz_enabled, voz_quando, operator_enabled, operator_model, operator_tool_ids, status, published_at, superseded_at, created_at, created_by,pipeline_ids,knowledge_source_ids,skill_names,image_vision_enabled,provisioning_origin,inbound_debounce_ms,reply_min_interval_ms,reserve_provider,reserve_model";
 
 const UUID_RX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -39,16 +44,17 @@ type Ctx = { params: Promise<{ id: string }> };
 async function assertAgentInOrg(
   agentId: string,
   orgId: string,
-): Promise<{ ok: true; kind: string } | { ok: false }> {
+): Promise<{ ok: true; kind: string; publishedVersionId: string | null } | { ok: false }> {
   const admin = createAdminClient();
   const { data } = await admin
     .from("ai_agents")
-    .select("id, kind, archived_at")
+    .select("id, kind, archived_at, published_version_id")
     .eq("id", agentId)
     .eq("organization_id", orgId)
     .maybeSingle();
   if (!data || data.archived_at) return { ok: false };
-  return { ok: true, kind: (data as { kind: string }).kind };
+  const agent = data as { kind: string; published_version_id?: string | null };
+  return { ok: true, kind: agent.kind, publishedVersionId: agent.published_version_id ?? null };
 }
 
 export async function GET(req: NextRequest, ctx: Ctx): Promise<Response> {
@@ -60,7 +66,8 @@ export async function GET(req: NextRequest, ctx: Ctx): Promise<Response> {
     requestId,
     resource: "ai_agents",
     role: "manager",
-    scope: "mcp:read",
+    scope: "config:read",
+    tokenRole: "admin",
   });
   if (!authz.ok) return authz.response;
   const { organizationId, supabase } = authz;
@@ -88,7 +95,8 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
     requestId,
     resource: "ai_agents",
     role: "admin",
-    scope: "mcp:write",
+    scope: "config:write",
+    tokenRole: "admin",
   });
   if (!authz.ok) return authz.response;
   const t = (texto: string) => traduzir(texto, authz.idioma ?? "pt-BR");
@@ -135,6 +143,28 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
     .maybeSingle();
   if (erroReferencia || !referencia)
     return fail("configuracao_ia_indisponivel", "Versão de referência de IA indisponível.", 503, { requestId });
+
+  // Reserva do provedor/modelo herdada da versão publicada ou base mais recente
+  // (suaviza a transição quando a família de embedding muda entre versões).
+  let reserva: { reserve_provider: string | null; reserve_model: string | null } = {
+    reserve_provider: null,
+    reserve_model: null,
+  };
+  const { data: versoes, error: erroDasVersoes } = await admin
+    .from("ai_agent_versions")
+    .select("id, version_number, status, reserve_provider, reserve_model")
+    .eq("organization_id", organizationId)
+    .eq("agent_id", id)
+    .order("version_number", { ascending: false });
+  if (erroDasVersoes) return fail("internal_error", "Erro ao ler versões do agente.", 500, { requestId });
+  const { published, base } = escolherVersoesDaTela(versoes ?? [], agentCheck.publishedVersionId);
+  const origemDaReserva = published ?? base;
+  if (origemDaReserva) {
+    reserva = {
+      reserve_provider: origemDaReserva.reserve_provider ?? null,
+      reserve_model: origemDaReserva.reserve_model ?? null,
+    };
+  }
 
   const propostaTecnica = {
     provider: v.provider,
