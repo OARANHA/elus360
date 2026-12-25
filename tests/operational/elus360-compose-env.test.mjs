@@ -12,7 +12,7 @@ test("ELUS360 compose repassa variáveis ELUS de lib/env.ts para app e worker", 
 
   const declaradas = [
     ...new Set(
-      [...envTs.matchAll(/^\s{2}((?:ELUS|NVIDIA)_[A-Z0-9_]+):/gm)].map(
+      [...envTs.matchAll(/^\s{2}((?:ELUS|NVIDIA|DEEPINFRA)_[A-Z0-9_]+):/gm)].map(
         (m) => m[1],
       ),
     ),

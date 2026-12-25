@@ -109,6 +109,8 @@ export const MODELO_DE_EMBEDDING = "openai/text-embedding-3-small";
 export const MODELO_DE_EMBEDDING_DO_GOOGLE = "google/gemini-embedding-001";
 export const MODELO_DE_EMBEDDING_NVIDIA = "nvidia/nemotron-3.5-embed-8b";
 export const ENDPOINT_DE_EMBEDDING_NVIDIA = "https://integrate.api.nvidia.com/v1";
+export const MODELO_DE_EMBEDDING_DEEPINFRA = "Qwen/Qwen3-Embedding-8B";
+export const ENDPOINT_DE_EMBEDDING_DEEPINFRA = "https://api.deepinfra.com/v1/openai";
 export const DIMENSOES_DO_EMBEDDING = 1536;
 
 /** Quem prepara a base, do ponto de vista de quem escolhe na tela. */
@@ -118,7 +120,7 @@ export type ProvedorDaBase = "openai" | "google";
  * como opção na tela nem no corpo de troca; só é selecionada por
  * `ELUS_EMBEDDING_FAMILY` no ambiente do servidor.
  */
-export type FamiliaDeEmbedding = ProvedorDaBase | "nvidia";
+export type FamiliaDeEmbedding = ProvedorDaBase | "nvidia" | "deepinfra";
 
 /** Família fora do contrato (valor desconhecido): falha fechada, nunca default. */
 export class FamiliaDeEmbeddingDesconhecidaError extends Error {
@@ -140,6 +142,8 @@ export function modeloDeEmbedding(provedor: ChaveDeEmbedding["provedor"] | strin
       return MODELO_DE_EMBEDDING_DO_GOOGLE;
     case "nvidia":
       return MODELO_DE_EMBEDDING_NVIDIA;
+    case "deepinfra":
+      return MODELO_DE_EMBEDDING_DEEPINFRA;
     case "openai":
     case "openrouter":
     case "gateway":
@@ -156,6 +160,8 @@ export function provedorDaBase(chave: Pick<ChaveDeEmbedding, "provedor">): Famil
       return "google";
     case "nvidia":
       return "nvidia";
+    case "deepinfra":
+      return "deepinfra";
     case "openai":
     case "openrouter":
     case "gateway":
@@ -185,7 +191,13 @@ export function familiaSelecionadaNoAmbiente(organizationId = ""): FamiliaDeEmbe
       ? env.ELUS_EMBEDDING_FAMILY.trim().toLowerCase()
       : "";
   if (!bruto) return null;
-  if (bruto === "openai" || bruto === "google" || bruto === "nvidia") return bruto;
+  if (
+    bruto === "openai" ||
+    bruto === "google" ||
+    bruto === "nvidia" ||
+    bruto === "deepinfra"
+  )
+    return bruto;
   throw new FamiliaDaBaseIlegivelError(
     organizationId,
     `ELUS_EMBEDDING_FAMILY inválida: "${bruto}"`,
@@ -270,6 +282,7 @@ function familiaDoModeloIndexado(modelo: string, organizationId: string): Famili
   if (modelo === MODELO_DE_EMBEDDING_DO_GOOGLE) return "google";
   if (modelo === MODELO_DE_EMBEDDING) return "openai";
   if (modelo === MODELO_DE_EMBEDDING_NVIDIA) return "nvidia";
+  if (modelo === MODELO_DE_EMBEDDING_DEEPINFRA) return "deepinfra";
   throw new FamiliaDaBaseIlegivelError(
     organizationId,
     `modelo de embedding desconhecido no índice: "${modelo}"`,
@@ -280,6 +293,7 @@ const NOME_DA_FAMILIA: Record<FamiliaDeEmbedding, string> = {
   openai: "OpenAI",
   google: "Google",
   nvidia: "NVIDIA",
+  deepinfra: "DeepInfra",
 };
 
 export type OrigemDaChave =
@@ -330,7 +344,14 @@ export interface ChaveDeEmbedding {
    * régua de destino de organização. Ausente nos endereços da instalação.
    */
   enderecoDaOrganizacao?: boolean;
-  provedor: "openai" | "openrouter" | "gateway" | "google" | "custom" | "nvidia";
+  provedor:
+    | "openai"
+    | "openrouter"
+    | "gateway"
+    | "google"
+    | "custom"
+    | "nvidia"
+    | "deepinfra";
   /** Quando true, a chamada vai pelo gateway (o SDK lê a chave do process.env). */
   viaGateway: boolean;
   origem: OrigemDaChave;
@@ -378,6 +399,26 @@ export async function resolverChaveDeEmbedding(
       apiKey,
       baseUrl: ENDPOINT_DE_EMBEDDING_NVIDIA,
       provedor: "nvidia",
+      viaGateway: false,
+      origem: "chave_da_instalacao",
+      rotulo: null,
+      avisos,
+    };
+  }
+
+  // Família oculta DeepInfra: usa SOMENTE a chave do ambiente e o endpoint
+  // pinado. Nunca cai na escada OpenAI/Google/credencial da organização;
+  // sem chave, devolve null (falha fechada).
+  if (familia === "deepinfra") {
+    if (doAmbiente !== "deepinfra") return null;
+    const apiKey = typeof env.DEEPINFRA_API_KEY === "string"
+      ? env.DEEPINFRA_API_KEY.trim()
+      : "";
+    if (!apiKey) return null;
+    return {
+      apiKey,
+      baseUrl: ENDPOINT_DE_EMBEDDING_DEEPINFRA,
+      provedor: "deepinfra",
       viaGateway: false,
       origem: "chave_da_instalacao",
       rotulo: null,

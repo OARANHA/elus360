@@ -59,7 +59,21 @@ export async function sincronizarReindexacaoDaFamiliaDaInstalacao(
   const modelo = modeloDeEmbedding(familia);
   const chaveNvidia =
     typeof env.NVIDIA_API_KEY === "string" ? env.NVIDIA_API_KEY.trim() : "";
+  const chaveDeepInfra =
+    typeof env.DEEPINFRA_API_KEY === "string" ? env.DEEPINFRA_API_KEY.trim() : "";
   if (familia === "nvidia" && !chaveNvidia) {
+    return {
+      familia,
+      modelo,
+      status: "sem_chave",
+      organizacoes: 0,
+      restantes: 0,
+      emitidos: 0,
+      puladas: 0,
+      falhas: 0,
+    };
+  }
+  if (familia === "deepinfra" && !chaveDeepInfra) {
     return {
       familia,
       modelo,
