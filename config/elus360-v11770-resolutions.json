@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "base_head": "b4fd6001b8460e6c9e9f9da337da7dfcf2b5ba9d",
+  "target_sha": "ab4aff3a664b3d8928eb23b1b881858927aec52f",
+  "merge_base": "bcdc5271caabd35620b78e79c246e06e39251bf1",
+  "resolutions": [
+    {
+      "path": "supabase/baseline.sql",
+      "stages": [
+        "f4801c40db913b0e5578aa3e4ed29279b62a774b",
+        "2d6d89d556f0152dd08d02de4c8a07348fed58be",
+        "5edb615e7e5a653717fb551871d69f12d3d79ccc"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "baseline_forward",
+      "reason": "Baseline oficial v1.177.0 (delta 9790-9798), forwards ELUS 9900-9906 imutaveis e varredura ACL anon unica no fim, depois dos forwards.",
+      "result_blob": "e98a041eda30db6ac9ad26df3a8d7ea6055b3736",
+      "migrations": [
+        [
+          "supabase/migrations/20261028235959_9900_elus_ai_autonomy_guarded.sql",
+          "b4fd132fdd482c017a823f2baf013b20b2850c2d"
+        ],
+        [
+          "supabase/migrations/20261106140000_9901_elus_ai_agent_create_fields.sql",
+          "b91a939129f637db5f8bbc74019ac9694d335a93"
+        ],
+        [
+          "supabase/migrations/20261106160000_9902_elus_molde_chutes_pt409.sql",
+          "f718675d50b4ae1dc81373b15139acda4767ec13"
+        ],
+        [
+          "supabase/migrations/20261106170000_9903_elus_agent_version_columns.sql",
+          "7d6af15a5306912fe3b1fe595ff277a56a7afbb6"
+        ],
+        [
+          "supabase/migrations/20261219060000_9904_elus_guarded_transcription_languages.sql",
+          "95d392c6fa8e4e03459fd3ad95321c5bab364df1"
+        ],
+        [
+          "supabase/migrations/20261220010000_9905_elus_molde_sem_chutes.sql",
+          "707333c9557bcb2f5e6cf2cf8f82fdb8e1233f45"
+        ],
+        [
+          "supabase/migrations/20261223150000_9906_elus_guard_reserva_de_modelo.sql",
+          "32540f5df426db071ec0a7591a98a7e7647f3cce"
+        ]
+      ]
+    }
+  ],
+  "delta_migrations": [
+    {
+      "path": "supabase/migrations/20261222100200_9790_configuracao_do_agente_escrita_so_do_servidor.sql",
+      "number": 9790,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "restritiva idempotente: policies/funcoes de escrita de configuracao do agente apenas pelo servidor"
+    },
+    {
+      "path": "supabase/migrations/20261222233000_9791_limite_de_tentativas_no_servico_de_login.sql",
+      "number": 9791,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "aditiva/restritiva idempotente: cria public.auth_tentativas e funcoes de limite de tentativas de login"
+    },
+    {
+      "path": "supabase/migrations/20261223100000_9792_mensagem_na_propria_conversa_e_exclusao_pelo_servidor.sql",
+      "number": 9792,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "restritiva idempotente: policies/trigger no servidor para mensagem na propria conversa e exclusao"
+    },
+    {
+      "path": "supabase/migrations/20261223100300_9793_caso_proposta_e_aviso_seguem_a_conversa.sql",
+      "number": 9793,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "restritiva idempotente: policies de caso/proposta/aviso seguindo a conversa"
+    },
+    {
+      "path": "supabase/migrations/20261223110000_9794_segredo_de_token_e_conexao_fica_no_servidor.sql",
+      "number": 9794,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "restritiva idempotente: segredo de token e conexao lido apenas pelo servidor; tabelas hoteleiras novas"
+    },
+    {
+      "path": "supabase/migrations/20261223120000_9795_contato_pessoal_so_de_quem_marcou.sql",
+      "number": 9795,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "restritiva idempotente: policies de contato pessoal"
+    },
+    {
+      "path": "supabase/migrations/20261223130000_9798_contato_pessoal_fora_da_leitura_por_token.sql",
+      "number": 9798,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "restritiva idempotente: funcoes security invoker para campos calculados contato_pessoal"
+    },
+    {
+      "path": "supabase/migrations/20261223140000_9796_vinculos_da_organizacao_da_linha.sql",
+      "number": 9796,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "restritiva idempotente: gatilhos de vinculos e organizacao da linha"
+    }
+  ]
+}

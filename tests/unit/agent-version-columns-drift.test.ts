@@ -181,7 +181,7 @@ const RPC_DE_VERSAO: Record<string, { rpc: string; payload: string; schema: stri
     rpc: "fn_elus_ai_agent_create_guarded", payload: "...parsed.data.version", schema: "agentMcpCreateSchema.safeParse",
   },
   "lib/ai/agents/edicao.ts": {
-    rpc: "fn_elus_ai_draft_save_guarded", payload: "p_version_payload: { ...v, created_by: ator.userId }", schema: "versionCreateSchema.safeParse",
+    rpc: "fn_elus_ai_draft_save_guarded", payload: "p_version_payload: {", schema: "versionCreateSchema.safeParse",
   },
 };
 
@@ -486,14 +486,14 @@ describe("todo INSERT de versão leva todas as chaves de versionShapeSchema", ()
           expect(draft).toContain("const parsed = versionCreateSchema.safeParse(payload)");
           expect(draft).toContain("const v = parsed.data");
           expect(draft).toContain('p_mode: "create"');
-          expect(draft).toContain("p_version_payload: { ...v, created_by: ator.userId }");
+          expect(draft).toMatch(/p_version_payload:\s*\{\s*\.\.\.v,[\s\S]*?reserve_provider:[\s\S]*?reserve_model:[\s\S]*?created_by: ator\.userId/);
           expect(draft).toContain('p_mode: "patch"');
           expect(draft).toContain("const patch = versionPatchSchema.safeParse(payload)");
           expect(draft).toContain("p_version_payload: patch.data");
           const revert = source.slice(source.indexOf("export async function reverterParaVersao("));
           expect(revert).toContain("versionCreateSchema.safeParse(linhaDoRascunhoClonado(src))");
           expect(revert).toContain('admin.rpc("fn_elus_ai_version_create_guarded"');
-          expect(revert).toContain("p_payload: { ...validated.data, created_by: ator.userId }");
+          expect(revert).toMatch(/p_payload:\s*\{\s*\.\.\.validated\.data,[\s\S]*?reserve_provider:[\s\S]*?reserve_model:[\s\S]*?created_by: ator\.userId/);
           const clone = fonte("lib/ai/agents/linha-da-versao.ts").split("export function linhaDoRascunhoClonado")[1] ?? "";
           expect(chavesDeConteudoDaVersao().filter((col) => !chavesNomeadas(clone).includes(col)),
             "a reversão deve copiar TODAS as chaves do schema").toEqual([]);

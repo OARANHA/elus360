@@ -15,6 +15,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const logSpy = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/logger", () => ({ logger: { error: logSpy, warn: vi.fn(), info: vi.fn(), debug: vi.fn() } }));
 vi.mock("@/lib/audit", () => ({ audit: vi.fn(async () => undefined) }));
+// ELUS: autoridade da edição (token ou sessão) e preflight técnico. A política
+// de grants é testada em authorize-version-write.test.ts; aqui mede-se o fluxo
+// de edição e que cada escrita passa pela RPC guardada.
+vi.mock("@/lib/auth/server", () => ({
+  loadAuthUser: vi.fn(async () => ({ id: "pessoa-1", support: false })),
+}));
+vi.mock("@/lib/auth/escritaDeAdminOuRecusa", () => ({
+  escritaDeAdminOuRecusa: vi.fn(async () => ({ ok: true })),
+}));
+vi.mock("@/lib/elus360/ai-managed/authorize-version-write", () => ({
+  podeAlterarTecnicaDeVersao: vi.fn(async () => true),
+}));
+vi.mock("@/lib/elus360/ai-managed/server", () => ({
+  podeGerenciarIaDaPlataforma: vi.fn(() => false),
+}));
 
 // O escopo (funis, materiais, provedor) não é o assunto daqui: sempre vale.
 vi.mock("@/lib/ai/agents/escopo", () => ({
@@ -57,33 +72,60 @@ const LINHA_DA_VERSAO = {
   agent_id: AGENTE,
   version_number: 1,
   status: "draft",
-  tool_ids: [],
+  system_prompt: "Você é a recepção da clínica. Atenda com educação.",
   provider: "anthropic",
-  credential_id: "cred-1",
+  model: "claude-sonnet-5",
+  credential_id: "d4d4d4d4-0000-4000-8000-000000000004",
+  channel_session_id: "e5e5e5e5-0000-4000-8000-000000000005",
+  tool_ids: [],
+  trigger_config: null,
+  max_steps: 10,
+  token_budget: 50000,
+  cost_budget_cents: 50,
+  history_message_window: 20,
+  history_token_window: 8000,
+  handoff_keywords: [],
+  handoff_tool_enabled: true,
   handoff_legal_enabled: false,
+  image_vision_enabled: true,
+  proposal_ai_draft_enabled: false,
+  cases_enabled: false,
+  operator_enabled: false,
+  operator_model: null,
+  operator_tool_ids: [],
+  pipeline_ids: [],
+  knowledge_source_ids: [],
+  skill_names: null,
+  split_messages: false,
+  split_max_chars: 600,
+  inbound_debounce_ms: null,
+  reply_min_interval_ms: null,
+  followup: { enabled: false, flow_pointer_ids: [] },
+  voz_enabled: false,
+  voz_quando: "espelhar",
 };
 
 /**
- * Banco programável. `agente` é o que a leitura do assistente responde;
- * `leituraDaVersao`, o que cada leitura de UMA versão responde, em ordem (a
- * última resposta vale para as seguintes), e a leitura do maior número de
- * versão entra na mesma ordem; `versoes`, a lista de versões do agente, e
- * `listaDeVersoes`, a resposta inteira dessa leitura; `gravacao`, o que o
- * `insert`/`update` responde; `publicacao`, a função de publicar. Sem
- * programar, tudo responde bem. `criadas` guarda cada linha de versão mandada
- * ao `insert`.
+ * Banco programável para a edição guardada ELUS. Leituras de uma versão
+ * (`leituraDaVersao`) seguem em ordem; a referência técnica e a reserva têm
+ * respostas próprias; os RPCs guardados registram o payload em `criadas` (o que
+ * de fato seria gravado) e simulam falha por `gravacao`/`criacao`.
  */
 function banco(
   r: {
     agente?: Resposta;
+    referencia?: Resposta;
     leituraDaVersao?: Resposta[];
+    leituraDaPublicacao?: Resposta[];
     versoes?: unknown[];
     listaDeVersoes?: Resposta;
     gravacao?: Resposta;
+    criacao?: Resposta;
     publicacao?: Resposta;
   } = {},
 ) {
   const leituras = [...(r.leituraDaVersao ?? [semErro(LINHA_DA_VERSAO)])];
+  const leiturasPublicacao = r.leituraDaPublicacao ? [...r.leituraDaPublicacao] : null;
   const apagadas: string[] = [];
   const criadas: Array<Record<string, unknown>> = [];
   const consultas: Array<{ colunas: string; filtros: Record<string, unknown> }> = [];
@@ -109,12 +151,29 @@ function banco(
       apagando = true;
       return c;
     };
-    c.maybeSingle = async () =>
-      tabela === "ai_agents"
-        ? (r.agente ?? semErro(LINHA_DO_AGENTE))
-        : leituras.length > 1
-          ? leituras.shift()
-          : leituras[0];
+    const lerSequencia = (seq: Resposta[]) =>
+      seq.length > 1 ? seq.shift()! : seq[0]!;
+    c.maybeSingle = async () => {
+      if (tabela === "ai_agents") return r.agente ?? semErro(LINHA_DO_AGENTE);
+      if (consulta.colunas === "provider, model, credential_id, operator_model") {
+        return (
+          r.referencia ??
+          semErro({
+            provider: LINHA_DA_VERSAO.provider,
+            model: "claude-sonnet-4-6",
+            credential_id: LINHA_DA_VERSAO.credential_id,
+            operator_model: null,
+          })
+        );
+      }
+      if (consulta.colunas === "reserve_provider, reserve_model") {
+        return lerSequencia(leituras);
+      }
+      if (consulta.colunas === "provider,credential_id,handoff_legal_enabled" && leiturasPublicacao) {
+        return lerSequencia(leiturasPublicacao);
+      }
+      return lerSequencia(leituras);
+    };
     c.single = async () => r.gravacao ?? semErro({ id: NOVA, version_number: 2 });
     // A cadeia aguardada direto: a lista de versões, ou o `delete`.
     c.then = (ok: (v: Resposta) => unknown) => {
@@ -123,9 +182,55 @@ function banco(
     };
     return c;
   };
-  return { from, rpc: async () => r.publicacao ?? semErro(null), apagadas, criadas, consultas };
+  const rpc = async (nome: string, params: Record<string, unknown>) => {
+    if (nome === "fn_elus_ai_draft_save_guarded") {
+      const falha = r.gravacao;
+      if (falha) return falha;
+      if (params.p_mode === "create") {
+        const resposta = r.criacao ?? semErro({ id: NOVA, version_number: 5, status: "draft" });
+        if (resposta.error || !resposta.data || typeof resposta.data !== "object") return resposta;
+        const row = resposta.data as Record<string, unknown>;
+        if (typeof row.id === "string" && typeof row.version_number === "number") {
+          criadas.push({
+            ...(params.p_version_payload as Record<string, unknown>),
+            version_number: row.version_number,
+            status: "draft",
+          });
+        }
+        return resposta;
+      }
+      return semErro({ id: VERSAO, version_number: 1, status: "draft" });
+    }
+    if (nome === "fn_elus_ai_version_create_guarded") {
+      const falha = r.gravacao;
+      if (falha) return falha;
+      const resposta = r.criacao ?? semErro({ id: NOVA, version_number: 4, status: "draft" });
+      if (resposta.error || !resposta.data || typeof resposta.data !== "object") return resposta;
+      const row = resposta.data as Record<string, unknown>;
+      if (typeof row.id === "string" && typeof row.version_number === "number") {
+        criadas.push({
+          ...(params.p_payload as Record<string, unknown>),
+          version_number: row.version_number,
+          status: "draft",
+        });
+      }
+      return resposta;
+    }
+    if (nome === "fn_publish_ai_agent_version") {
+      return (
+        r.publicacao ??
+        semErro({
+          agent_id: AGENTE,
+          version_id: NOVA,
+          previous_version_id: null,
+          published_at: "2026-01-01T00:00:00.000Z",
+        })
+      );
+    }
+    return semErro(null);
+  };
+  return { from, rpc, apagadas, criadas, consultas };
 }
-
 const ator = { userId: null, apiTokenId: "tok-1", requestId: "req-publicar" };
 const pedido = { orgId: ORG, agentId: AGENTE, versionId: VERSAO, ator };
 
@@ -335,12 +440,11 @@ describe("reverterParaVersao — a reversão não concluiu", () => {
     expect(logSpy).not.toHaveBeenCalled();
   });
 
-  it("o maior número de versão não foi lido: sai `internal_error`, e a cópia não é criada", async () => {
-    const db = banco({ leituraDaVersao: [semErro(LINHA_DA_VERSAO), FALHOU] });
+  it("sem referência técnica: falha fechado com `configuracao_ia_indisponivel`, e a cópia não é criada", async () => {
+    const db = banco({ referencia: semErro(null) });
     const r = await reverterParaVersao(db as never, pedido);
 
-    expect(r).toEqual({ ok: false, error: "internal_error" });
-    esperaACausaNoLog("reverter.ler_numero");
+    expect(r).toEqual({ ok: false, error: "configuracao_ia_indisponivel" });
     expect(db.criadas).toEqual([]);
   });
 
@@ -471,12 +575,21 @@ describe("salvarRascunhoDaVersao — a gravação não concluiu", () => {
     expect(logSpy).not.toHaveBeenCalled();
   });
 
-  it("o maior número de versão não foi lido: sai `internal_error`, e nenhuma versão é criada", async () => {
-    const db = banco({ leituraDaVersao: [FALHOU] });
+  it("a criação guardada respondeu sem id: sai `internal_error`, a causa fica no log e nada é gravado", async () => {
+    const db = banco({ criacao: semErro({}) });
     const r = await salvarRascunhoDaVersao(db as never, salvar);
 
     expect(r).toEqual({ ok: false, error: "internal_error" });
-    esperaACausaNoLog("salvar_rascunho.ler_numero");
+    expect(logSpy).toHaveBeenCalledWith(
+      "[ai_agents/edicao] a edição não concluiu",
+      expect.objectContaining({
+        onde: "salvar_rascunho.criar",
+        organization_id: ORG,
+        agent_id: AGENTE,
+        request_id: "req-publicar",
+        error: "resposta_invalida",
+      }),
+    );
     expect(db.criadas).toEqual([]);
   });
 
@@ -489,12 +602,12 @@ describe("salvarRascunhoDaVersao — a gravação não concluiu", () => {
     expect(logSpy).not.toHaveBeenCalled();
   });
 
-  it("CONTROLE: assistente sem versão nenhuma: a primeira leva o número 1", async () => {
-    const db = banco({ leituraDaVersao: [semErro(null)] });
+  it("assistente sem versão nenhuma: ELUS falha fechado sem referência técnica e não grava", async () => {
+    const db = banco({ leituraDaVersao: [semErro(null)], referencia: semErro(null) });
     const r = await salvarRascunhoDaVersao(db as never, salvar);
 
-    expect(r).toMatchObject({ ok: true, data: { criada: true } });
-    expect(db.criadas).toEqual([expect.objectContaining({ version_number: 1, status: "draft" })]);
+    expect(r).toEqual({ ok: false, error: "configuracao_ia_indisponivel" });
+    expect(db.criadas).toEqual([]);
     expect(logSpy).not.toHaveBeenCalled();
   });
 
@@ -555,11 +668,12 @@ describe("salvarRascunhoDaVersao — a gravação não concluiu", () => {
       esperaACausaNoLog("salvar_rascunho.ler_reserva");
     });
 
-    it("sem versão nenhuma: as duas colunas ficam nulas", async () => {
-      const db = banco({ leituraDaVersao: [NUMERO] });
-      await salvarRascunhoDaVersao(db as never, salvar);
+    it("sem versão nenhuma: ELUS falha fechado sem referência técnica e nada é gravado", async () => {
+      const db = banco({ leituraDaVersao: [NUMERO], referencia: semErro(null) });
+      const r = await salvarRascunhoDaVersao(db as never, salvar);
 
-      expect(db.criadas).toEqual([expect.objectContaining(SEM_RESERVA)]);
+      expect(r).toEqual({ ok: false, error: "configuracao_ia_indisponivel" });
+      expect(db.criadas).toEqual([]);
     });
 
     it("a leitura da reserva não respondeu: sai `internal_error`, e nada é gravado", async () => {

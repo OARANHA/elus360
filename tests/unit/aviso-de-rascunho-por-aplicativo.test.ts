@@ -45,6 +45,9 @@ vi.mock("@/lib/ai/agents/escopo", () => ({
   codigoDoEscopo: () => "escopo_invalido",
   mensagemDoEscopo: () => "Escopo inválido.",
 }));
+vi.mock("@/lib/elus360/ai-managed/authorize-version-write", () => ({
+  podeAlterarTecnicaDeVersao: vi.fn(async () => true),
+}));
 
 import { avisaRascunhoPorAplicativo } from "@/lib/ai/agents/aviso-de-rascunho-por-aplicativo";
 import { AVISO_DE_RASCUNHO_POR_APLICATIVO } from "@/lib/i18n/avisos-da-central";
@@ -114,6 +117,15 @@ function banco(d: Duble = {}) {
         then: (ok: (r: unknown) => unknown) => Promise.resolve({ data: linhas(), error: null }).then(ok),
       };
       return q;
+    },
+    rpc: async (nome: string) => {
+      if (nome === "fn_elus_ai_version_patch_guarded" || nome === "fn_elus_ai_version_create_guarded") {
+        return {
+          data: { id: VERSAO, organization_id: ORG_A, agent_id: AGENTE, version_number: 3, status: "draft" },
+          error: null,
+        };
+      }
+      return { data: null, error: null };
     },
   };
 }

@@ -152,18 +152,23 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
   };
   const { data: versoes, error: erroDasVersoes } = await admin
     .from("ai_agent_versions")
-    .select("id, version_number, status, reserve_provider, reserve_model")
+    .select("id, version_number, status")
     .eq("organization_id", organizationId)
     .eq("agent_id", id)
     .order("version_number", { ascending: false });
-  if (erroDasVersoes) return fail("internal_error", "Erro ao ler versões do agente.", 500, { requestId });
+  if (erroDasVersoes) return fail("internal_error", "Erro ao criar version.", 500, { requestId });
   const { published, base } = escolherVersoesDaTela(versoes ?? [], agentCheck.publishedVersionId);
   const origemDaReserva = published ?? base;
   if (origemDaReserva) {
-    reserva = {
-      reserve_provider: origemDaReserva.reserve_provider ?? null,
-      reserve_model: origemDaReserva.reserve_model ?? null,
-    };
+    const { data, error } = await admin
+      .from("ai_agent_versions")
+      .select("reserve_provider, reserve_model")
+      .eq("id", origemDaReserva.id)
+      .eq("organization_id", organizationId)
+      .eq("agent_id", id)
+      .maybeSingle();
+    if (error || !data) return fail("internal_error", "Erro ao criar version.", 500, { requestId });
+    reserva = data;
   }
 
   const propostaTecnica = {
@@ -266,6 +271,8 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
       pipeline_ids: v.pipeline_ids,
       knowledge_source_ids: v.knowledge_source_ids,
       skill_names: v.skill_names,
+      reserve_provider: reserva.reserve_provider,
+      reserve_model: reserva.reserve_model,
       created_by: authUserId,
     },
     p_platform_bypass: platformBypass,
@@ -289,5 +296,7 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
     requestId,
     metadata: { agent_id: id, version_number: data.version_number },
   });
+  // Rascunho criado por token avisa na Central; por sessão, não (a régua é dele).
+  void avisaRascunhoPorAplicativo(admin, { organizationId, agentId: id, userId: authUserId });
   return ok(data, { status: 201, requestId });
 }

@@ -22,6 +22,9 @@ vi.mock("@/lib/ai/agents/escopo", () => ({
   codigoDoEscopo: () => "escopo_invalido",
   mensagemDoEscopo: () => "Escopo inválido.",
 }));
+vi.mock("@/lib/elus360/ai-managed/authorize-version-write", () => ({
+  podeAlterarTecnicaDeVersao: vi.fn(async () => true),
+}));
 
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -65,11 +68,32 @@ function banco(publicada: string | null, reserva: Resposta, versoes: Resposta = 
         if (tabela === "ai_agents") {
           return { data: { id: AGENTE, kind: "mcp_agent", archived_at: null, published_version_id: publicada }, error: null };
         }
-        return consulta.colunas === "version_number" ? { data: { version_number: 4 }, error: null } : reserva;
+        if (consulta.colunas === "version_number") return { data: { version_number: 4 }, error: null };
+        if (consulta.colunas.includes("provider, model")) {
+          const lista = (versoes as Resposta).data;
+          if (Array.isArray(lista) && lista.length === 0) return { data: null, error: null };
+          return {
+            data: {
+              provider: "anthropic",
+              model: "claude-sonnet-4-6",
+              credential_id: "66666666-6666-4666-8666-666666666666",
+              operator_model: null,
+            },
+            error: null,
+          };
+        }
+        return reserva;
       };
       c.single = async () => ({ data: { id: "nova" }, error: null });
       c.then = (ok: (v: Resposta) => unknown) => Promise.resolve(versoes).then(ok);
       return c;
+    },
+    rpc: async (nome: string, params: Record<string, unknown>) => {
+      if (nome === "fn_elus_ai_version_create_guarded") {
+        criadas.push((params.p_payload ?? {}) as Record<string, unknown>);
+        return { data: { id: "nova", version_number: 5, status: "draft" }, error: null };
+      }
+      return { data: null, error: null };
     },
   } as never);
   return { criadas, consultas };
@@ -146,11 +170,11 @@ describe("POST /api/v1/ai/agents/:id/versions — a reserva de modelo", () => {
     expect(db.criadas).toEqual([]);
   });
 
-  it("sem versão nenhuma: as duas colunas ficam nulas", async () => {
+  it("sem versão nenhuma: ELUS falha fechado sem referência técnica e nada é gravado", async () => {
     const db = banco(null, { data: null, error: null }, { data: [], error: null });
 
-    expect((await criar()).status).toBe(201);
-    expect(db.criadas).toEqual([expect.objectContaining(SEM_RESERVA)]);
+    expect((await criar()).status).toBe(503);
+    expect(db.criadas).toEqual([]);
   });
 
   it("a leitura da reserva não respondeu: responde 500 e nada é gravado", async () => {

@@ -173,8 +173,10 @@ def verify_materialized_target():
     # sem migration ELUS nova.
     new_forward = 'supabase/migrations/20261219060000_9904_elus_guarded_transcription_languages.sql'
     post_target_forward = 'supabase/migrations/20261220010000_9905_elus_molde_sem_chutes.sql'
-    paths = MIGRATIONS + ([new_forward] if tag in ('v1.159.0', 'v1.160.0', 'v1.162.1', 'v1.164.0', 'v1.166.1', 'v1.169.0', 'v1.174.0') else []) + (
-        [post_target_forward] if tag in ('v1.160.0', 'v1.162.1', 'v1.164.0', 'v1.166.1', 'v1.169.0', 'v1.174.0') else [])
+    reserve_forward = 'supabase/migrations/20261223150000_9906_elus_guard_reserva_de_modelo.sql'
+    paths = MIGRATIONS + ([new_forward] if tag in ('v1.159.0', 'v1.160.0', 'v1.162.1', 'v1.164.0', 'v1.166.1', 'v1.169.0', 'v1.174.0', 'v1.177.0') else []) + (
+        [post_target_forward] if tag in ('v1.160.0', 'v1.162.1', 'v1.164.0', 'v1.166.1', 'v1.169.0', 'v1.174.0', 'v1.177.0') else []) + (
+        [reserve_forward] if tag == 'v1.177.0' else [])
     if [p for p, _ in pins] != paths or any(
         not isinstance(blob, str) or not re.fullmatch(r'[0-9a-f]{40}', blob)
         for _, blob in pins
@@ -193,7 +195,8 @@ def verify_materialized_target():
     expected = dict(official_tree)
     custom = []
     for path, blob in pins:
-        is_new = (tag == 'v1.159.0' and path == new_forward) or (tag == 'v1.160.0' and path == post_target_forward)
+        is_new = ((tag == 'v1.159.0' and path == new_forward) or (tag == 'v1.160.0' and path == post_target_forward)
+                  or (tag == 'v1.177.0' and path == reserve_forward))
         if (path in expected or current_tree.get(path) != blob or
                 (path in base_tree if is_new else base_tree.get(path) != blob)):
             fail('ELUS migration not byte-exact to its pin: ' + path)
@@ -207,7 +210,7 @@ def verify_materialized_target():
     rename_source = ancestor if tag == 'v1.153.0' else actual
     if mapping['schema_version'] != 1:
         fail('migration rename manifest schema mismatch')
-    if tag in ('v1.159.0', 'v1.160.0', 'v1.162.1', 'v1.164.0', 'v1.166.1', 'v1.169.0', 'v1.174.0'):
+    if tag in ('v1.159.0', 'v1.160.0', 'v1.162.1', 'v1.164.0', 'v1.166.1', 'v1.169.0', 'v1.174.0', 'v1.177.0'):
         # A renomeação 9222 é histórica e seu blob continua validado abaixo.
         git('merge-base', '--is-ancestor', mapping['target_sha'], ancestor)
     elif mapping['target_sha'] != rename_source:

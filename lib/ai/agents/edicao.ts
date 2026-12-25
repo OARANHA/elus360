@@ -38,7 +38,10 @@ import { podeAlterarTecnicaDeVersao } from "@/lib/elus360/ai-managed/authorize-v
 import { podeGerenciarIaDaPlataforma } from "@/lib/elus360/ai-managed/server";
 import { CODIGO_NOME_DE_AGENTE_EM_USO, ehNomeDeAgenteRepetido } from "@/lib/ai/agents/nome-repetido";
 import { logger } from "@/lib/logger";
+import { avisaRascunhoPorAplicativo } from "@/lib/ai/agents/aviso-de-rascunho-por-aplicativo";
 import { codigoDoEscopo, mensagemDoEscopo, validarEscopoDaVersao } from "@/lib/ai/agents/escopo";
+import { impressaoDaVersao } from "@/lib/ai/agents/impressao-da-versao";
+import { RASCUNHO_MUDOU } from "@/lib/ai/agents/mesmo-rascunho";
 import { publishAgentVersion, type PublishFail } from "@/lib/ai/agents/publish";
 import { PUBLISH_ERROR_CODES, agentMcpPatchSchema, versionCreateSchema, versionPatchSchema } from "@/lib/ai/agents/validation";
 import { escolherVersoesDaTela } from "@/lib/ai/agents/versoes-da-tela";
@@ -99,6 +102,9 @@ async function referenciaTecnica(admin: SupabaseClient, orgId: string, agentId: 
   return error ? null : data;
 }
 
+/** O erro de uma leitura que não respondeu, como o cliente do banco o devolve. */
+type ErroDaLeitura = { message?: string; code?: string } | null;
+
 function erroDaEscrita(data: unknown, error: unknown): string | null {
   if (ehNomeDeAgenteRepetido(error)) return CODIGO_NOME_DE_AGENTE_EM_USO;
   if (error || !data || typeof data !== "object" || Array.isArray(data)) return "internal_error";
@@ -106,14 +112,40 @@ function erroDaEscrita(data: unknown, error: unknown): string | null {
   return null;
 }
 
-async function lerAgente(admin: SupabaseClient, orgId: string, agentId: string): Promise<AgenteDaEdicao | null> {
-  const { data } = await admin
+/** O assistente da organização, ou `null` quando ele não existe. Com `erro`, a leitura não respondeu. */
+async function lerAgente(
+  admin: SupabaseClient,
+  orgId: string,
+  agentId: string,
+): Promise<{ agente: AgenteDaEdicao | null; erro: ErroDaLeitura }> {
+  const { data, error } = await admin
     .from("ai_agents")
     .select("id, kind, archived_at, name, description, priority, published_version_id")
     .eq("id", agentId)
     .eq("organization_id", orgId)
     .maybeSingle();
-  return (data as AgenteDaEdicao | null) ?? null;
+  return { agente: (data as AgenteDaEdicao | null) ?? null, erro: error };
+}
+
+/**
+ * A edição que não concluiu por motivo interno (a leitura ou a gravação não
+ * respondeu). A causa fica no log, com o `request_id` do pedido; quem chamou
+ * recebe `internal_error`, sem mensagem.
+ */
+function edicaoQueNaoConcluiu(
+  args: { orgId: string; agentId: string; ator: AtorDaEdicao },
+  onde: string,
+  causa: { message?: string; code?: string } | null,
+): { ok: false; error: "internal_error" } {
+  logger.error("[ai_agents/edicao] a edição não concluiu", {
+    onde,
+    organization_id: args.orgId,
+    agent_id: args.agentId,
+    request_id: args.ator.requestId,
+    error: (causa?.message ?? "sem detalhe").slice(0, 500),
+    ...(causa?.code ? { code: causa.code } : {}),
+  });
+  return { ok: false, error: "internal_error" };
 }
 
 // ---------------------------------------------------------------------------
@@ -135,7 +167,10 @@ export async function salvarRascunhoDaVersao(
   if (cadastro && !cadastro.success) return { ok: false, error: "validation_failed", details: cadastro.error.flatten() };
   const autoridade = await autoridadeDaEdicao(ator);
   if (!autoridade.ok) return autoridade;
-  const agente = await lerAgente(admin, orgId, agentId);
+
+  const { agente, erro: erroDoAgente } = await lerAgente(admin, orgId, agentId);
+  // Leitura que não respondeu não é "assistente não encontrado".
+  if (erroDoAgente) return edicaoQueNaoConcluiu(args, "salvar_rascunho.ler_agente", erroDoAgente);
   if (!agente) return { ok: false, error: "not_found" };
   if (agente.archived_at) return { ok: false, error: "agent_archived" };
   const cadastroPatch: Record<string, unknown> = {};
@@ -162,14 +197,15 @@ export async function salvarRascunhoDaVersao(
   // Em QUAL rascunho esta escrita cai — pela MESMA régua que a tela usa para
   // decidir qual versão abrir. Ver o histórico do defeito em `_actions.ts`
   // (rascunho SUPERADO não é regravado; o ponteiro é medida, não palpite).
-  const { data: versoes, error: erroVersoes } = await admin
+  const { data: versoes, error: erroDasVersoes } = await admin
     .from("ai_agent_versions")
     .select("id, version_number, status")
     .eq("organization_id", orgId)
     .eq("agent_id", agentId)
     .order("version_number", { ascending: false });
-  if (erroVersoes) return { ok: false, error: "version_conflict" };
-  const { draft: rascunhoVigente } = escolherVersoesDaTela(versoes ?? [], agente.published_version_id ?? null);
+  // Leitura que não respondeu não é "sem rascunho em aberto".
+  if (erroDasVersoes) return edicaoQueNaoConcluiu(args, "salvar_rascunho.ler_versoes", erroDasVersoes);
+  const { draft: rascunhoVigente, base } = escolherVersoesDaTela(versoes ?? [], agente.published_version_id ?? null);
 
   let versionId: string;
   let versionNumber: number;
@@ -181,7 +217,8 @@ export async function salvarRascunhoDaVersao(
     const { data: previous, error: readError } = await admin.from("ai_agent_versions")
       .select("id, status, provider, model, credential_id, operator_model, system_prompt, followup")
       .eq("id", rascunhoVigente.id).eq("agent_id", agentId).eq("organization_id", orgId).maybeSingle();
-    if (readError || !previous) return { ok: false, error: "version_conflict" };
+    if (readError) return edicaoQueNaoConcluiu(args, "salvar_rascunho.ler_rascunho", readError);
+    if (!previous) return { ok: false, error: "version_conflict" };
     if (previous.status !== "draft") return { ok: false, error: "version_immutable" };
     if (!(await podeAlterarTecnicaDeVersao({
       via: autoridade.via, authUserId: ator.userId, organizationId: orgId,
@@ -199,7 +236,12 @@ export async function salvarRascunhoDaVersao(
       p_platform_bypass: autoridade.platformBypass,
     });
     const erro = erroDaEscrita(data, error);
-    if (erro) return { ok: false, error: erro };
+    if (erro) {
+      if (erro === "internal_error") {
+        return edicaoQueNaoConcluiu(args, "salvar_rascunho.atualizar", error ?? { message: "resposta_invalida" });
+      }
+      return { ok: false, error: erro };
+    }
     versionId = rascunhoVigente.id;
     versionNumber = rascunhoVigente.version_number;
     criada = false;
@@ -207,18 +249,47 @@ export async function salvarRascunhoDaVersao(
   } else {
     const reference = await referenciaTecnica(admin, orgId, agentId);
     if (!reference) return { ok: false, error: "configuracao_ia_indisponivel" };
+    let reserva: { reserve_provider: string | null; reserve_model: string | null } = {
+      reserve_provider: null,
+      reserve_model: null,
+    };
+    if (base) {
+      const { data, error } = await admin
+        .from("ai_agent_versions")
+        .select("reserve_provider, reserve_model")
+        .eq("id", base.id)
+        .eq("organization_id", orgId)
+        .eq("agent_id", agentId)
+        .maybeSingle();
+      if (error) return edicaoQueNaoConcluiu(args, "salvar_rascunho.ler_reserva", error);
+      if (!data) return edicaoQueNaoConcluiu(args, "salvar_rascunho.ler_reserva", { message: "reserva_ausente" });
+      reserva = data;
+    }
     if (!(await podeAlterarTecnicaDeVersao({
       via: autoridade.via, authUserId: ator.userId, organizationId: orgId,
       anteriorDoServidor: reference, propostaValidada: v,
     }))) return { ok: false, error: "forbidden_platform_ai" };
     const { data, error } = await admin.rpc("fn_elus_ai_draft_save_guarded", {
       p_org: orgId, p_agent: agentId, p_version: null, p_mode: "create",
-      p_version_payload: { ...v, created_by: ator.userId }, p_agent_patch: cadastroPatch,
+      p_version_payload: {
+        ...v,
+        reserve_provider: reserva.reserve_provider,
+        reserve_model: reserva.reserve_model,
+        created_by: ator.userId,
+      },
+      p_agent_patch: cadastroPatch,
       p_expected: {}, p_platform_bypass: autoridade.platformBypass,
     });
     const erro = erroDaEscrita(data, error);
-    if (erro) return { ok: false, error: erro };
-    if (typeof data.id !== "string" || typeof data.version_number !== "number") return { ok: false, error: "internal_error" };
+    if (erro) {
+      if (erro === "internal_error") {
+        return edicaoQueNaoConcluiu(args, "salvar_rascunho.criar", error ?? { message: "resposta_invalida" });
+      }
+      return { ok: false, error: erro };
+    }
+    if (typeof data.id !== "string" || typeof data.version_number !== "number") {
+      return edicaoQueNaoConcluiu(args, "salvar_rascunho.criar", { message: "resposta_invalida" });
+    }
     versionId = data.id;
     versionNumber = data.version_number;
     criada = true;
@@ -238,6 +309,8 @@ export async function salvarRascunhoDaVersao(
       requestId: ator.requestId, metadata: { fields: Object.keys(cadastroPatch) },
     });
   }
+  // Rascunho salvo por aplicativo avisa na Central; pela tela, não (a régua é dele).
+  void avisaRascunhoPorAplicativo(admin, { organizationId: orgId, agentId, userId: ator.userId });
   return { ok: true, data: { version_id: versionId, version_number: versionNumber, criada, agente } };
 }
 
@@ -295,22 +368,46 @@ function publicacaoQueNaoEntrou(
 
 export async function publicarVersao(
   admin: SupabaseClient,
-  args: { orgId: string; agentId: string; versionId: string; ator: AtorDaEdicao },
+  args: {
+    orgId: string;
+    agentId: string;
+    versionId: string;
+    ator: AtorDaEdicao;
+    /**
+     * A impressão do rascunho que a pessoa VIU na caixa de publicar
+     * (`impressaoDaVersao`). Presente: a linha de agora tem de dar a mesma, ou a
+     * publicação é recusada com `rascunho_mudou`. Ausente (o MCP do CRM, que
+     * não mostra caixa nenhuma): publica como sempre.
+     */
+    impressaoVista?: string;
+  },
 ): Promise<ResultadoDaEdicao<{ version_id: string; previous_version_id: string | null; published_at: string }>> {
-  const { orgId, agentId, versionId, ator } = args;
+  const { orgId, agentId, versionId, ator, impressaoVista } = args;
   const autoridade = await autoridadeDaEdicao(ator);
   if (!autoridade.ok) return autoridade;
 
-  const { data: alvo } = await admin
+  const { data, error: erroDaLeitura } = await admin
     .from("ai_agent_versions")
-    .select("id, agent_id, tool_ids")
+    .select(VERSION_COLUMNS)
     .eq("id", versionId)
     .eq("organization_id", orgId)
     .maybeSingle();
-  if (!alvo || (alvo as { agent_id: string }).agent_id !== agentId) {
+  // Leitura que não respondeu não é "versão não encontrada".
+  if (erroDaLeitura) return edicaoQueNaoConcluiu(args, "publicar.ler_versao", erroDaLeitura);
+  const alvo = data as unknown as (LinhaDaVersao & { agent_id: string }) | null;
+  if (!alvo || alvo.agent_id !== agentId) {
     return { ok: false, error: "version_not_found" };
   }
-  const invalidas = ferramentasInvalidas((alvo as { tool_ids: string[] | null }).tool_ids);
+  // Publica-se o que foi visto. `ai_agent_versions` não tem `updated_at`, então
+  // a conferência é pelo conteúdo: outra aba, outra pessoa ou um aplicativo
+  // conectado pode ter regravado o rascunho com a caixa aberta.
+  // ponytail: sobra a janela de milissegundos entre esta leitura e a função de
+  // publicar. Fechá-la pede a conferência dentro de `fn_publish_ai_agent_version`
+  // (migration) — quando alguém medir a corrida acontecendo.
+  if (impressaoVista !== undefined && impressaoDaVersao(alvo) !== impressaoVista) {
+    return { ok: false, error: RASCUNHO_MUDOU };
+  }
+  const invalidas = ferramentasInvalidas(alvo.tool_ids);
   if (invalidas.length > 0) {
     return { ok: false, error: "tool_id_invalid", details: { invalid: invalidas } };
   }
@@ -360,19 +457,26 @@ export async function reverterParaVersao(
 > {
   const { orgId, agentId, versionId, ator } = args;
 
-  const agente = await lerAgente(admin, orgId, agentId);
+  const { agente, erro: erroDoAgente } = await lerAgente(admin, orgId, agentId);
+  // Leitura que não respondeu não é "assistente não encontrado".
+  if (erroDoAgente) return edicaoQueNaoConcluiu(args, "reverter.ler_agente", erroDoAgente);
   if (!agente) return { ok: false, error: "not_found" };
   if (agente.archived_at) return { ok: false, error: "agent_archived" };
 
-  const { data: origem } = await admin
+  const { data: origem, error: erroDaLeitura } = await admin
     .from("ai_agent_versions")
     .select(VERSION_COLUMNS)
     .eq("id", versionId)
     .eq("organization_id", orgId)
     .eq("agent_id", agentId)
     .maybeSingle();
+  // Leitura que não respondeu não é "versão não encontrada".
+  if (erroDaLeitura) return edicaoQueNaoConcluiu(args, "reverter.ler_versao", erroDaLeitura);
   if (!origem) return { ok: false, error: "version_not_found" };
-  const src = origem as unknown as LinhaDaVersao;
+  const src = origem as unknown as LinhaDaVersao & {
+    reserve_provider?: string | null;
+    reserve_model?: string | null;
+  };
 
   const invalidas = ferramentasInvalidas(src.tool_ids);
   if (invalidas.length > 0) {
@@ -399,12 +503,25 @@ export async function reverterParaVersao(
   const validated = versionCreateSchema.safeParse(linhaDoRascunhoClonado(src));
   if (!validated.success) return { ok: false, error: "validation_failed", details: validated.error.flatten() };
   const { data: criada, error } = await admin.rpc("fn_elus_ai_version_create_guarded", {
-    p_org: orgId, p_agent: agentId, p_payload: { ...validated.data, created_by: ator.userId },
+    p_org: orgId, p_agent: agentId,
+    p_payload: {
+      ...validated.data,
+      reserve_provider: src.reserve_provider ?? null,
+      reserve_model: src.reserve_model ?? null,
+      created_by: ator.userId,
+    },
     p_platform_bypass: autoridade.platformBypass,
   });
   const erro = erroDaEscrita(criada, error);
-  if (erro) return { ok: false, error: erro };
-  if (typeof criada.id !== "string" || typeof criada.version_number !== "number") return { ok: false, error: "internal_error" };
+  if (erro) {
+    if (erro === "internal_error") {
+      return edicaoQueNaoConcluiu(args, "reverter.criar", error ?? { message: "resposta_invalida" });
+    }
+    return { ok: false, error: erro };
+  }
+  if (typeof criada.id !== "string" || typeof criada.version_number !== "number") {
+    return edicaoQueNaoConcluiu(args, "reverter.criar", { message: "resposta_invalida" });
+  }
   const criadaId = criada.id;
   const criadaNumero = criada.version_number;
 
