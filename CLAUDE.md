@@ -476,7 +476,7 @@ Um staff engineer aprovaria? Se não, itera.
 
 ## ELUS360 — skills de operação e engenharia
 
-O fork incorpora os dez guias de ".agents/skills/elus360-*", com espelho em
+O fork incorpora os onze guias de ".agents/skills/elus360-*", com espelho em
 ".claude/skills/elus360-*". Use o guia específico antes de criar um fluxo
 paralelo; ele complementa, mas não substitui, esta doutrina e os testes.
 
@@ -490,5 +490,6 @@ paralelo; ele complementa, mas não substitui, esta doutrina e os testes.
 - `elus360-operacao`: uso e mapa da interface.
 - `elus360-prompt`: agentes e prompts de IA.
 - `elus360-saas`: gestão da plataforma e tenants.
+- `elus360-vendas`: material de venda e marketing a partir de evidência do produto.
 
 A integração de uma release upstream não autoriza instalação, deploy nem alteração de banco.
