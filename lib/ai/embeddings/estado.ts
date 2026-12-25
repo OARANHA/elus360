@@ -94,7 +94,11 @@ export async function montarEstadoDaChave(
     // Família oculta (nvidia/deepinfra, ambiente) não resolve chave via
     // provedor: a credencial vem de ELUS_EMBEDDING_FAMILY/*_API_KEY, não da
     // escada OpenAI/Google.
-    chaveDa(["nvidia", "deepinfra"].includes(familia ?? "") ? null : familia),
+    chaveDa(
+      (familia === "nvidia" || familia === "deepinfra")
+        ? null
+        : (familia as ProvedorDaBase | null),
+    ),
     supabase
       .from("ai_provider_credentials_safe")
       .select("id, provider, label, api_key_last4, validated_at, validation_error, is_active")
