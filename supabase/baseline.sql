@@ -100133,83 +100133,6 @@ begin
 end $$;
 revoke execute on function public.fn_organizacao_da_linha_so_pelo_servidor() from public, anon, authenticated, service_role;
 
--- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
---
--- ⚠️ DE PROPÓSITO, NENHUMA FUNÇÃO É CRIADA DEPOIS DESTE BLOCO. Apêndice que cria
--- função entra ANTES dele — quem o empurrar para o meio desarma a cura para tudo
--- que vier depois. (O último bloco do arquivo é a chamada das travas do suporte,
--- migration 0274, que não cria função.)
--- Vigiado por `tests/unit/varredura-anon-e-o-ultimo-bloco.test.ts`.
---
--- A 0108 revogou anon numa LISTA de 8 funções, medida num banco instalado do
--- ZERO. Quem ATUALIZA tem outro estado: o `ALTER DEFAULT PRIVILEGES ... GRANT
--- ALL ON FUNCTIONS TO anon` do corpo deste arquivo grava uma entrada em
--- `pg_default_acl` que fica no catálogo PARA SEMPRE, e a partir daí toda função
--- criada em `public` nasce com EXECUTE para anon — inclusive as deste apêndice.
---
--- Medido numa VPS real (2026-08-07), comparando com o que um install fresco
--- produz: 6 definer expostas a anon e 5 a authenticated, entre elas
--- `fn_decrypt_oauth` — alcançável pela anon key, que vai para o browser.
---
--- Lista conserta o estoque e reabre no próximo `create function`. Esta varredura
--- é auto-curativa e roda DEPOIS de tudo que cria função, então cura no mesmo run
--- em que o defeito nasceria. Desfazer o ALTER DEFAULT PRIVILEGES não serve: ele
--- vem do `pg_dump` do Supabase e é reescrito a cada re-aplicação.
---
--- As duas origens de EXECUTE (a mesma lição da 0108): grant DIRETO a anon, que
--- `revoke from public` não remove; e grant a PUBLIC, do qual anon HERDA, que
--- `revoke from anon` não remove. O privilégio EFETIVO de authenticated e
--- service_role é medido ANTES e devolvido depois — tira anon sem tirar leitura.
-do $$
-declare
-  f record;
-  tinha_auth boolean;
-  tinha_service boolean;
-begin
-  if to_regrole('anon') is null then
-    return;
-  end if;
-
-  for f in
-    select p.oid, p.oid::regprocedure as assinatura
-      from pg_proc p
-      join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname = 'public'
-       and p.prosecdef
-  loop
-    tinha_auth := to_regrole('authenticated') is not null
-                  and has_function_privilege('authenticated', f.oid, 'EXECUTE');
-    tinha_service := to_regrole('service_role') is not null
-                     and has_function_privilege('service_role', f.oid, 'EXECUTE');
-
-    execute format('revoke execute on function %s from public, anon', f.assinatura);
-
-    if tinha_auth then
-      execute format('grant execute on function %s to authenticated', f.assinatura);
-    end if;
-    if tinha_service then
-      execute format('grant execute on function %s to service_role', f.assinatura);
-    end if;
-  end loop;
-end $$;
-
--- regra 2 (authenticated): as 5 que o update abriu e o install não abre. Aqui não
--- cabe varredura — `authenticated` PRECISA de EXECUTE nos helpers de RLS e em
--- `retrieve_top_k_chunks` (num install fresco ele tem). É julgamento por função,
--- e o alvo de cada linha é o valor que um install fresco produz, medido.
-revoke execute on function public.fn_audit_log_row() from authenticated;
-revoke execute on function public.fn_decrypt_oauth(bytea) from authenticated;
-revoke execute on function public.fn_encrypt_oauth(text) from authenticated;
-revoke execute on function public.fn_lgpd_cascade_redact_contact(uuid, uuid, uuid) from authenticated;
-revoke execute on function public.fn_update_budget_consumption() from authenticated;
-
-grant execute on function public.fn_audit_log_row() to service_role;
-grant execute on function public.fn_decrypt_oauth(bytea) to service_role;
-grant execute on function public.fn_encrypt_oauth(text) to service_role;
-grant execute on function public.fn_lgpd_cascade_redact_contact(uuid, uuid, uuid) to service_role;
-grant execute on function public.fn_update_budget_consumption() to service_role;
-
-
 -- ---- Criador provisório sai na entrega (migration 0237) ----
 -- As duas funções acima já saíram com a regra; aqui fica só a COLUNA, que é
 -- o dado que faltava. Idempotente. NÃO há expurgo retroativo, de propósito:
@@ -108324,6 +108247,199 @@ begin
   execute format('grant select (%s) on public.catalog_products to authenticated', colunas);
 end $$;
 
+-- ---- configuração do agente escrita só pelo servidor (migration 9790) ----
+-- Espelho de supabase/migrations/20261222100200_9790_configuracao_do_agente_escrita_so_do_servidor.sql.
+-- A função `fn_proteger_tabelas_de_organizacao()` e a policy `webhook_sources_select` são
+-- definidas uma vez, no lugar delas acima. No FIM do arquivo de propósito: a lista de
+-- colunas sai do catálogo, e colunas de `channel_sessions` nascem em blocos acima.
+-- A sessão lê; quem escreve é o servidor. A lista é a das tabelas que
+-- `fn_proteger_tabelas_de_organizacao()` protege, mais `ai_agent_runs` e
+-- `knowledge_searches`, da mesma classe: configuração do agente, memória, estado do
+-- negócio para o motor, filas, medição e avisos. As rotas conferem o papel e gravam
+-- pelo cliente de serviço. A policy `_all` fica e decide a leitura.
+do $so_o_servidor_escreve$
+declare
+  v_tabela text;
+begin
+  foreach v_tabela in array array[
+    'agent_inbox_items', 'ai_agent_runs', 'before_send_traces', 'channel_knobs',
+    'channel_session_health', 'cron_jobs', 'disclosure_template_pointers',
+    'disclosure_template_versions', 'flywheel_distiller_proposals',
+    'flywheel_judge_verdicts', 'judge_alignment_pool', 'knowledge_searches',
+    'lead_checkpoints', 'lead_notes', 'lead_state', 'lead_state_transitions', 'llm_calls',
+    'metrics', 'org_memory_entries', 'org_memory_pointers', 'org_memory_versions',
+    'outbound_copies', 'pacing_ledger', 'playbook_pointers', 'playbook_versions',
+    'promise_table_pointers', 'promise_table_versions', 'reentry_knob_pointers',
+    'reentry_knob_versions', 'reentry_template_pointers', 'reentry_template_versions',
+    'send_ledger', 'skill_activations', 'skill_pointers', 'skill_versions'
+  ] loop
+    execute format('revoke all on table public.%I from public, anon, authenticated', v_tabela);
+    execute format('grant select on table public.%I to authenticated', v_tabela);
+    execute format('grant select, insert, update, delete on table public.%I to service_role', v_tabela);
+  end loop;
+end
+$so_o_servidor_escreve$;
+
+-- Escrita pela sessão com o papel que a rota já pede: modelos de mensagem, `admin`;
+-- números de telefone, `manager`. Restritivas por comando, ao lado das `support_write_*`.
+do $papel_da_rota$
+declare
+  v_tabela text;
+  v_papel text;
+  v_regra text;
+begin
+  for v_tabela, v_papel in values ('meta_templates', 'admin'), ('phone_numbers', 'manager') loop
+    v_regra := format('(public.fn_role_at_least(organization_id, %L) or (select public.fn_is_platform_admin_full()))', v_papel);
+    execute format('drop policy if exists papel_da_rota_insert on public.%I', v_tabela);
+    execute format('create policy papel_da_rota_insert on public.%I as restrictive for insert to authenticated with check %s', v_tabela, v_regra);
+    execute format('drop policy if exists papel_da_rota_update on public.%I', v_tabela);
+    execute format('create policy papel_da_rota_update on public.%I as restrictive for update to authenticated using %s with check %s', v_tabela, v_regra, v_regra);
+    execute format('drop policy if exists papel_da_rota_delete on public.%I', v_tabela);
+    execute format('create policy papel_da_rota_delete on public.%I as restrictive for delete to authenticated using %s', v_tabela, v_regra);
+  end loop;
+end
+$papel_da_rota$;
+
+-- O arquivo de recebimentos guarda endereço, cabeçalhos e corpo de cada entrega: lê e
+-- escreve só o servidor. A tela dos recebimentos lê pela rota, que pede `manager`.
+revoke all on table public.webhook_events_log from public, anon, authenticated;
+
+-- Conexões e integrações: a sessão lê coluna a coluna, menos o endereço de recebimento e
+-- os segredos. Revogar só a coluna não basta enquanto houver SELECT na tabela, e o
+-- REVOKE da tabela leva junto os SELECT por coluna — por isso revoga e concede.
+--
+-- ⚠️ REGRA PARA QUEM VEM DEPOIS: coluna nova nestas tabelas leva, na mesma migration e no
+-- mesmo bloco do baseline, `grant select (<coluna>) on public.<tabela> to authenticated`.
+-- Segredo fica SEM o grant: termina em `_encrypted` ou entra na lista abaixo, porque
+-- este bloco roda a cada atualização e concede todo o resto.
+do $sem_endereco_nem_segredo$
+declare
+  v_tabela text;
+  v_colunas text;
+begin
+  foreach v_tabela in array array['channel_sessions', 'tenant_integrations'] loop
+    select string_agg(quote_ident(a.attname), ', ' order by a.attnum)
+      into v_colunas
+      from pg_attribute a
+     where a.attrelid = format('public.%I', v_tabela)::regclass
+       and a.attnum > 0
+       and not a.attisdropped
+       and a.attname !~ '_encrypted$'
+       and a.attname <> all (array['webhook_path_token', 'meta_webhook_override_uri']);
+    execute format('revoke all on table public.%I from public, anon', v_tabela);
+    execute format('revoke select, truncate, references, trigger on table public.%I from authenticated', v_tabela);
+    execute format('grant select (%s) on public.%I to authenticated', v_colunas, v_tabela);
+  end loop;
+end
+$sem_endereco_nem_segredo$;
+
+-- As travas do suporte acompanham o privilégio: tabela sem escrita da sessão não as leva.
+do $travas$ begin perform public.fn_aplicar_travas_de_suporte(); end $travas$;
+
+notify pgrst, 'reload schema';
+
+-- ---- segredo de token e de conexão fica no servidor (migration 9794) ----
+-- Espelho de supabase/migrations/20261223110000_9794_segredo_de_token_e_conexao_fica_no_servidor.sql.
+-- `fn_hotelaria_provisionar()` é definida uma vez, no lugar dela acima. No FIM do arquivo de
+-- propósito: a lista de colunas sai do catálogo, e colunas destas tabelas nascem em blocos acima.
+-- O token de API é criado e revogado pelas rotas, que conferem o papel de administrador
+-- e gravam pelo cliente de serviço. A sessão lê coluna a coluna, menos o que é segredo.
+-- As policies ficam: a de leitura decide a linha.
+--
+-- ⚠️ REGRA PARA QUEM VEM DEPOIS: coluna nova nestas tabelas leva, na mesma migration e no
+-- mesmo bloco do baseline, `grant select (<coluna>) on public.<tabela> to authenticated`.
+-- Segredo fica SEM o grant: o nome termina em `_encrypted`, `_iv`, `_tag` ou `_hash`,
+-- porque este bloco roda a cada atualização e concede todo o resto.
+do $segredo_no_servidor$
+declare
+  v_tabela text;
+  v_sessao_escreve boolean;
+  v_colunas text;
+begin
+  for v_tabela, v_sessao_escreve in values
+    ('api_tokens', false), ('calendar_connections', false),
+    ('external_db_connections', true), ('voip_trunk_settings', true), ('webhook_sources', true)
+  loop
+    select string_agg(quote_ident(a.attname), ', ' order by a.attnum)
+      into v_colunas
+      from pg_attribute a
+     where a.attrelid = format('public.%I', v_tabela)::regclass
+       and a.attnum > 0
+       and not a.attisdropped
+       and a.attname !~ '_(encrypted|iv|tag|hash)$';
+    execute format('revoke all on table public.%I from public, anon, authenticated', v_tabela);
+    execute format('grant select (%s) on public.%I to authenticated', v_colunas, v_tabela);
+    if v_sessao_escreve then
+      execute format('grant insert, update, delete on table public.%I to authenticated', v_tabela);
+    end if;
+  end loop;
+
+  revoke all on table public.api_tokens, public.calendar_connections, public.external_db_connections,
+    public.voip_trunk_settings, public.webhook_sources from service_role;
+  grant select, insert, update, delete on table public.api_tokens, public.calendar_connections,
+    public.external_db_connections, public.voip_trunk_settings, public.webhook_sources to service_role;
+end
+$segredo_no_servidor$;
+
+-- As travas do suporte acompanham o privilégio: tabela sem escrita da sessão não as leva.
+do $travas$ begin perform public.fn_aplicar_travas_de_suporte(); end $travas$;
+
+-- ---- os vínculos são da organização da linha: gatilhos (migration 9796) ----
+-- Espelho de supabase/migrations/20261223140000_9796_vinculos_da_organizacao_da_linha.sql.
+-- As funções estão antes da VARREDURA anon.
+-- `after`: a RLS decide a linha primeiro. O nome começa por `0` porque os gatilhos de
+-- mesma hora rodam em ordem alfabética, e este vem antes do da chave estrangeira
+-- (`RI_ConstraintTrigger_…`): é o que deixa a recusa igual nos dois casos.
+-- Em `crm_tasks` vale para todo escritor; nas demais, para o que a sessão grava (a
+-- `when` é avaliada com o papel de quem grava, e o caminho do servidor segue sem custo).
+do $gatilhos$
+declare
+  v_tabela text;
+begin
+  foreach v_tabela in array array[
+    'crm_tasks', 'ai_invocations', 'calendar_appointments', 'contact_field_proposals',
+    'contact_identities', 'contact_phones', 'crm_lead_activities', 'crm_lead_links',
+    'crm_lead_reactivations', 'crm_lead_risk_states', 'crm_lead_scores', 'demanda_conversas',
+    'demandas', 'followup_enrollments', 'import_rows', 'lead_field_proposals', 'orders',
+    'recurring_entries', 'voice_calls'
+  ] loop
+    execute format('drop trigger if exists "0_vinculos_da_organizacao_da_linha" on public.%I', v_tabela);
+    execute format(
+      'create trigger "0_vinculos_da_organizacao_da_linha" after insert or update on public.%I for each row %s execute function public.fn_vinculos_da_organizacao_da_linha()',
+      v_tabela,
+      case when v_tabela <> 'crm_tasks' then 'when (current_user in (''authenticated'', ''anon''))' end);
+  end loop;
+
+  foreach v_tabela in array array['contacts', 'conversations', 'crm_leads', 'demandas'] loop
+    execute format('drop trigger if exists trg_organizacao_da_linha_so_pelo_servidor on public.%I', v_tabela);
+    execute format(
+      'create trigger trg_organizacao_da_linha_so_pelo_servidor before update on public.%I for each row when (current_user in (''authenticated'', ''anon'') and old.organization_id is distinct from new.organization_id) execute function public.fn_organizacao_da_linha_so_pelo_servidor()',
+      v_tabela);
+  end loop;
+end
+$gatilhos$;
+
+-- Tarefa com vínculo que não é da organização dela fica sem o vínculo, como no
+-- `on delete set null`; a tarefa continua na lista. Depois do gatilho, para nenhuma
+-- gravação entrar no meio.
+do $vinculos$
+declare
+  v_coluna text;
+  v_tabela text;
+begin
+  for v_coluna, v_tabela in values
+    ('lead_id', 'crm_leads'), ('contact_id', 'contacts'), ('demanda_id', 'demandas'),
+    ('recurrence_source_id', 'crm_tasks')
+  loop
+    execute format(
+      'update public.crm_tasks t set %1$I = null where t.%1$I is not null and not exists (select 1 from public.%2$I r where r.id = t.%1$I and r.organization_id = t.organization_id)',
+      v_coluna, v_tabela);
+  end loop;
+end
+$vinculos$;
+
+notify pgrst, 'reload schema';
+
 -- ELUS360_FORWARD_BEGIN supabase/migrations/20261028235959_9900_elus_ai_autonomy_guarded.sql
 -- manifest: ELUS 360 — isolar autonomia tecnica de IA das settings da organizacao; so Superadmin full/MFA via service_role pode alterar grants, com trigger que impede writes diretos JWT e preserva revogacoes.
 -- GATE 2B.2 (proposto): port seleto do contrato ELUS antigo, sem aplicar em producao.
@@ -109941,195 +110057,3 @@ grant execute on function public.fn_lgpd_cascade_redact_contact(uuid, uuid, uuid
 grant execute on function public.fn_update_budget_consumption() to service_role;
 
 
--- ---- configuração do agente escrita só pelo servidor (migration 9790) ----
--- Espelho de supabase/migrations/20261222100200_9790_configuracao_do_agente_escrita_so_do_servidor.sql.
--- A função `fn_proteger_tabelas_de_organizacao()` e a policy `webhook_sources_select` são
--- definidas uma vez, no lugar delas acima. No FIM do arquivo de propósito: a lista de
--- colunas sai do catálogo, e colunas de `channel_sessions` nascem em blocos acima.
--- A sessão lê; quem escreve é o servidor. A lista é a das tabelas que
--- `fn_proteger_tabelas_de_organizacao()` protege, mais `ai_agent_runs` e
--- `knowledge_searches`, da mesma classe: configuração do agente, memória, estado do
--- negócio para o motor, filas, medição e avisos. As rotas conferem o papel e gravam
--- pelo cliente de serviço. A policy `_all` fica e decide a leitura.
-do $so_o_servidor_escreve$
-declare
-  v_tabela text;
-begin
-  foreach v_tabela in array array[
-    'agent_inbox_items', 'ai_agent_runs', 'before_send_traces', 'channel_knobs',
-    'channel_session_health', 'cron_jobs', 'disclosure_template_pointers',
-    'disclosure_template_versions', 'flywheel_distiller_proposals',
-    'flywheel_judge_verdicts', 'judge_alignment_pool', 'knowledge_searches',
-    'lead_checkpoints', 'lead_notes', 'lead_state', 'lead_state_transitions', 'llm_calls',
-    'metrics', 'org_memory_entries', 'org_memory_pointers', 'org_memory_versions',
-    'outbound_copies', 'pacing_ledger', 'playbook_pointers', 'playbook_versions',
-    'promise_table_pointers', 'promise_table_versions', 'reentry_knob_pointers',
-    'reentry_knob_versions', 'reentry_template_pointers', 'reentry_template_versions',
-    'send_ledger', 'skill_activations', 'skill_pointers', 'skill_versions'
-  ] loop
-    execute format('revoke all on table public.%I from public, anon, authenticated', v_tabela);
-    execute format('grant select on table public.%I to authenticated', v_tabela);
-    execute format('grant select, insert, update, delete on table public.%I to service_role', v_tabela);
-  end loop;
-end
-$so_o_servidor_escreve$;
-
--- Escrita pela sessão com o papel que a rota já pede: modelos de mensagem, `admin`;
--- números de telefone, `manager`. Restritivas por comando, ao lado das `support_write_*`.
-do $papel_da_rota$
-declare
-  v_tabela text;
-  v_papel text;
-  v_regra text;
-begin
-  for v_tabela, v_papel in values ('meta_templates', 'admin'), ('phone_numbers', 'manager') loop
-    v_regra := format('(public.fn_role_at_least(organization_id, %L) or (select public.fn_is_platform_admin_full()))', v_papel);
-    execute format('drop policy if exists papel_da_rota_insert on public.%I', v_tabela);
-    execute format('create policy papel_da_rota_insert on public.%I as restrictive for insert to authenticated with check %s', v_tabela, v_regra);
-    execute format('drop policy if exists papel_da_rota_update on public.%I', v_tabela);
-    execute format('create policy papel_da_rota_update on public.%I as restrictive for update to authenticated using %s with check %s', v_tabela, v_regra, v_regra);
-    execute format('drop policy if exists papel_da_rota_delete on public.%I', v_tabela);
-    execute format('create policy papel_da_rota_delete on public.%I as restrictive for delete to authenticated using %s', v_tabela, v_regra);
-  end loop;
-end
-$papel_da_rota$;
-
--- O arquivo de recebimentos guarda endereço, cabeçalhos e corpo de cada entrega: lê e
--- escreve só o servidor. A tela dos recebimentos lê pela rota, que pede `manager`.
-revoke all on table public.webhook_events_log from public, anon, authenticated;
-
--- Conexões e integrações: a sessão lê coluna a coluna, menos o endereço de recebimento e
--- os segredos. Revogar só a coluna não basta enquanto houver SELECT na tabela, e o
--- REVOKE da tabela leva junto os SELECT por coluna — por isso revoga e concede.
---
--- ⚠️ REGRA PARA QUEM VEM DEPOIS: coluna nova nestas tabelas leva, na mesma migration e no
--- mesmo bloco do baseline, `grant select (<coluna>) on public.<tabela> to authenticated`.
--- Segredo fica SEM o grant: termina em `_encrypted` ou entra na lista abaixo, porque
--- este bloco roda a cada atualização e concede todo o resto.
-do $sem_endereco_nem_segredo$
-declare
-  v_tabela text;
-  v_colunas text;
-begin
-  foreach v_tabela in array array['channel_sessions', 'tenant_integrations'] loop
-    select string_agg(quote_ident(a.attname), ', ' order by a.attnum)
-      into v_colunas
-      from pg_attribute a
-     where a.attrelid = format('public.%I', v_tabela)::regclass
-       and a.attnum > 0
-       and not a.attisdropped
-       and a.attname !~ '_encrypted$'
-       and a.attname <> all (array['webhook_path_token', 'meta_webhook_override_uri']);
-    execute format('revoke all on table public.%I from public, anon', v_tabela);
-    execute format('revoke select, truncate, references, trigger on table public.%I from authenticated', v_tabela);
-    execute format('grant select (%s) on public.%I to authenticated', v_colunas, v_tabela);
-  end loop;
-end
-$sem_endereco_nem_segredo$;
-
--- As travas do suporte acompanham o privilégio: tabela sem escrita da sessão não as leva.
-do $travas$ begin perform public.fn_aplicar_travas_de_suporte(); end $travas$;
-
-notify pgrst, 'reload schema';
-
--- ---- segredo de token e de conexão fica no servidor (migration 9794) ----
--- Espelho de supabase/migrations/20261223110000_9794_segredo_de_token_e_conexao_fica_no_servidor.sql.
--- `fn_hotelaria_provisionar()` é definida uma vez, no lugar dela acima. No FIM do arquivo de
--- propósito: a lista de colunas sai do catálogo, e colunas destas tabelas nascem em blocos acima.
--- O token de API é criado e revogado pelas rotas, que conferem o papel de administrador
--- e gravam pelo cliente de serviço. A sessão lê coluna a coluna, menos o que é segredo.
--- As policies ficam: a de leitura decide a linha.
---
--- ⚠️ REGRA PARA QUEM VEM DEPOIS: coluna nova nestas tabelas leva, na mesma migration e no
--- mesmo bloco do baseline, `grant select (<coluna>) on public.<tabela> to authenticated`.
--- Segredo fica SEM o grant: o nome termina em `_encrypted`, `_iv`, `_tag` ou `_hash`,
--- porque este bloco roda a cada atualização e concede todo o resto.
-do $segredo_no_servidor$
-declare
-  v_tabela text;
-  v_sessao_escreve boolean;
-  v_colunas text;
-begin
-  for v_tabela, v_sessao_escreve in values
-    ('api_tokens', false), ('calendar_connections', false),
-    ('external_db_connections', true), ('voip_trunk_settings', true), ('webhook_sources', true)
-  loop
-    select string_agg(quote_ident(a.attname), ', ' order by a.attnum)
-      into v_colunas
-      from pg_attribute a
-     where a.attrelid = format('public.%I', v_tabela)::regclass
-       and a.attnum > 0
-       and not a.attisdropped
-       and a.attname !~ '_(encrypted|iv|tag|hash)$';
-    execute format('revoke all on table public.%I from public, anon, authenticated', v_tabela);
-    execute format('grant select (%s) on public.%I to authenticated', v_colunas, v_tabela);
-    if v_sessao_escreve then
-      execute format('grant insert, update, delete on table public.%I to authenticated', v_tabela);
-    end if;
-  end loop;
-
-  revoke all on table public.api_tokens, public.calendar_connections, public.external_db_connections,
-    public.voip_trunk_settings, public.webhook_sources from service_role;
-  grant select, insert, update, delete on table public.api_tokens, public.calendar_connections,
-    public.external_db_connections, public.voip_trunk_settings, public.webhook_sources to service_role;
-end
-$segredo_no_servidor$;
-
--- As travas do suporte acompanham o privilégio: tabela sem escrita da sessão não as leva.
-do $travas$ begin perform public.fn_aplicar_travas_de_suporte(); end $travas$;
-
--- ---- os vínculos são da organização da linha: gatilhos (migration 9796) ----
--- Espelho de supabase/migrations/20261223140000_9796_vinculos_da_organizacao_da_linha.sql.
--- As funções estão antes da VARREDURA anon.
--- `after`: a RLS decide a linha primeiro. O nome começa por `0` porque os gatilhos de
--- mesma hora rodam em ordem alfabética, e este vem antes do da chave estrangeira
--- (`RI_ConstraintTrigger_…`): é o que deixa a recusa igual nos dois casos.
--- Em `crm_tasks` vale para todo escritor; nas demais, para o que a sessão grava (a
--- `when` é avaliada com o papel de quem grava, e o caminho do servidor segue sem custo).
-do $gatilhos$
-declare
-  v_tabela text;
-begin
-  foreach v_tabela in array array[
-    'crm_tasks', 'ai_invocations', 'calendar_appointments', 'contact_field_proposals',
-    'contact_identities', 'contact_phones', 'crm_lead_activities', 'crm_lead_links',
-    'crm_lead_reactivations', 'crm_lead_risk_states', 'crm_lead_scores', 'demanda_conversas',
-    'demandas', 'followup_enrollments', 'import_rows', 'lead_field_proposals', 'orders',
-    'recurring_entries', 'voice_calls'
-  ] loop
-    execute format('drop trigger if exists "0_vinculos_da_organizacao_da_linha" on public.%I', v_tabela);
-    execute format(
-      'create trigger "0_vinculos_da_organizacao_da_linha" after insert or update on public.%I for each row %s execute function public.fn_vinculos_da_organizacao_da_linha()',
-      v_tabela,
-      case when v_tabela <> 'crm_tasks' then 'when (current_user in (''authenticated'', ''anon''))' end);
-  end loop;
-
-  foreach v_tabela in array array['contacts', 'conversations', 'crm_leads', 'demandas'] loop
-    execute format('drop trigger if exists trg_organizacao_da_linha_so_pelo_servidor on public.%I', v_tabela);
-    execute format(
-      'create trigger trg_organizacao_da_linha_so_pelo_servidor before update on public.%I for each row when (current_user in (''authenticated'', ''anon'') and old.organization_id is distinct from new.organization_id) execute function public.fn_organizacao_da_linha_so_pelo_servidor()',
-      v_tabela);
-  end loop;
-end
-$gatilhos$;
-
--- Tarefa com vínculo que não é da organização dela fica sem o vínculo, como no
--- `on delete set null`; a tarefa continua na lista. Depois do gatilho, para nenhuma
--- gravação entrar no meio.
-do $vinculos$
-declare
-  v_coluna text;
-  v_tabela text;
-begin
-  for v_coluna, v_tabela in values
-    ('lead_id', 'crm_leads'), ('contact_id', 'contacts'), ('demanda_id', 'demandas'),
-    ('recurrence_source_id', 'crm_tasks')
-  loop
-    execute format(
-      'update public.crm_tasks t set %1$I = null where t.%1$I is not null and not exists (select 1 from public.%2$I r where r.id = t.%1$I and r.organization_id = t.organization_id)',
-      v_coluna, v_tabela);
-  end loop;
-end
-$vinculos$;
-
-notify pgrst, 'reload schema';
