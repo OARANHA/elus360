@@ -1,0 +1,3 @@
+display_name: ELUS360 — Material de Venda
+short_description: Gera material de venda e marketing do ELUS360 a partir de evidência do produto (posicionamento, diferenciais, objeções, formatos, chunking de RAG).
+allow_implicit_invocation: true
