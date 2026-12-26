@@ -114,7 +114,7 @@
       ],
       "strategy": "baseline_forward",
       "reason": "Baseline oficial v1.177.0 (delta 9790-9798), forwards ELUS 9900-9906 imutaveis e varredura ACL anon unica no fim, depois dos forwards.",
-      "result_blob": "e98a041eda30db6ac9ad26df3a8d7ea6055b3736",
+      "result_blob": "71ea2afdb21812ee107275964af4ca4f6e430db8",
       "migrations": [
         [
           "supabase/migrations/20261028235959_9900_elus_ai_autonomy_guarded.sql",
@@ -142,7 +142,7 @@
         ],
         [
           "supabase/migrations/20261223150000_9906_elus_guard_reserva_de_modelo.sql",
-          "32540f5df426db071ec0a7591a98a7e7647f3cce"
+          "44332330608f04798392a9782744cfb39a761eb9"
         ]
       ]
     }
