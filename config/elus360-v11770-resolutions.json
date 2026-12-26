@@ -5,6 +5,102 @@
   "merge_base": "bcdc5271caabd35620b78e79c246e06e39251bf1",
   "resolutions": [
     {
+      "path": "app/api/v1/ai/agents/[id]/versions/route.ts",
+      "stages": [
+        "44f756e8fa7948fd3bb740d9304f3bc96482499b",
+        "822b137561dcc9dd2de478625e16b38f27a73f9a",
+        "e79d3ec0a9f1524be59ec37d62cdddc9f6c8af31"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Mantém a RPC guardada fn_elus_ai_version_create_guarded como única escrita; adota leitura em duas etapas da reserva (publicada/base), repassa reserve_provider/reserve_model no payload da RPC e notifica rascunho por aplicativo.",
+      "result_blob": "38f46e83356bfa3fc85d8e0f846bf3c4211d5e65"
+    },
+    {
+      "path": "app/api/v1/ai/agents/route.ts",
+      "stages": [
+        "f0c21dd2a514a563c02a43ea991e317f99c2ee77",
+        "2e9e51d8db4d82000122570bd3e68de8af98782a",
+        "6b0c18a42f522dcb8e80bdadcb93efb0db73e9af"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Mantém a criação transacional via fn_elus_ai_agent_create_guarded e remove o VERSION_COLUMNS morto; preserva escopo config:read/config:write e ocultação de system_prompt para token sem config:read.",
+      "result_blob": "3637147c5be6796e0ae08be2b572eab0fa434c46"
+    },
+    {
+      "path": "app/app/ai/agents/[id]/_components/AgentForm.tsx",
+      "stages": [
+        "81dce81d46d271063b7119c77079e4ad8cb9cae1",
+        "72621d22c03d63642d37d3e7f72ab2ab40330dae",
+        "8b6218031fce0b0f136468659fad210cbc07aafe"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Combina a experiência upstream (impressão do rascunho, DiffDoTexto/Pills, contagem com locale) com os controles ELUS de autonomia técnica e mensagens fail-closed.",
+      "result_blob": "581eecd395784f8f56ff0f9e2ba6825fddeb99f5"
+    },
+    {
+      "path": "app/app/ai/agents/[id]/_components/VersionDiff.tsx",
+      "stages": [
+        "6c5a833c8777a830a7d607dd532b1c579ce71b79",
+        "8a07a165795512c6b8525653f01c79453c93c112",
+        "c0090c3d9037c34573f4244f51c63a816772f1f9"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Mantém mostrarProvedor/mostrarModelo (ELUS) e integra exportações DiffDoTexto/Pills e comparação estável de gatilho (upstream).",
+      "result_blob": "182127151a3935bc63b69a00dc147cffbf4293c2"
+    },
+    {
+      "path": "components/shell/AlertsBell.tsx",
+      "stages": [
+        "6e021b8491a66489d8110b64b49ff82fa91bf821",
+        "b608e5375e82415d60397474288110fb8aa7e004",
+        "f00f5864b61d0667974f73ed827984998a862fb0"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Mantém a proteção de hidratação useDepoisDeMontar (ELUS) e adota a contagem parcial com sufixo + (upstream).",
+      "result_blob": "15133f5df367aafb3c01998aee5353a653cfabea"
+    },
+    {
+      "path": "lib/ai/agents/edicao.ts",
+      "stages": [
+        "b070cd1f14100d19474baaf5c3b307055ccb4bd9",
+        "87758fc3d5428356c254eeb9f0db6f881d060727",
+        "4c1ffa3bf4a24e74758d082b9f9db538b7ee94b8"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Mantém autoridade ELUS, RPC transacional e fail-closed sem referência; incorpora impressão do rascunho, log de causa, notificação por aplicativo e reserva no payload das RPCs guardadas.",
+      "result_blob": "dc54723e505317e29537373676b470e2a8a23571"
+    },
+    {
       "path": "supabase/baseline.sql",
       "stages": [
         "f4801c40db913b0e5578aa3e4ed29279b62a774b",
