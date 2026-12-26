@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "release": "v1.174.4",
-  "description": "Contrato mínimo ELUS360 v1.174.0: preserva requisitos das releases anteriores, o piso de papel `agent` nas escritas feitas pela sessão com gatilho de colunas em messages (9788) e a remoção da policy de leitura do bucket lgpd-exports, cuja saída fica só pela rota admin/service_role (9789). 9788 e 9789 são policies, função e gatilho: sem tabela ou coluna nova. Não autoriza DDL nem deploy.",
+  "release": "v1.177.0",
+  "description": "Contrato mínimo ELUS360 v1.177.0: preserva requisitos das releases anteriores e incorpora o delta oficial 9790–9798 — configuração do agente e segredos de token/conexão escritos só pelo servidor (9790, 9794), limite de tentativas no serviço de login (9791, tabela auth_tentativas), exclusão de histórico só pelo servidor (9792), casos/propostas/avisos seguindo a conversa (9793), contato pessoal só de quem o marcou (9795) e fora da leitura por token (9798, campos calculados contato_pessoal executáveis só por service_role), e vínculos da organização da linha (9796, gatilhos). Forward ELUS 9906 estende a RPC guardada de criação para copiar reserve_provider/reserve_model sem INSERT direto. Todas restritivas/idempotentes, sem DDL destrutiva de tabela ou dado. Não autoriza DDL nem deploy.",
   "tables": {
     "contacts": [
       "id",
