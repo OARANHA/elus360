@@ -35,6 +35,29 @@ class LocalObserver(unittest.TestCase):
         self.assertFalse(s["supports_forced_update"])
         self.assertEqual(len(s["services"]),3)
 
+    def test_tag_qualified_repo_digest_from_docker(self):
+        for var, pkg, _ in m.SERVICES:
+            role = var.removesuffix("_IMAGE").lower()
+            iid = self.rows[role]["image"]
+            self.images[iid]["RepoDigests"] = [self.refs[pkg]]
+        with patch.object(m,"local_inspect",side_effect=lambda k,n,f:self.images[n]), \
+             patch.object(m,"http_json",side_effect=AssertionError("unexpected public health request")), \
+             patch.object(m,"local_containers",return_value=self.rows):
+            s=m.observe_local(self.rows,m.local_release(self.rows),self.refs,self.sha)
+        self.assertEqual(s["published_release"],"v1.153.1")
+        self.assertEqual(len(s["services"]),3)
+
+    def test_wrong_tag_qualified_repo_digest_is_rejected(self):
+        for var, pkg, _ in m.SERVICES:
+            role = var.removesuffix("_IMAGE").lower()
+            iid = self.rows[role]["image"]
+            self.images[iid]["RepoDigests"] = [self.refs[pkg].replace("1.153.1","1.154.0")]
+        with patch.object(m,"local_inspect",side_effect=lambda k,n,f:self.images[n]), \
+             patch.object(m,"http_json",side_effect=AssertionError("unexpected public health request")), \
+             patch.object(m,"local_containers",return_value=self.rows):
+            with self.assertRaisesRegex(ValueError,"evidencia"):
+                m.observe_local(self.rows,"v1.153.1",self.refs,self.sha)
+
     def test_divergence(self):
         self.rows["worker"]["pin"]=self.rows["worker"]["pin"].replace("1.153.1","1.154.0")
         with self.assertRaises(ValueError): m.local_release(self.rows)

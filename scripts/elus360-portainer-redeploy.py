@@ -203,10 +203,10 @@ def observe_runtime(key: str, tag: str, refs: dict[str, str], sha: str) -> dict:
                 raise ValueError("identidade do container invalida")
             image = http_json(prefix + "/images/" + iid + "/json", key=key)
             digest = refs[name].split("@", 1)[1]
-            expected = f"{IMAGE_NS}/{name}@{digest}"
+            expected = {f"{IMAGE_NS}/{name}@{digest}", refs[name]}
             meta = image.get("Config", {}).get("Labels") or {}
             state = c.get("State", {})
-            verified = (image.get("Id") == iid and expected in (image.get("RepoDigests") or [])
+            verified = (image.get("Id") == iid and expected.intersection(image.get("RepoDigests") or [])
                         and meta.get("org.opencontainers.image.source") == f"https://github.com/{REPO}"
                         and meta.get("org.opencontainers.image.revision") == sha)
             result.append(dict(role=role, container_id=cid, image_id=iid, revision=sha if verified else None,
@@ -354,9 +354,9 @@ def observe_local(rows: dict, tag: str, refs: dict[str, str], sha: str) -> dict:
         c = rows[role]
         image = local_inspect("image", c["image"], IMAGE_FIELDS)
         meta = image["Config.Labels"] or {}
-        expected = f"{IMAGE_NS}/{package}@{refs[package].split('@', 1)[1]}"
+        expected = {f"{IMAGE_NS}/{package}@{refs[package].split('@', 1)[1]}", refs[package]}
         if (c["pin"] != refs[package] or image["Id"] != c["image"]
-                or expected not in (image["RepoDigests"] or [])
+                or not expected.intersection(image["RepoDigests"] or [])
                 or meta.get("org.opencontainers.image.source") != f"https://github.com/{REPO}"
                 or meta.get("org.opencontainers.image.revision") != sha
                 or not c["running"] or not c["healthy"]):
