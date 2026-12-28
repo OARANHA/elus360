@@ -31,6 +31,7 @@
 #  20. Trocar de fonte (cópia → --fonte, e o inverso) não deixa guia da fonte anterior ligado,
 #      nem para a varredura nem para o --remover — e o link feito à mão segue intacto.
 #  21. Uma troca de fonte interrompida no meio não tira do --remover o que ela já ligou.
+#  22. O legado (~/.deskcomm/guias, .deskcomm-guia, .deskcomm-fonte) é reconhecido e adotado.
 set -uo pipefail
 # Isolamento do git: um GIT_DIR herdado (suíte rodada de dentro de um hook ou de um
 # `rebase --exec`) manda por cima de todo `cd`/`git -C` dos repositórios descartáveis
@@ -95,7 +96,7 @@ for dest in .claude/skills .agents/skills .gemini/config/skills; do
 done
 checa "grep -qE '^  elus360-instalar\$' <<<\"\$saida\" && ! grep -qE '^ +/deskcomm-' <<<\"\$saida\"" "a saída lista os guias pelo NOME, sem a barra que o Codex e o OpenCode não entendem"
 checa "grep -q 'sessão NOVA' <<<\"\$saida\"" "a saída avisa para abrir sessão nova"
-checa "[ -d \"\$HOME/.deskcomm/guias/.agents/skills\" ] && [ ! -e \"\$HOME/.deskcomm/guias/app\" ]" "a cópia é esparsa: traz .agents/skills e não traz app/"
+checa "[ -d \"\$HOME/.elus360/guias/.agents/skills\" ] && [ ! -e \"\$HOME/.elus360/guias/app\" ]" "a cópia é esparsa em ~/.elus360/guias: traz .agents/skills e não traz app/"
 checa "grep -q 'NÃO se atualizam sozinhos' <<<\"\$saida\"" "a saída diz que os guias não se atualizam sozinhos"
 checa "grep -q 'Claude Code, um guia instalado aqui vale mais' <<<\"\$saida\"" "a saída diz que no Claude Code o guia global vence o do clone"
 checa "grep -qF '\$elus360-instalar no Codex' <<<\"\$saida\" && ! grep -q 'digite /deskcomm-' <<<\"\$saida\"" "a saída ensina \$ no Codex, sem mandar digitar / em todos"
@@ -151,7 +152,7 @@ cenario copia
 mkdir -p "$TMP/ln-falso"; printf '#!/bin/sh\nexit 1\n' > "$TMP/ln-falso/ln"; chmod +x "$TMP/ln-falso/ln"
 saida="$(PATH="$TMP/ln-falso:$PATH" bash "$SCRIPT" 2>&1)"; code=$?
 checa "[ $code = 0 ] && grep -q '0 ligados, 6 copiados' <<<\"\$saida\"" "sem ln, copia os 6 e sai com 0"
-checa "[ ! -L \"\$HOME/.agents/skills/elus360-instalar\" ] && [ -f \"\$HOME/.agents/skills/elus360-instalar/.deskcomm-guia\" ]" "a cópia leva a marca .deskcomm-guia"
+checa "[ ! -L \"\$HOME/.agents/skills/elus360-instalar\" ] && [ -f \"\$HOME/.agents/skills/elus360-instalar/.elus360-guia\" ]" "a cópia leva a marca .elus360-guia"
 sed -i.bak 's/versão 1/versão 2/' "$repo/.agents/skills/elus360-instalar/SKILL.md" && rm -f "$repo/.agents/skills/elus360-instalar/SKILL.md.bak"
 git -C "$repo" mv .agents/skills/elus360-prompt .agents/skills/elus360-prompt-agente
 git -C "$repo" commit -qam "v2 e renomeia"
@@ -174,13 +175,13 @@ echo "10. sparse-checkout que falha num clone novo"
 cenario sparse-falha
 git_falso "$TMP/git-falha" 'echo "fatal: could not fetch from promisor remote" >&2; exit 128'
 saida="$(PATH="$TMP/git-falha:$PATH" bash "$SCRIPT" 2>&1)"; code=$?
-checa "[ $code != 0 ] && [ ! -e \"\$HOME/.deskcomm/guias\" ]" "sai com erro e não deixa a cópia pela metade"
+checa "[ $code != 0 ] && [ ! -e \"\$HOME/.elus360/guias\" ]" "sai com erro e não deixa a cópia pela metade"
 
 echo "11. nenhum guia na fonte"
 cenario sem-guias
 git -C "$repo" rm -rq .agents/skills/elus360-instalar .agents/skills/elus360-prompt && git -C "$repo" commit -qm "sem guias"
 saida="$(bash "$SCRIPT" 2>&1)"; code=$?
-checa "[ $code = 1 ] && grep -qF \"rm -rf \\\"\$HOME/.deskcomm/guias\\\"\" <<<\"\$saida\"" "sai com 1 e diz como apagar a cópia"
+checa "[ $code = 1 ] && grep -qF \"rm -rf \\\"\$HOME/.elus360/guias\\\"\" <<<\"\$saida\"" "sai com 1 e diz como apagar a cópia"
 
 echo "12. edição à mão pela pasta global"
 cenario editado
@@ -243,14 +244,14 @@ cenario copia-sem-marca
 bash "$SCRIPT" >/dev/null 2>&1
 # O que a versão anterior deixava: o mesmo clone raso e esparso, só que sem a marca — ela ainda
 # não a gravava. Tirar a marca reproduz esse estado sem prender o teste a um SHA.
-git -C "$HOME/.deskcomm/guias" config --unset deskcomm.guias
-antes="$(git -C "$HOME/.deskcomm/guias" rev-parse HEAD)"
+git -C "$HOME/.elus360/guias" config --unset deskcomm.guias
+antes="$(git -C "$HOME/.elus360/guias" rev-parse HEAD)"
 sed -i.bak 's/versão 1/versão 2/' "$repo/.agents/skills/elus360-instalar/SKILL.md"
 rm -f "$repo/.agents/skills/elus360-instalar/SKILL.md.bak"; git -C "$repo" commit -qam v2
 saida="$(bash "$SCRIPT" 2>&1)"; code=$?
 checa "[ $code = 0 ] && ! grep -q 'não mexo nela' <<<\"\$saida\"" "a cópia sem a marca é adotada, não recusada"
-checa "grep -q 'versão 2' \"\$HOME/.claude/skills/elus360-instalar/SKILL.md\" && [ \"\$(git -C \"\$HOME/.deskcomm/guias\" rev-parse HEAD)\" != \"\$antes\" ]" "e a versão nova chega (os guias não congelam no dia da instalação)"
-checa "[ \"\$(git -C \"\$HOME/.deskcomm/guias\" config --get deskcomm.guias)\" = true ]" "a marca fica gravada, e a execução seguinte não reprecisa adotar"
+checa "grep -q 'versão 2' \"\$HOME/.claude/skills/elus360-instalar/SKILL.md\" && [ \"\$(git -C \"\$HOME/.elus360/guias\" rev-parse HEAD)\" != \"\$antes\" ]" "e a versão nova chega (os guias não congelam no dia da instalação)"
+checa "[ \"\$(git -C \"\$HOME/.elus360/guias\" config --get deskcomm.guias)\" = true ]" "a marca fica gravada, e a execução seguinte não reprecisa adotar"
 
 # Os quatro sinais que seguram a adoção, um caso para cada um. O clone do caso 13 falha em DOIS
 # ao mesmo tempo (é completo E sujo), então ele não distingue qual deles reprovou: medido em
@@ -268,20 +269,32 @@ checa "[ $code != 0 ] && [ \"\$(git -C \"\$trabalho\" symbolic-ref --short -q HE
 
 cenario adocao-outro-remoto
 outro_repo="$TMP/adocao-outro-remoto/outro"; montar_repo "$outro_repo"
-mkdir -p "$HOME/.deskcomm"; git clone -q --depth 1 "file://$outro_repo" "$HOME/.deskcomm/guias"
+mkdir -p "$HOME/.elus360"; git clone -q --depth 1 "file://$outro_repo" "$HOME/.elus360/guias"
 saida="$(bash "$SCRIPT" 2>&1)"; code=$?
-checa "[ $code != 0 ] && grep -q 'não mexo nela' <<<\"\$saida\" && [ -z \"\$(git -C \"\$HOME/.deskcomm/guias\" config --get deskcomm.guias || true)\" ]" "clone raso e limpo de OUTRO repositório: recusado e sem a marca"
+checa "[ $code != 0 ] && grep -q 'não mexo nela' <<<\"\$saida\" && [ -z \"\$(git -C \"\$HOME/.elus360/guias\" config --get deskcomm.guias || true)\" ]" "clone raso e limpo de OUTRO repositório: recusado e sem a marca"
 
 cenario adocao-completo
-mkdir -p "$HOME/.deskcomm"; git clone -q "file://$repo" "$HOME/.deskcomm/guias"
+mkdir -p "$HOME/.elus360"; git clone -q "file://$repo" "$HOME/.elus360/guias"
 saida="$(bash "$SCRIPT" 2>&1)"; code=$?
-checa "[ $code != 0 ] && grep -q 'não mexo nela' <<<\"\$saida\" && [ -z \"\$(git -C \"\$HOME/.deskcomm/guias\" config --get deskcomm.guias || true)\" ]" "clone COMPLETO e limpo do mesmo repositório: recusado e sem a marca"
+checa "[ $code != 0 ] && grep -q 'não mexo nela' <<<\"\$saida\" && [ -z \"\$(git -C \"\$HOME/.elus360/guias\" config --get deskcomm.guias || true)\" ]" "clone COMPLETO e limpo do mesmo repositório: recusado e sem a marca"
 
 cenario adocao-sujo
+mkdir -p "$HOME/.elus360"; git clone -q --depth 1 "file://$repo" "$HOME/.elus360/guias"
+echo "trabalho" >> "$HOME/.elus360/guias/.agents/skills/elus360-instalar/SKILL.md"
+saida="$(bash "$SCRIPT" 2>&1)"; code=$?
+checa "[ $code != 0 ] && grep -q 'trabalho' \"\$HOME/.elus360/guias/.agents/skills/elus360-instalar/SKILL.md\"" "clone raso do mesmo repositório com pendência: recusado e o trabalho fica"
+
+cenario adocao-legado-apontado
+# O caminho antigo apontado à mão por DESKCOMM_GUIAS_HOME também nunca é adotado.
+mkdir -p "$HOME/.deskcomm"; git clone -q --depth 1 "file://$repo" "$HOME/.deskcomm/guias"
+saida="$(DESKCOMM_GUIAS_HOME="$HOME/.deskcomm/guias" bash "$SCRIPT" 2>&1)"; code=$?
+checa "[ $code != 0 ] && grep -q 'não mexo nela' <<<\"\$saida\" && [ -z \"\$(git -C \"\$HOME/.deskcomm/guias\" config --get deskcomm.guias || true)\" ]" "cache antigo apontado à mão: recusado e sem a marca"
+
+cenario adocao-legado-sujo
 mkdir -p "$HOME/.deskcomm"; git clone -q --depth 1 "file://$repo" "$HOME/.deskcomm/guias"
 echo "trabalho" >> "$HOME/.deskcomm/guias/.agents/skills/elus360-instalar/SKILL.md"
 saida="$(bash "$SCRIPT" 2>&1)"; code=$?
-checa "[ $code != 0 ] && grep -q 'trabalho' \"\$HOME/.deskcomm/guias/.agents/skills/elus360-instalar/SKILL.md\"" "clone raso do mesmo repositório com pendência: recusado e o trabalho fica"
+checa "[ $code != 0 ] && grep -q 'trabalho' \"\$HOME/.deskcomm/guias/.agents/skills/elus360-instalar/SKILL.md\"" "cache antigo raso com pendência: recusado e o trabalho fica"
 
 echo "18. --remover poupa o link que a pessoa fez à mão"
 cenario remover-alheio
@@ -369,6 +382,60 @@ printf '#!/usr/bin/env bash\n"$REAL_LN" "$@"\nkill -KILL "$PPID"; exit 130\n' > 
 checa "[ $code != 0 ] && ls -l \"\$HOME/.claude/skills\" | grep -qF \"\$interrompido/\"" "(pré-condição) a execução morre depois de ligar um guia ao clone"
 bash "$SCRIPT" --remover >/dev/null 2>&1; code=$?
 checa "[ $code = 0 ] && [ -z \"\$(guias_que_sobraram)\" ]" "o --remover seguinte tira também o que a execução interrompida ligou"
+
+echo "22. legado: cache, marcador e registro antigos são reconhecidos e adotados"
+cenario legado-cache
+# Versão anterior: clone raso no caminho antigo, sem a chave que marca a cópia como do script.
+mkdir -p "$HOME/.deskcomm"
+git clone -q --depth 1 "file://$repo" "$HOME/.deskcomm/guias"
+antes="$(git -C "$HOME/.deskcomm/guias" rev-parse HEAD)"
+sed -i.bak 's/versão 1/versão 2/' "$repo/.agents/skills/elus360-instalar/SKILL.md"
+rm -f "$repo/.agents/skills/elus360-instalar/SKILL.md.bak"; git -C "$repo" commit -qam v2
+saida="$(bash "$SCRIPT" 2>&1)"; code=$?
+checa "[ $code = 0 ] && grep -q 'usando cache antigo' <<<\"\$saida\"" "cache antigo é reconhecido quando o novo ainda não existe"
+checa "grep -q 'versão 2' \"\$HOME/.claude/skills/elus360-instalar/SKILL.md\" && [ \"\$(git -C \"\$HOME/.deskcomm/guias\" rev-parse HEAD)\" != \"\$antes\" ]" "cópia legada sem marca é adotada e atualizada"
+checa "[ \"\$(git -C \"\$HOME/.deskcomm/guias\" config --get deskcomm.guias)\" = true ]" "a marca fica gravada na cópia legada"
+checa "[ ! -e \"\$HOME/.elus360/guias\" ]" "não cria uma cópia nova vazia ao lado da legada"
+
+cenario legado-marca
+saida="$(PATH="$TMP/ln-falso:$PATH" bash "$SCRIPT" 2>&1)"; code=$?
+checa "[ $code = 0 ]" "(pré-condição) instala por cópia"
+for alvo in "$HOME"/.claude/skills/elus360-* "$HOME"/.agents/skills/elus360-* "$HOME"/.gemini/config/skills/elus360-*; do
+  [ -d "$alvo" ] && mv "$alvo/.elus360-guia" "$alvo/.deskcomm-guia"
+done
+sed -i.bak 's/versão 1/versão 2/' "$repo/.agents/skills/elus360-instalar/SKILL.md"
+rm -f "$repo/.agents/skills/elus360-instalar/SKILL.md.bak"; git -C "$repo" commit -qam v2
+saida="$(PATH="$TMP/ln-falso:$PATH" bash "$SCRIPT" 2>&1)"; code=$?
+checa "[ $code = 0 ] && grep -q 'versão 2' \"\$HOME/.agents/skills/elus360-instalar/SKILL.md\"" "cópia com marcador antigo é reconhecida e atualizada"
+checa "[ -f \"\$HOME/.agents/skills/elus360-instalar/.elus360-guia\" ] && [ ! -e \"\$HOME/.agents/skills/elus360-instalar/.deskcomm-guia\" ]" "a atualização grava o marcador novo"
+for alvo in "$HOME"/.claude/skills/elus360-* "$HOME"/.agents/skills/elus360-* "$HOME"/.gemini/config/skills/elus360-*; do
+  [ -d "$alvo" ] && mv "$alvo/.elus360-guia" "$alvo/.deskcomm-guia"
+done
+saida="$(bash "$SCRIPT" --remover 2>&1)"; code=$?
+checa "[ $code = 0 ] && grep -q 'ok: 6 ligação' <<<\"\$saida\" && [ ! -e \"\$HOME/.agents/skills/elus360-instalar\" ]" "--remover reconhece o marcador antigo e apaga as 6 cópias"
+
+cenario legado-registro
+alheio_legado="$TMP/legado-registro/outro-repo/.agents/skills/deskcomm-meu-fork"
+mkdir -p "$alheio_legado" "$HOME/.claude/skills"; echo fork > "$alheio_legado/SKILL.md"
+ln -s "$alheio_legado" "$HOME/.claude/skills/deskcomm-meu-fork"
+bash "$SCRIPT" >/dev/null 2>&1
+for dest in .claude/skills .agents/skills .gemini/config/skills; do
+  mv "$HOME/$dest/.elus360-fonte" "$HOME/$dest/.deskcomm-fonte"
+done
+bash "$SCRIPT" >/dev/null 2>&1; code=$?
+checa "[ $code = 0 ]" "instala lendo o registro antigo"
+for dest in .claude/skills .agents/skills .gemini/config/skills; do
+  checa "[ -f \"\$HOME/$dest/.elus360-fonte\" ] && [ ! -e \"\$HOME/$dest/.deskcomm-fonte\" ]" "em ~/$dest, o registro antigo vira o novo"
+done
+for dest in .claude/skills .agents/skills .gemini/config/skills; do
+  mv "$HOME/$dest/.elus360-fonte" "$HOME/$dest/.deskcomm-fonte"
+done
+saida="$(bash "$SCRIPT" --remover 2>&1)"; code=$?
+checa "[ $code = 0 ] && grep -q 'ok: 6 ligação' <<<\"\$saida\" && [ ! -e \"\$HOME/.agents/skills/elus360-instalar\" ]" "--remover usa o registro antigo e tira as 6 ligações"
+for dest in .claude/skills .agents/skills .gemini/config/skills; do
+  checa "[ ! -e \"\$HOME/$dest/.deskcomm-fonte\" ] && [ ! -e \"\$HOME/$dest/.elus360-fonte\" ]" "o registro antigo também é apagado em ~/$dest"
+done
+checa "[ -L \"\$HOME/.claude/skills/deskcomm-meu-fork\" ] && [ -f \"\$alheio_legado/SKILL.md\" ]" "o link feito à mão para outro repositório continua intacto"
 
 echo
 if [ "$falhas" = 0 ]; then echo "instalar-guias: $casos casos, todos verdes"; exit 0

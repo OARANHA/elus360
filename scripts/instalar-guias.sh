@@ -56,22 +56,33 @@ set -euo pipefail
 
 REPO_URL="${DESKCOMM_REPO_URL:-https://github.com/OARANHA/elus360.git}"
 CACHE_PADRAO="$HOME/.elus360/guias"
+CACHE_LEGADO="$HOME/.deskcomm/guias"
 CACHE="${DESKCOMM_GUIAS_HOME:-$CACHE_PADRAO}"
 # Absoluto, como o --fonte: o link guarda o caminho LITERAL, e um relativo
 # (`DESKCOMM_GUIAS_HOME=cache`) nascia quebrado e ainda era contado como "ligado".
 case "$CACHE" in /*) ;; *) CACHE="$PWD/$CACHE" ;; esac
 DESTINOS=("$HOME/.claude/skills" "$HOME/.agents/skills" "$HOME/.gemini/config/skills")
 MARCA=".elus360-guia"
+MARCA_LEGADA=".deskcomm-guia"
 REGISTRO=".elus360-fonte"
+REGISTRO_LEGADO=".deskcomm-fonte"
 
 # Compatibilidade com o cache antigo (~/.deskcomm/guias): se a pessoa já instalou guias
 # numa versão anterior deste script e não apontou DESKCOMM_GUIAS_HOME, usamos o cache
 # antigo em vez de criar um vazio no novo padrão. A migração para ~/.elus360/guias pode
 # ser feita à mão (mv) quando a pessoa quiser; o script continua funcionando nos dois.
-if [ -z "${DESKCOMM_GUIAS_HOME:-}" ] && [ ! -e "$CACHE_PADRAO" ] && [ -e "$HOME/.deskcomm/guias" ]; then
-  CACHE="$HOME/.deskcomm/guias"
+if [ -z "${DESKCOMM_GUIAS_HOME:-}" ] && [ ! -e "$CACHE_PADRAO" ] && [ -e "$CACHE_LEGADO" ]; then
+  CACHE="$CACHE_LEGADO"
   echo "  aviso: usando cache antigo em $CACHE (migrar para ~/.elus360/guias quando quiser)" >&2
 fi
+
+# A cópia só pode ser adotada quando a pasta foi escolhida por ESTE script: o padrão novo ou
+# o antigo (~/.deskcomm/guias), e somente com DESKCOMM_GUIAS_HOME vazio. Pasta apontada à
+# mão continua sendo de quem a apontou e nunca é adotada.
+eh_padrao_automatico() {
+  [ -z "${DESKCOMM_GUIAS_HOME:-}" ] || return 1
+  [ "$CACHE" = "$CACHE_PADRAO" ] || [ "$CACHE" = "$CACHE_LEGADO" ]
+}
 
 acao="instalar"; fonte=""
 while [ $# -gt 0 ]; do
@@ -105,22 +116,24 @@ eh_nosso() {  # eh_nosso <alvo> [fonte...]
     case "$destino" in */.agents/skills/elus360-*|*/.agents/skills/deskcomm-*) return 0 ;; esac
     return 1
   fi
-  [ -f "$alvo/$MARCA" ]
+  [ -f "$alvo/$MARCA" ] || [ -f "$alvo/$MARCA_LEGADA" ]
 }
 
-# As fontes de onde este script ligou guias em <dest>, uma por linha no `.deskcomm-fonte`, vão
-# para `fontes_registradas`. É lista, e não uma linha só, porque uma instalação registra a fonte
-# nova ao lado das anteriores ANTES de ligar (ver o laço de ligar). Sem registro (instalação de
-# uma versão anterior a ele), a única fonte que este script pode ter usado sem ninguém lhe dizer
-# é a cópia.
+# As fontes de onde este script ligou guias em <dest>, uma por linha no `.elus360-fonte`,
+# vão para `fontes_registradas`. Lê também o `.deskcomm-fonte` de instalações antigas para
+# reconhecer e adotar o legado. É lista, e não uma linha só, porque uma instalação registra a
+# fonte nova ao lado das anteriores ANTES de ligar (ver o laço de ligar). Sem registro
+# (instalação de uma versão anterior a ele), a única fonte que este script pode ter usado sem
+# ninguém lhe dizer é a cópia.
 ler_fontes() {  # ler_fontes <dest>
-  local linha
+  local linha registro
   fontes_registradas=()
-  if [ -f "$1/$REGISTRO" ]; then
+  for registro in "$1/$REGISTRO" "$1/$REGISTRO_LEGADO"; do
+    [ -f "$registro" ] || continue
     while IFS= read -r linha || [ -n "$linha" ]; do
       [ -z "$linha" ] || fontes_registradas+=("$linha")
-    done < "$1/$REGISTRO"
-  fi
+    done < "$registro"
+  done
   [ ${#fontes_registradas[@]} -gt 0 ] || fontes_registradas=("$CACHE/.agents/skills")
 }
 
@@ -144,7 +157,7 @@ eh_a_copia() {
 # Mesmo no padrão, exige os três sinais do clone que este script faz: o remoto é o repositório
 # do produto, o clone é raso (`--depth 1`) e nada foi alterado nem acrescentado à mão.
 eh_copia_de_versao_anterior() {
-  [ "$CACHE" = "$CACHE_PADRAO" ] || return 1
+  eh_padrao_automatico || return 1
   [ -d "$CACHE/.git" ] || return 1
   [ "$(git -C "$CACHE" remote get-url origin 2>/dev/null || true)" = "$REPO_URL" ] || return 1
   [ "$(git -C "$CACHE" rev-parse --is-shallow-repository 2>/dev/null || true)" = true ] || return 1
@@ -171,7 +184,7 @@ if [ "$acao" = "remover" ]; then
       [ -e "$alvo" ] || [ -L "$alvo" ] || continue
       if eh_nosso "$alvo" "${fontes_registradas[@]}"; then rm -rf "$alvo"; removidos=$((removidos + 1)); fi
     done
-    rm -f "$dest/$REGISTRO"
+    rm -f "$dest/$REGISTRO" "$dest/$REGISTRO_LEGADO"
   done
   echo "ok: $removidos ligação(ões) removida(s). A cópia em $CACHE ficou (apague à mão se quiser)."
   exit 0
@@ -275,6 +288,7 @@ for dest in "${DESTINOS[@]}"; do
   # e é este registro que permite ao `--remover` apagar SÓ o que este script ligou. As fontes
   # anteriores já podem sair dele: o que era delas foi religado a esta fonte ou varrido acima.
   printf '%s\n' "$origem" > "$dest/$REGISTRO"
+  rm -f "$dest/$REGISTRO_LEGADO"
 done
 
 echo "ok: ${#guias[@]} guias em ${#DESTINOS[@]} pastas — $ligados ligados, $copiados copiados, $pulados pulados"
