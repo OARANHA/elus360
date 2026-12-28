@@ -71,8 +71,8 @@ export interface LlmEdgeConfig {
   cacheTtl?: CacheTtl;
   /**
    * Toggle do raciocínio (thinking) da DeepSeek — knob DEEPSEEK_THINKING.
-   * Ausente = `'provider'`: o provedor decide (raciocínio LIGADO). Só a
-   * DeepSeek lê este valor; os outros provedores não passam por essa fábrica.
+   * Ausente = `'provider'`: o provedor decide (raciocínio LIGADO). Vale para
+   * modelo DeepSeek na fábrica `deepseek` e no provedor `custom` (gateway).
    */
   deepseekThinking?: RaciocinioDeepseek;
   /**
@@ -122,7 +122,10 @@ export function llmEdgeConfigFromEnv(env: {
   if (ttl !== '5m' && ttl !== '1h') {
     throw new Error("LLM_CACHE_TTL inválido — use '5m' ou '1h' (default 1h)");
   }
-  const raciocinio = env.DEEPSEEK_THINKING ?? 'provider';
+  // Vazio = ausente (doutrina dos env files; o compose repassa `${...:-}` e o
+  // schema do app usa default ''): sem isto, declarar a variável no app
+  // derrubaria toda chamada que monta esta config com o env dele.
+  const raciocinio = env.DEEPSEEK_THINKING?.trim() || 'provider';
   if (raciocinio !== 'provider' && raciocinio !== 'disabled') {
     throw new Error("DEEPSEEK_THINKING inválido — use 'provider' ou 'disabled' (default provider)");
   }

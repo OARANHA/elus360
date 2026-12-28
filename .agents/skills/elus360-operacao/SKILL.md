@@ -6,7 +6,7 @@ metadata:
   escopo: uso diário pela interface
 ---
 
-# Operar o DeskcommCRM no dia a dia
+# Operar o ELUS360 no dia a dia
 
 Este guia é a porta de entrada para dúvidas de uso do produto depois que a instalação já está no ar.
 Ele evita responder pela memória: localiza a área correta, consulta a documentação atual e encaminha

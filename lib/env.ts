@@ -340,6 +340,9 @@ const schema = z.object({
   // a chave abaixo. Valor desconhecido falha fechado.
   ELUS_EMBEDDING_FAMILY: z.string().optional().default(""),
   NVIDIA_API_KEY: z.string().optional().default(""),
+  // ELUS360: família de embedding oculta deepinfra, selecionada por
+  // ELUS_EMBEDDING_FAMILY=deepinfra. Chave: DEEPINFRA_API_KEY.
+  DEEPINFRA_API_KEY: z.string().optional().default(""),
   OPENROUTER_BASE_URL: z.string().optional().default(""),
   // Atribuição OPCIONAL da OpenRouter (`HTTP-Referer` / `X-Title`): identifica a
   // instalação no painel e no ranking público DELES. A doc da OpenRouter chama
@@ -355,6 +358,13 @@ const schema = z.object({
   // e NUNCA `z.enum` (motivo mais abaixo, em AGENT_DISPATCH_CONSUMER): quem valida
   // a grafia é o boot do worker, em `lib/agent-engine/env.ts`.
   OPENAI_REASONING_EFFORT: z.string().optional().default(""),
+  // Raciocínio (thinking) dos modelos DeepSeek — knob DEEPSEEK_THINKING
+  // (`provider` = default do provedor, `disabled` = desliga; vale na fábrica
+  // `deepseek` e no provedor `custom` com modelo DeepSeek, ex.: DeepInfra).
+  // Declarada aqui para o env do APP não descartá-la: sem a linha, o
+  // `llmEdgeConfigFromEnv(env)` das rotas nunca via o knob. `z.string()` pelo
+  // mesmo motivo do knob acima: quem valida a grafia é o boot do worker.
+  DEEPSEEK_THINKING: z.string().optional().default(""),
   // Cache de prompt nos Claude pela OpenRouter (ligado por padrão; `off` desliga).
   // `z.string()` pelo mesmo motivo do knob acima: quem valida a grafia é o boot
   // do worker, e quem lê em runtime é `createDefaultRegistry`, via process.env.

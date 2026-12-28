@@ -18,6 +18,12 @@
  * Por isso o desligamento manda os DOIS campos: o provedor ignora sem erro o
  * que a rota não conhece, então vale em qualquer uma das duas.
  *
+ * Terceira superfície: modelo DeepSeek servido por gateway OpenAI-compatível
+ * no provedor `custom` (ex.: DeepInfra com
+ * `deepseek-ai/DeepSeek-V4.1-Flash-1017`). Lá a grafia documentada é
+ * `reasoning_effort: "none"` no topo do Chat Completions — sem ela o knob não
+ * alcançava esse caminho e o turno pagava o raciocínio inteiro.
+ *
  * ⚠️ O que estes testes medem: o CORPO QUE SAI do processo. A confirmação de
  * que a DeepSeek honra o campo é de contrato (doc oficial) e NÃO foi medida
  * contra a API real nesta entrega (sem chave) — ver o relatório.
@@ -25,8 +31,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { generateText, type LanguageModel } from "ai";
 
+// O provedor `custom` passa pela régua de destino da organização (DNS/rede);
+// aqui só interessa o corpo que sai — mesmo mock de
+// `provedor-personalizado-accept.test.ts`.
+vi.mock("@/lib/automation/destinos-internos-autorizados", () => ({
+  fetchParaDestinoDaOrganizacao: (interno: typeof fetch) => interno,
+}));
+
 import { llmEdgeConfigFromEnv } from "@/lib/agent-engine/edge/llm/credentials";
-import { createDefaultRegistry } from "@/lib/agent-engine/edge/llm/providers";
+import { createDefaultRegistry, modeloDeepseek } from "@/lib/agent-engine/edge/llm/providers";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -154,6 +167,75 @@ describe("outros provedores intactos — o campo é só da DeepSeek", () => {
   });
 });
 
+describe("custom com modelo DeepSeek (gateway tipo DeepInfra): o knob alcança", () => {
+  const GATEWAY = "https://api.deepinfra.com/v1/openai";
+  const MODELO = "deepseek-ai/DeepSeek-V4.1-Flash-1017";
+
+  it("manda reasoning_effort=none no topo (a grafia que a DeepInfra documenta)", async () => {
+    const { urls, corpos } = interceptarSaida();
+    const modelo = createDefaultRegistry({ deepseekThinking: "disabled" })["custom"]!(
+      "sk-de-teste",
+      MODELO,
+      GATEWAY,
+    );
+    await disparar(modelo);
+    expect(urls[0]).toBe(`${GATEWAY}/chat/completions`);
+    expect(corpos[0]?.["reasoning_effort"]).toBe("none");
+    // As grafias da API direta da DeepSeek NÃO vão para o gateway.
+    expect(corpos[0]?.["thinking"]).toBeUndefined();
+    expect(corpos[0]?.["reasoning"]).toBeUndefined();
+    expect(corpos[0]?.["model"]).toBe(MODELO);
+    expect(corpos[0]?.["messages"]).toBeDefined();
+  });
+
+  it("sem o knob, o corpo do custom não carrega reasoning_effort", async () => {
+    const { corpos } = interceptarSaida();
+    const modelo = createDefaultRegistry()["custom"]!("sk-de-teste", MODELO, GATEWAY);
+    await disparar(modelo);
+    expect(corpos[0]?.["reasoning_effort"]).toBeUndefined();
+  });
+
+  it("knob em 'provider' também não injeta no custom", async () => {
+    const { corpos } = interceptarSaida();
+    const modelo = createDefaultRegistry({ deepseekThinking: "provider" })["custom"]!(
+      "sk-de-teste",
+      MODELO,
+      GATEWAY,
+    );
+    await disparar(modelo);
+    expect(corpos[0]?.["reasoning_effort"]).toBeUndefined();
+  });
+
+  it("modelo que não é DeepSeek no custom fica intacto mesmo com o knob ligado", async () => {
+    const { corpos } = interceptarSaida();
+    const modelo = createDefaultRegistry({ deepseekThinking: "disabled" })["custom"]!(
+      "sk-de-teste",
+      "Qwen/Qwen3-235B-A22B",
+      GATEWAY,
+    );
+    await disparar(modelo);
+    expect(corpos[0]?.["reasoning_effort"]).toBeUndefined();
+  });
+});
+
+describe("modeloDeepseek: o critério do id", () => {
+  it.each([
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "deepseek/deepseek-chat",
+    "deepseek-flash",
+    "DeepSeek-V4-Pro",
+  ])("reconhece %s", (id) => {
+    expect(modeloDeepseek(id)).toBe(true);
+  });
+
+  it.each(["Qwen/Qwen3-235B-A22B", "gpt-4o", "notdeepseekx", "claude-sonnet-4-5"])(
+    "não confunde %s",
+    (id) => {
+      expect(modeloDeepseek(id)).toBe(false);
+    },
+  );
+});
+
 describe("o knob chega do env até a config", () => {
   it("DEEPSEEK_THINKING=disabled vira config explícita", () => {
     expect(llmEdgeConfigFromEnv({ DEEPSEEK_THINKING: "disabled" }).deepseekThinking).toBe(
@@ -163,6 +245,10 @@ describe("o knob chega do env até a config", () => {
 
   it("ausente preserva o default do provedor ('provider')", () => {
     expect(llmEdgeConfigFromEnv({}).deepseekThinking).toBe("provider");
+  });
+
+  it("vazio é ausente — o compose repassa vazio e o schema do app usa default ''", () => {
+    expect(llmEdgeConfigFromEnv({ DEEPSEEK_THINKING: "" }).deepseekThinking).toBe("provider");
   });
 
   it("valor inválido é recusado com erro claro (mesmo contrato do LLM_CACHE_TTL)", () => {

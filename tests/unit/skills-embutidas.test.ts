@@ -251,8 +251,8 @@ describe("skills embutidas — as portas de acionamento conhecem todas as skills
   const PORTAS = ["AGENTS.md", "CLAUDE.md", ".cursor/rules/deskcomm-guias.mdc", ".agents/rules/deskcomm-guias.md"];
   const guias = SKILLS.filter((n) => n.startsWith("elus360-"));
 
-  it("há exatamente dez guias ELUS360", () => {
-    expect(guias).toHaveLength(10);
+  it("há exatamente onze guias ELUS360", () => {
+    expect(guias).toHaveLength(11);
   });
 
   it.each(PORTAS)("%s cita cada guia deskcomm-*", (porta) => {

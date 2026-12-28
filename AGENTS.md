@@ -208,6 +208,7 @@ cite cada um:
 | Contribuir: corrigir bug, abrir ou atualizar PR, migration, conflito com a `main`   | `deskcomm-contribuir`   |
 | Criar extensão/plugin/módulo de nicho, ou transformar um PR de nicho em pacote      | `deskcomm-extensao`     |
 | Escrever ou revisar código aqui                                                     | `deskcomm-doutrina`     |
+| Gerar material de venda e marketing a partir de evidência do produto                | `elus360-vendas`        |
 
 O gate de arquitetura de qualquer peça que atende pessoas é a skill `sistema-vivo` (lei em
 [`docs/doctrine/sistema-vivo.md`](docs/doctrine/sistema-vivo.md)).
@@ -445,8 +446,10 @@ itens envelhecem em ritmos diferentes, e o cabeçalho passava a mentir por todos
   (DoD 12). E o gate só vale em PR que alcança o `e2e` (regra em `scripts/pr-alcanca-o-e2e.sh`):
   o que pula as partes sai com `e2e` verde sem ter provado tela nenhuma, a da instalação fresca
   inclusive. O número e a contagem que ficavam aqui eram de uma fotografia de agosto.
-- Rate limit HTTP: `lib/auth/rate-limit.ts` cobre **login, signup, recuperação de senha e
-  aceite de convite** (contando por IP **e** por identificador hasheado); `checkRateLimit` cobre
+- Rate limit HTTP: `lib/auth/rate-limit.ts` cobre **login, signup, recuperação de senha,
+  aceite de convite, segundo fator e código de recuperação** (contando por IP **e** por
+  identificador hasheado), e `fn_limite_de_tentativas_do_auth` (migration 9791) aplica a régua
+  de senha e segundo fator dentro do GoTrue; `checkRateLimit` cobre
   o webhook de captação e outros pontos de `app/` e `lib/` (a régua abaixo lista). **Crons seguem sem.** O MCP conta em dois pontos:
   a recusa de token, antes da autenticação (`lib/mcp/auth.ts`, #1449), e o teto de chamadas de
   token válido — por token, por organização e de escrita, Spec 11 §7 (`lib/mcp/rate-limit.ts`,
@@ -556,6 +559,7 @@ casar, mesmo que a pessoa não saiba que ele existe. Fora de um clone (ou num cl
 | o agente responde errado, passa tudo para humano, não usa a agenda; melhorar o prompt | `deskcomm-prompt` |
 | contribuir: corrigir bug, abrir ou atualizar PR, migration, conflito com a `main` | `deskcomm-contribuir` — que fica quieto quando `bash .agents/skills/deskcomm-contribuir/scripts/quem-sou.sh` responde `mantenedor` |
 | escrever ou revisar código aqui | `deskcomm-doutrina` (as três regras que mais custam) e `sistema-vivo` (o gate de arquitetura) |
+| gerar material de venda e marketing a partir de evidência do produto | `elus360-vendas` |
 
 Os guias têm vitrine pública em [deskcomm.com.br/guias](https://www.deskcomm.com.br/guias) (pt-BR,
 en, es), escrita à mão no repositório `deskcomm-site` (`conteudo/guias.ts`). Guia criado,

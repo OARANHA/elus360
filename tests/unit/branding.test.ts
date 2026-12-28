@@ -910,6 +910,11 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     motivo:
       "endpoint da API de embeddings da NVIDIA (`lib/ai/embeddings/chave.ts` e `lib/ai/embed.ts`), usado somente quando a instalação seleciona a família oculta `ELUS_EMBEDDING_FAMILY=nvidia` com `NVIDIA_API_KEY`; é o destino do material indexado e da pergunta, com a chave da instalação. Trocar pelo domínio do revendedor faria a chamada não chegar a lugar nenhum.",
   },
+  "api.deepinfra.com": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "endpoint da API de embeddings da DeepInfra (`lib/ai/embeddings/chave.ts` e `lib/ai/embed.ts`), usado somente quando a instalação seleciona a família oculta `ELUS_EMBEDDING_FAMILY=deepinfra` com `DEEPINFRA_API_KEY`; é o destino do material indexado e da pergunta, com a chave da instalação. Trocar pelo domínio do revendedor faria a chamada não chegar a lugar nenhum.",
+  },
   // ── Web Push: o serviço de push do navegador, destino do envio ──
   "fcm.googleapis.com": {
     categoria: "FORNECEDOR",

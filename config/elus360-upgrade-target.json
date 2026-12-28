@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "release": "v1.174.0",
-  "expected_sha": "bcdc5271caabd35620b78e79c246e06e39251bf1",
-  "base_head": "234fe2f708b4184d59caeb9c7a57efa1f3e63a03",
-  "expected_merge_base": "ff7ce08ac625b5faa4bfdcc185ef823fcafb2fc6",
-  "resolution_manifest": "config/elus360-v11740-resolutions.json"
+  "release": "v1.177.0",
+  "expected_sha": "ab4aff3a664b3d8928eb23b1b881858927aec52f",
+  "base_head": "b4fd6001b8460e6c9e9f9da337da7dfcf2b5ba9d",
+  "expected_merge_base": "bcdc5271caabd35620b78e79c246e06e39251bf1",
+  "resolution_manifest": "config/elus360-v11770-resolutions.json"
 }

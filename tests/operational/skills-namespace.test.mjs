@@ -101,7 +101,7 @@ test("skills ELUS360 anunciam o fork no frontmatter e nao encaminham instalacao 
     .filter((d) => d.isDirectory() && d.name.startsWith("elus360-"))
     .map((d) => d.name)
     .sort();
-  assert.equal(nomes.length, 10, "a migracao deve preservar as dez skills ELUS360");
+  assert.equal(nomes.length, 11, "a migracao deve preservar as onze skills ELUS360");
 
   for (const nome of nomes) {
     const src = readFileSync(join(source, nome, "SKILL.md"), "utf8");
