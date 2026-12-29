@@ -52,6 +52,15 @@ const CONV_PARTICIPADA = "eeee0000-6666-4000-8000-000000000001";
 const TETO = 100;
 const ENCERRADOS = "{closed,archived,resolved}";
 const TERMINAIS = "{closed,archived}";
+/**
+ * Cada caso chama `comparar`, que roda a régua antiga (nove subconsultas sobre
+ * as 134 conversas semeadas) e a `fn_inbox_contagens` no mesmo psql. Medido no
+ * shard `invariants-majors` (pg17, 4 workers): o mesmo caso passa em ~200ms no
+ * verde e já levou 41,4s sob carga do runner (run 52114879282, duas
+ * tentativas, caso vítima diferente em cada uma). O `testTimeout` global de
+ * 30s ficava abaixo dessa cauda; 120s dá folga sem mudar asserção nenhuma.
+ */
+const TIMEOUT_DO_ARQUIVO_MS = 120_000;
 
 /**
  * O cenário, idempotente: 2 organizações, 2 filas, canal desativado, contato
@@ -355,7 +364,7 @@ describe("a passada única devolve os MESMOS números (#4325, causa 1)", () => {
     // `definer` devolveria a contagem da organização inteira para um agent em
     // modo own*.
     expect(linha).toBe("false|true|false");
-  });
+  }, TIMEOUT_DO_ARQUIVO_MS);
 
   it.each(COMBINACOES.map((f) => [f.nome, f] as const))(
     "seis números iguais: %s",
@@ -367,6 +376,7 @@ describe("a passada única devolve os MESMOS números (#4325, causa 1)", () => {
       expect(novo.closed_truncada, `closed_truncada divergiu (${_nome})`).toBe(velho.closed_truncada);
       expect(novo.archived_truncada, `archived_truncada divergiu (${_nome})`).toBe(velho.archived_truncada);
     },
+    TIMEOUT_DO_ARQUIVO_MS,
   );
 
   it.each(COMBINACOES.map((f) => [f.nome, f] as const))(
@@ -383,6 +393,7 @@ describe("a passada única devolve os MESMOS números (#4325, causa 1)", () => {
         expect(Object.values(novo).filter((n) => n > 0).length).toBeGreaterThan(0);
       }
     },
+    TIMEOUT_DO_ARQUIVO_MS,
   );
 });
 
@@ -395,7 +406,7 @@ describe("as bordas que o badge já prometia (#4451, #4434)", () => {
     });
     expect(novo.closed).toBe(99);
     expect(novo.closed_truncada).toBe(true);
-  });
+  }, TIMEOUT_DO_ARQUIVO_MS);
 
   it("pasta vazia diz ZERO — nunca 1, o defeito do `planned`", () => {
     const { novo } = comparar({
@@ -407,7 +418,7 @@ describe("as bordas que o badge já prometia (#4451, #4434)", () => {
     expect(novo.closed).toBe(0);
     expect(novo.closed_truncada).toBe(false);
     expect(novo.archived).toBe(0);
-  });
+  }, TIMEOUT_DO_ARQUIVO_MS);
 
   it("pessoal de outra pessoa não entra na conta de ninguém", () => {
     const doAgente = comparar({
@@ -437,7 +448,7 @@ describe("as bordas que o badge já prometia (#4451, #4434)", () => {
     }).novo;
     expect(semLista.pessoal).toBe(1);
     expect(semLista.all).toBe(doAgente.all);
-  });
+  }, TIMEOUT_DO_ARQUIVO_MS);
 });
 
 describe("a RLS continua valendo na função (security invoker)", () => {
@@ -452,7 +463,7 @@ describe("a RLS continua valendo na função (security invoker)", () => {
     for (const aba of ["fila", "automatico", "mine", "all", "closed", "archived", "pessoal"]) {
       expect(cruzado[aba], `${aba} vazou entre organizações`).toBe(0);
     }
-  });
+  }, TIMEOUT_DO_ARQUIVO_MS);
 
   it("o agente em modo own* conta MENOS que o gerente da mesma organização", () => {
     const doGerente = comparar({ nome: "gerente", usuario: GERENTE, comandos: COMANDOS_COM_AUTOMATICO });
@@ -460,7 +471,7 @@ describe("a RLS continua valendo na função (security invoker)", () => {
     expect(doAgente.novo.all as number).toBeLessThan(doGerente.novo.all as number);
     // O que é dele, ele conta: uma conversa atribuída + a pasta em que ele é dono.
     expect(doAgente.novo.mine as number).toBeGreaterThanOrEqual(1);
-  });
+  }, TIMEOUT_DO_ARQUIVO_MS);
 });
 
 /**
@@ -533,7 +544,7 @@ describe("Automático respeita o atendente escolhido (9765)", () => {
     });
     expect(velho.automatico).toBe(1);
     expect(novo.automatico).toBe(1);
-  });
+  }, TIMEOUT_DO_ARQUIVO_MS);
 
   it("com atendente escolhido, o Automático conta só o dele: zero", () => {
     const { velho, novo } = comparar({
@@ -546,5 +557,5 @@ describe("Automático respeita o atendente escolhido (9765)", () => {
     });
     expect(velho.automatico).toBe(0);
     expect(novo.automatico, "n_automatico ignorou o atendente escolhido").toBe(0);
-  });
+  }, TIMEOUT_DO_ARQUIVO_MS);
 });
