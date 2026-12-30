@@ -1787,11 +1787,13 @@ export function AgentForm(props: Props) {
                   {t(". Publish bloqueado até validar.")}
                 </p>
               ) : null}
-              <AvisoSemOuvirAudio mostrar={props.semOuvirAudio === true} />
             </Card> : <Card className="p-4" data-testid="elus-ia-gerenciada">
               <h3 className="text-sm font-medium">{t("Inteligência artificial ELUS360")}</h3>
               <p className="text-xs text-muted-foreground">{t("Configurada e gerenciada pela plataforma.")}</p>
             </Card>}
+
+            {/* O aviso é da escada de transcrição da organização, não da configuração técnica: aparece também quando a IA é gerenciada pela plataforma. */}
+            <AvisoSemOuvirAudio mostrar={props.semOuvirAudio === true} />
 
             {/* WhatsApp session */}
             <Card className="space-y-3 p-4">

@@ -88,9 +88,11 @@ describe("nome acessivel inclui valor visivel da etiqueta (WCAG 2.5.3)", () => {
     tagsDoContatoRef.current = [];
     const onChange = vi.fn();
     const { rerender } = render(<InboxFilters value={base} onChange={onChange} />);
+    abrirPainelDeFiltros();
     const vazio = screen.getByRole("button", { name: /^Filtrar por tag: Todas as tags$/ });
     expect(vazio).toHaveTextContent("Todas as tags");
     rerender(<InboxFilters value={{ ...base, tag: ["vip", "retorno"] }} onChange={onChange} />);
+    abrirPainelDeFiltros();
     const escolhido = screen.getByRole("button", { name: /^Filtrar por tag: vip\+1$/ });
     expect(escolhido).toHaveTextContent("vip+1");
   });

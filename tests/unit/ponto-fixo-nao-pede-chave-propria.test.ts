@@ -7,6 +7,13 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ escritas: [] as string[] }));
+const ORG_ID = "22222222-2222-4222-8222-222222222222";
+vi.mock("@/lib/elus360/ai-managed/server", async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  recusaConfiguracaoDeIa: vi.fn(async () => null),
+  podeGerenciarIaDaPlataforma: vi.fn(() => false),
+  lerAutonomiaIa: vi.fn(async () => ({ provider: true, model: true, credentials: true, operator_model: true })),
+}));
 vi.mock("@/lib/audit", () => ({ audit: vi.fn(async () => undefined) }));
 vi.mock("@/lib/impersonate/support", () => ({ requireSupportWrite: vi.fn(async () => null) }));
 vi.mock("@/lib/instalacao/modulos", async (o) => ({ ...(await o<object>()), moduloLigado: async () => true }));
@@ -15,7 +22,7 @@ vi.mock("@/lib/instalacao/config", async (o) => ({
   valorDaInstalacao: async () => ({ fonte: "banco", valor: "anthropic/claude-haiku-5-5" }),
 }));
 vi.mock("@/lib/auth/require-role", () => ({
-  requireRole: async () => ({ ok: true, user: { id: "u", idioma: "pt" }, org: { orgId: "org", role: "admin" } }),
+  requireRole: async () => ({ ok: true, user: { id: "u", idioma: "pt" }, org: { orgId: ORG_ID, role: "admin" } }),
 }));
 
 let modeloDoCatalogo: Record<string, unknown> | null = null;
@@ -23,7 +30,7 @@ const banco = {
   from: (tabela: string) => {
     const linha = tabela === "ai_purpose_bindings" ? null
       : tabela === "ai_models" ? modeloDoCatalogo
-      : tabela === "cobranca_assinaturas" ? { organization_id: "org" }
+      : tabela === "cobranca_assinaturas" ? { organization_id: ORG_ID }
       : tabela === "organizations" ? { settings: { llm: { provider: "anthropic", default_model: "claude-haiku-5-5" } } }
       : null;
     const cadeia: Record<string, unknown> = { maybeSingle: async () => ({ data: linha, error: null }) };
@@ -31,7 +38,25 @@ const banco = {
     for (const m of ["insert", "update", "upsert", "delete"]) cadeia[m] = () => { h.escritas.push(`${m}:${tabela}`); return cadeia; };
     return cadeia;
   },
-  rpc: async () => ({ data: null, error: null }),
+  rpc: async (nome: string, args: Record<string, unknown> = {}) => {
+    h.escritas.push(`rpc:${nome}`);
+    if (nome !== "fn_elus_ai_purpose_binding_write_guarded") return { data: null, error: { message: `rpc não dublada: ${nome}` } };
+    const valores = (args.p_values ?? {}) as Record<string, unknown>;
+    return {
+      data: {
+        id: "b1",
+        organization_id: ORG_ID,
+        purpose: args.p_purpose,
+        provider: valores.provider,
+        model_id: valores.model_id,
+        credential_id: valores.credential_id ?? null,
+        base_url: valores.base_url ?? null,
+        languages: valores.languages ?? null,
+        is_enabled: valores.is_enabled ?? true,
+      },
+      error: null,
+    };
+  },
 };
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => banco }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => banco }));
@@ -55,13 +80,13 @@ describe("lista do dono preenchida, empresa com plano e sem chave própria", () 
     const res = await put({ purpose: "transcricao_de_audio", provider: "openai", model_id: "whisper-1" });
     const corpo = await res.json();
     expect(corpo?.error?.code).not.toBe("model_requires_own_key");
-    expect(h.escritas).toContain("upsert:ai_purpose_bindings");
+    expect(h.escritas).toEqual(["rpc:fn_elus_ai_purpose_binding_write_guarded"]);
   });
   it("embedding 'Automático' (openai/text-embedding-3-small) é gravado", async () => {
     modeloDoCatalogo = { model_id: "text-embedding-3-small", supports_tools: false, supports_vision: false };
     const res = await put({ purpose: "embedding_indexar", provider: "openai", model_id: "text-embedding-3-small" });
     const corpo = await res.json();
     expect(corpo?.error?.code).not.toBe("model_requires_own_key");
-    expect(h.escritas).toContain("upsert:ai_purpose_bindings");
+    expect(h.escritas).toEqual(["rpc:fn_elus_ai_purpose_binding_write_guarded"]);
   });
 });
