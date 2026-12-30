@@ -22,10 +22,26 @@
   ],
   "resolutions": [
     {
+      "path": ".github/workflows/ci.yml",
+      "stages": [
+        "eda4e8462279e716d946407d2335b579d9edf1e1",
+        "862fd9d2b1f035441c5b7394dafe72b1286a98a5",
+        "b6f11fd100d534a68ce8fb15fc453dc6acfbe120"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Preserva o gate documental ELUS (elus-doc-scope), runner público ubuntu-24.04 e testes operacionais ELUS; adota a numeração upstream de 12 partes (operacional na parte 11) e mantém verify/invariants condicionados ao escopo.",
+      "result_blob": "c70d4531c0bfbd8d1f1a094161cebeacec3b3022"
+    },
+    {
       "path": "README.md",
       "stages": [
-        "3b788800ebaf1719db66ce33808c12dc6a00d519",
-        "4a687dd6f8a4c60b43300b9831eef8d0fa06a434",
+        "44d5675a8584cd022eb4d449fa56aa2b31b9fef2",
+        "9bcddae21fc507942f28aabbcccc1aca8e0b3a6b",
         "c9cb9d25b4e2f4dae0f5f27b1752471f90ba43f6"
       ],
       "modes": [
@@ -40,8 +56,8 @@
     {
       "path": "README.en.md",
       "stages": [
-        "64e0584b57c5841ad7f976eb14fd474123507ffb",
-        "f7e3b3b6ee11e11a96c280568cfec6b02443b608",
+        "01557547d763833a8119d9b6cee188821d573c85",
+        "f6b390532cbc0dd25e96fb792befaef8bc7112f3",
         "52f8bcc59377d94786ff68d558de18b56425557d"
       ],
       "modes": [
@@ -56,8 +72,8 @@
     {
       "path": "README.es.md",
       "stages": [
-        "1d8f38fcf63bb1f3cd6cdcc99f8bbe6aa83ed710",
-        "c6b87659155ac1a2b9567074a8a7babd120acd96",
+        "40a39af11f83110cf1849d519c7b897a73b12008",
+        "edb53e3f0e4f58288a8f7e6308a9b8c7ec8c8b2c",
         "613f8e2e0f379a9e806423bb33694ebc8253195b"
       ],
       "modes": [
@@ -72,8 +88,8 @@
     {
       "path": "app/api/v1/ai/providers/route.ts",
       "stages": [
-        "e28199e4028d7a0ed2bfcfb7a172d2614f388d3b",
-        "a21b3fa541b0fe1b69a3593503d2592ad1d97cc4",
+        "554f4c5800503d4d4c00dd1934818e05f4f1c7c6",
+        "5fe8904699c2711eaf78e1898489dd3531e1a4ab",
         "efafa68e389e52d2c10cc709ea96d8d098f153f7"
       ],
       "modes": [
@@ -84,6 +100,54 @@
       "strategy": "materialized",
       "reason": "Mantém short-circuit idempotente ELUS e a escrita via RPC guardada fn_elus_ai_purpose_binding_write_guarded/fn_elus_ai_default_write_guarded; incorpora a régua de modelos do plano (modelosDoPlano) do upstream no PUT e no PATCH.",
       "result_blob": "c3681a6d28a1b7716a45fca53859f0e1f47a600a"
+    },
+    {
+      "path": "app/app/ai/agents/[id]/_components/AgentForm.tsx",
+      "stages": [
+        "8b6218031fce0b0f136468659fad210cbc07aafe",
+        "581eecd395784f8f56ff0f9e2ba6825fddeb99f5",
+        "e297d525d6555abaef786148e1d5074b5cd982c9"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Combina a experiência upstream (AvisoSemOuvirAudio no formulário técnico) com os controles ELUS de autonomia técnica e o cartão de IA gerenciada; RPC transacional segue única escrita.",
+      "result_blob": "247bad33937e006ec5695ffb3cb8c3a7a0046a25"
+    },
+    {
+      "path": "app/app/ai/agents/new/page.tsx",
+      "stages": [
+        "940dd71d8bb01de3c9aeed4f8d2858dced6eccbf",
+        "ae693ab722bdf9bc81b7fee911ef1cd3eecc69ef",
+        "c77bd33aea098830a4e261f68beb5282cd73833e"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Mantém os imports ELUS de autonomia (lerAutonomiaIa/AUTONOMIA_IA_PADRAO) e incorpora gatilhoDaCompaction do upstream.",
+      "result_blob": "c7b1e28d095815aad56fb61007f74ad01ee5a0cf"
+    },
+    {
+      "path": "curso/licoes/desempenho.json",
+      "stages": [
+        "d9c2bc76e623ac568de1e5105051b63cfc2b9783",
+        "8080a0c3273d45e521e34621f0ae00bc9a2edb7b",
+        "a25d7ab972d03d028caaa0c06704ba2399d10376"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Adota a copy funcional upstream da contagem unificada de passagens preservando o nome ELUS360 (em vez de Deskcomm).",
+      "result_blob": "4a042b810fe1f1d58c66dbc86abc9b25980ba97c"
     },
     {
       "path": "lib/ai/pontos/padrao-da-organizacao.ts",
@@ -104,8 +168,8 @@
     {
       "path": "supabase/baseline.sql",
       "stages": [
-        "da9ea1f7db81535be242851a27b164d059a5ac2a",
-        "0aa495369e051dda6244957fe1e8fcad19252beb",
+        "5edb615e7e5a653717fb551871d69f12d3d79ccc",
+        "71ea2afdb21812ee107275964af4ca4f6e430db8",
         "13be475e8547bdb6fa24e2d1c40b2fb34bd1c948"
       ],
       "modes": [
@@ -146,9 +210,209 @@
           "44332330608f04798392a9782744cfb39a761eb9"
         ]
       ]
+    },
+    {
+      "path": "tests/unit/i18n-6630-textos-montados-na-hora.test.ts",
+      "stages": [
+        "c78c217226c40c12baa5419c3e01fbc92cba2372",
+        "e7a6d00e91ef9221cf559cb514db850f877d994f",
+        "7d754e87682952e311a8824078132f6fd1e6fd3c"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Adota as chaves/fixtures upstream novas (Texto/Remover regra, AttendantsClient e demais) e mantém a exclusão ELUS da chave de rascunho parcial (transação única guardada): 21 chaves para 20 montagens.",
+      "result_blob": "b0fd8a0fdf7d4f510a1d31cf3f6ae1942c2c935f"
     }
   ],
   "delta_migrations": [
+    {
+      "path": "supabase/migrations/20261220140000_9779_conta_de_recebimento_entrega1.sql",
+      "number": 9779,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "aditiva/restritiva idempotente: tabela organization_payment_gateways, view safe, grants por coluna e RLS sem anon"
+    },
+    {
+      "path": "supabase/migrations/20261224150000_9803_memoria_lida_pela_gestao.sql",
+      "number": 9803,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "restritiva idempotente: policies de leitura da memoria e propostas da IA restritas a manager+"
+    },
+    {
+      "path": "supabase/migrations/20261224160000_9804_contato_pessoal_da_pessoa_do_cadastro.sql",
+      "number": 9804,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "restritiva idempotente: campo calculado contato_pessoal em people executavel so por service_role"
+    },
+    {
+      "path": "supabase/migrations/20261224163500_9806_contagens_do_inbox_sem_jit.sql",
+      "number": 9806,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "redefinicao idempotente: fn_inbox_contagens com set jit = off, sem mudar assinatura/grants"
+    },
+    {
+      "path": "supabase/migrations/20261224170000_9805_proposta_segue_o_negocio.sql",
+      "number": 9805,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "restritiva idempotente: policies de proposta/central seguem o negocio ou a conversa"
+    },
+    {
+      "path": "supabase/migrations/20261224180000_9802_indicacao_repasses.sql",
+      "number": 9802,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "aditiva/restritiva idempotente: tabela indicacao_repasses so service_role, estorno auditado sem apagar"
+    },
+    {
+      "path": "supabase/migrations/20261225100000_9807_faturacao_do_negocio.sql",
+      "number": 9807,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "aditiva idempotente: colunas billing_* em crm_leads"
+    },
+    {
+      "path": "supabase/migrations/20261225100100_9808_faturacao_do_negocio_na_anonimizacao.sql",
+      "number": 9808,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "redefinicao idempotente: anonimizacao do contato redige tambem billing_* do negocio"
+    },
+    {
+      "path": "supabase/migrations/20261225100200_9809_faturacao_acompanha_a_troca_de_funil.sql",
+      "number": 9809,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "redefinicao idempotente: troca de funil leva billing_* no clone"
+    },
+    {
+      "path": "supabase/migrations/20261227130000_9821_inscricao_encerrada_nao_deixa_turno_na_fila.sql",
+      "number": 9821,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "redefinicao/restritiva idempotente: encerra followup_turn pendente quando a inscricao termina"
+    },
+    {
+      "path": "supabase/migrations/20261228040000_9823_dono_aceita_convite_antes_de_pagar.sql",
+      "number": 9823,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "redefinicao idempotente: dono aceita convite de empresa suspensa e motivo proprio de recusa (sem DDL destrutiva)"
+    },
+    {
+      "path": "supabase/migrations/20261228140000_9797_comando_da_conversa_uma_vez_por_numero.sql",
+      "number": 9797,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "redefinicao idempotente: comando_da_conversa resolve o numero uma vez por consulta"
+    },
+    {
+      "path": "supabase/migrations/20261228150000_9799_passagens_para_pessoa_conta_unica.sql",
+      "number": 9799,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "redefinicao/aditiva idempotente: passagens para pessoa em conta unica + indice; assinaturas e grants inalterados"
+    },
+    {
+      "path": "supabase/migrations/20261228210000_9826_leitura_do_atendimento_segue_quem_atende.sql",
+      "number": 9826,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "restritiva idempotente: leitura do atendimento por conversa/negocio e grants por coluna; tabelas internas so servidor"
+    },
+    {
+      "path": "supabase/migrations/20261228230000_9800_lembrete_da_agenda_por_email.sql",
+      "number": 9800,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "aditiva idempotente: coluna reminder_email_enabled desligada por padrao"
+    },
+    {
+      "path": "supabase/migrations/20261229044416_9829_contato_na_carteira_segue_o_dono.sql",
+      "number": 9829,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "redefinicao/restritiva idempotente: contato da carteira segue o dono (fn_contact_visivel_por_dono)"
+    },
+    {
+      "path": "supabase/migrations/20261229050000_9830_uso_das_capacidades_conta_o_atendimento_real.sql",
+      "number": 9830,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "redefinicao idempotente: uso das capacidades conta atendimento real via metadata.actor_id"
+    },
+    {
+      "path": "supabase/migrations/20261229140001_9833_recibo_da_api_so_do_servidor.sql",
+      "number": 9833,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "restritiva idempotente: idempotency_keys com privilegio so service_role"
+    },
+    {
+      "path": "supabase/migrations/20261229162655_9837_cobranca_na_conversa.sql",
+      "number": 9837,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "aditiva/restritiva idempotente: pagamento_recebimentos, eventos do servidor e avisos da Central"
+    },
+    {
+      "path": "supabase/migrations/20261229162710_9838_cobranca_depois.sql",
+      "number": 9838,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "aditiva idempotente: colunas de validade/devolucao/baixa manual em pagamento_recebimentos"
+    },
+    {
+      "path": "supabase/migrations/20261229162725_9839_a_ia_cobra.sql",
+      "number": 9839,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "aditiva idempotente: status sugerida, agente e proposta na cobranca + freio em ai_agents"
+    },
+    {
+      "path": "supabase/migrations/20261229170000_9842_trabalhadores_base.sql",
+      "number": 9842,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "aditiva idempotente: funcoes do modulo opcional trabalhadores (tabelas so apos provisionar; dados so servidor)"
+    },
+    {
+      "path": "supabase/migrations/20261229175231_9841_lembrete_e_followup_da_cobranca.sql",
+      "number": 9841,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "aditiva idempotente: carimbos de lembrete e followup_enrollments.recebimento_id"
+    },
     {
       "path": "supabase/migrations/20261228160000_9825_instalar_modulo_nao_trava_o_nucleo.sql",
       "number": 9825,
