@@ -35,6 +35,7 @@ const banco = {
     const linha = tabela === "ai_purpose_bindings" ? h.atual
       : tabela === "ai_models" ? { model_id: "claude-sonnet-5-5", supports_tools: true, supports_vision: true }
       : tabela === "ai_agent_versions" ? { id: "v", provider: "anthropic", model: "claude-sonnet-5-5", credential_id: null, channel_session_id: null }
+      : tabela === "organizations" ? { settings: { llm: { provider: "anthropic", default_model: "claude-sonnet-5-5" } } }
       : null;
     // A chave da empresa responde por FILTRO, como o PostgREST: desativada ou nunca conferida
     // só aparece para quem não perguntou por isso.
@@ -119,7 +120,7 @@ describe("o modelo que o plano não paga", () => {
   });
 
   it("⭐ a tarefa que já usava o modelo pode ser regravada (ligar e desligar)", async () => {
-    h.atual = { provider: "anthropic", model_id: "claude-sonnet-5-5" };
+    h.atual = { id: "b1", organization_id: ORG_ID, purpose: "followup_turn", provider: "anthropic", model_id: "claude-sonnet-5-5", credential_id: null, base_url: null, languages: null, is_enabled: true };
     await trocarPonto(pedido({ ...PONTO, is_enabled: false }, "PUT"));
     expect(h.escritas).toEqual(["rpc:fn_elus_ai_purpose_binding_write_guarded"]);
   });
