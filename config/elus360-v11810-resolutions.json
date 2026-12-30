@@ -115,7 +115,7 @@
       ],
       "strategy": "materialized",
       "reason": "Combina a experiência upstream (AvisoSemOuvirAudio no formulário técnico) com os controles ELUS de autonomia técnica e o cartão de IA gerenciada; RPC transacional segue única escrita.",
-      "result_blob": "247bad33937e006ec5695ffb3cb8c3a7a0046a25"
+      "result_blob": "ee50929603f195e79d8532f40e1d968a00436ebc"
     },
     {
       "path": "app/app/ai/agents/new/page.tsx",
