@@ -258,8 +258,10 @@ jobs:
     name: PostgreSQL disposable baseline, RLS and idempotency
     runs-on: ubuntu-24.04
     # Duas execucoes cortadas aos 35 min no run 48125415869, durante invariantes.
-    # Mesmo teto da matriz invariants-majors (ci.yml); cobertura integral preservada.
-    timeout-minutes: 60
+    # O delta coalescido v1.178.0–v1.181.0 adicionou invariantes e a suite passou
+    # de 60 min (869/914 arquivos antes do corte); usa o harness oficial de 2
+    # workers (um container isolado por worker, banco novo por arquivo) e teto 75.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
@@ -282,6 +284,7 @@ jobs:
       - name: PostgreSQL install/update/RLS with pinned official release compatibility
         env:
           CONFERENCIA_KIT_RELEASE: "v1.102.0"
+          TEST_DB_WORKERS: "2"
         run: pnpm test:db
 
   db-update:
