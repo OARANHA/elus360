@@ -134,13 +134,12 @@ function duble(opcoes: OpcoesDoDuble = {}) {
         const alvos = aplicar();
         return { data: alvos[0] ? { id: alvos[0].id } : null, error: null };
       },
-      // Sem `.select()`, o PostgREST devolve `{ data: null }` — é o que a
-      // gravação do recibo terminal recebe, e ela não olha o retorno.
+      // As linhas alteradas: vazio é a reserva que já não é desta tentativa.
       then: (aoResolver?: ((v: unknown) => unknown) | null) => {
         atualizacoes.push({ patch, filtros: [...filtros] });
         eventos.push("recibo");
-        aplicar();
-        return Promise.resolve({ data: null, error: null }).then(aoResolver ?? ((v) => v));
+        const alvos = aplicar();
+        return Promise.resolve({ data: alvos.map((l) => ({ id: l.id })), error: null }).then(aoResolver ?? ((v) => v));
       },
     };
     return builder;
@@ -193,6 +192,7 @@ function duble(opcoes: OpcoesDoDuble = {}) {
           ? { select: () => selecao(), insert: (l: Linha) => insercao(l), update: (p: Linha) => gravacao(p) }
           : {},
     },
+    linhas,
     inseridos,
     atualizacoes,
     eventos,
@@ -282,6 +282,8 @@ describe("comIdempotencia", () => {
       ["key", CHAVE],
       ["endpoint", ENDPOINT],
       ["request_hash", hashDaColuna(hashDoCorpoPadrao)],
+      // O bilhete: só a reserva DESTA tentativa.
+      ["expires_at", RESERVA_VIVA],
     ]);
   });
 
@@ -458,6 +460,8 @@ describe("comIdempotencia", () => {
       ["key", CHAVE],
       ["endpoint", ENDPOINT],
       ["request_hash", hashDaColuna(hashDoCorpoPadrao)],
+      // O bilhete: só a reserva DESTA tentativa.
+      ["expires_at", RESERVA_VIVA],
     ]);
 
     const executar = vi.fn(async () => ({ resposta: { id: "t1" }, status: 201 }));
@@ -465,6 +469,34 @@ describe("comIdempotencia", () => {
 
     expect(retentativa).toEqual({ tipo: "executou", resposta: { id: "t1" }, status: 201 });
     expect(executar).toHaveBeenCalledTimes(1);
+  });
+
+  it("(13) a tentativa que passou da janela não escreve por cima da que assumiu a chave", async () => {
+    const d = duble();
+    const daOutra = { status_code: 201, response_body: { id: "da-outra" }, expires_at: RECIBO_VALIDO };
+    const assumir = () => {
+      Object.assign(d.linhas[0]!, daOutra);
+    };
+    await comIdempotencia(entrada(d, async () => { assumir(); return { resposta: { id: "atrasada" }, status: 201 }; }));
+    expect(d.linhas[0]).toMatchObject(daOutra);
+  });
+
+  it("(14) `exigeReserva`: sem reserva gravada, o efeito não roda", async () => {
+    const d = duble({ erroNoInsert: { code: "08006" } });
+    const executar = vi.fn(async () => ({ resposta: { id: "t1" }, status: 201 }));
+    await expect(comIdempotencia({ ...entrada(d, executar), exigeReserva: true })).rejects.toThrow("reserva_da_chave_falhou");
+    expect(executar).not.toHaveBeenCalled();
+  });
+
+  it("(15) `exigeReserva`: quem falhou depois de perder a chave recebe o recibo da que assumiu", async () => {
+    const d = duble();
+    const executar = async () => {
+      Object.assign(d.linhas[0]!, { status_code: 201, response_body: { id: "da-outra" }, expires_at: RECIBO_VALIDO });
+      throw new Error("horário ocupado");
+    };
+    expect(await comIdempotencia({ ...entrada(d, executar), exigeReserva: true })).toEqual({
+      tipo: "replay", resposta: { id: "da-outra" }, status: 201,
+    });
   });
 });
 
@@ -481,5 +513,34 @@ describe("a fronteira da coluna `bytea` (request_hash)", () => {
     // nenhum — erra para o lado do conflito, nunca do replay indevido.
     expect(hashLido({ inesperado: true })).toBeNull();
     expect(hashLido(null)).toBeNull();
+  });
+});
+
+describe("o hash mudou de versão: `corpoDaVersaoAnterior`", () => {
+  const ANTIGO = { title: "Boas-vindas", escolhido_pelo_servidor: "t1" };
+  const repetir = async (linha: Linha, corpoDaVersaoAnterior?: (r: unknown) => Promise<unknown>) => {
+    const executar = vi.fn(async () => ({ resposta: { id: "DUPLICADO" }, status: 201 }));
+    const d = duble({ linhas: [linha] });
+    const desfecho = await comIdempotencia({ ...entrada(d, executar), ...(corpoDaVersaoAnterior ? { corpoDaVersaoAnterior } : {}) });
+    expect(executar).not.toHaveBeenCalled();
+    return desfecho.tipo;
+  };
+  const refazer = async (r: unknown) => ({ ...CORPO, escolhido_pelo_servidor: (r as { id: string }).id });
+  const antigo = { request_hash: hashDaColuna(hashDoCorpo(ANTIGO)) };
+
+  it("recibo antigo do MESMO pedido: replay, nunca um segundo efeito", async () => {
+    expect(await repetir(recibo(antigo), refazer)).toBe("replay");
+  });
+
+  it.each([
+    ["o corpo refeito é de outro pedido", async () => ({ title: "Outro" })],
+    ["não há como refazer o corpo", async () => null],
+    ["ninguém ensinou a refazer", undefined],
+  ])("%s: conflito", async (_caso, refaz) => {
+    expect(await repetir(recibo(antigo), refaz)).toBe("conflito");
+  });
+
+  it("reserva antiga ainda em curso: em_curso, porque não há resposta para comparar", async () => {
+    expect(await repetir(reserva(antigo), refazer)).toBe("em_curso");
   });
 });

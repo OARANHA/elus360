@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "base_head": "c72eaf438211cc34d6d80ddd56785583c82511b4",
+  "target_sha": "34d6f1cccf72d3880973f851693519aed6810487",
+  "merge_base": "ab4aff3a664b3d8928eb23b1b881858927aec52f",
+  "requires_attention": [
+    {
+      "release": "v1.179.0",
+      "item": "Formulario Respondi sem assinatura deixa de autorizar IA/marketing",
+      "tratamento": "Adotado o comportamento upstream: o sim de formulario sem assinatura nao grava autorizacao de marketing nem libera IA; ELUS mantem escrita de IA gerenciada somente pela RPC transacional guardada e o contato pessoal fora da leitura por token (9804/9795/9798)."
+    },
+    {
+      "release": "v1.179.0",
+      "item": "Desmarcar contato pessoal passa a ser so pela tela",
+      "tratamento": "Adotado o bloqueio upstream (403 pela API); preservadas as policies e campos calculados de contato pessoal (9795/9798/9804) sem afrouxar isolamento."
+    },
+    {
+      "release": "v1.181.0",
+      "item": "Custo maximo por atendimento definido no agente passa a valer",
+      "tratamento": "Adotado o comportamento upstream (freio de custo passa a ser aplicado). Nenhum agente e alterado pela absorcao; revisao operacional dos agentes publicados fica para o deploy, sem DDL nem gasto nesta entrega."
+    }
+  ],
+  "resolutions": [
+    {
+      "path": "README.md",
+      "stages": [
+        "3b788800ebaf1719db66ce33808c12dc6a00d519",
+        "4a687dd6f8a4c60b43300b9831eef8d0fa06a434",
+        "c9cb9d25b4e2f4dae0f5f27b1752471f90ba43f6"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Identidade ELUS360, créditos e MCP público preservados; bloco promocional HostGator upstream não sobrescreve a nota operacional ELUS.",
+      "result_blob": "4a687dd6f8a4c60b43300b9831eef8d0fa06a434"
+    },
+    {
+      "path": "README.en.md",
+      "stages": [
+        "64e0584b57c5841ad7f976eb14fd474123507ffb",
+        "f7e3b3b6ee11e11a96c280568cfec6b02443b608",
+        "52f8bcc59377d94786ff68d558de18b56425557d"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Identidade ELUS360, créditos e MCP público preservados; bloco promocional HostGator upstream não sobrescreve a nota operacional ELUS.",
+      "result_blob": "f7e3b3b6ee11e11a96c280568cfec6b02443b608"
+    },
+    {
+      "path": "README.es.md",
+      "stages": [
+        "1d8f38fcf63bb1f3cd6cdcc99f8bbe6aa83ed710",
+        "c6b87659155ac1a2b9567074a8a7babd120acd96",
+        "613f8e2e0f379a9e806423bb33694ebc8253195b"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Identidade ELUS360, créditos e MCP público preservados; bloco promocional HostGator upstream não sobrescreve a nota operacional ELUS.",
+      "result_blob": "c6b87659155ac1a2b9567074a8a7babd120acd96"
+    },
+    {
+      "path": "app/api/v1/ai/providers/route.ts",
+      "stages": [
+        "e28199e4028d7a0ed2bfcfb7a172d2614f388d3b",
+        "a21b3fa541b0fe1b69a3593503d2592ad1d97cc4",
+        "efafa68e389e52d2c10cc709ea96d8d098f153f7"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Mantém short-circuit idempotente ELUS e a escrita via RPC guardada fn_elus_ai_purpose_binding_write_guarded/fn_elus_ai_default_write_guarded; incorpora a régua de modelos do plano (modelosDoPlano) do upstream no PUT e no PATCH.",
+      "result_blob": "c3681a6d28a1b7716a45fca53859f0e1f47a600a"
+    },
+    {
+      "path": "lib/ai/pontos/padrao-da-organizacao.ts",
+      "stages": [
+        "83a1af7b60103212cd85ad661aed09b508608dd3",
+        "4b0f210e9532df8604eaa3d67354d9fec27727c3",
+        "29447539813d5f81d39247167de13204faf6f563"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "materialized",
+      "reason": "Adota o tipo de origem upstream (Extract<EscolhaDeModelo>) e preserva o modeloExplicito/origem \"configurado\" da IA incluída ELUS.",
+      "result_blob": "84cfaae569bdcb454fc30ac81e5557fb51d4875e"
+    },
+    {
+      "path": "supabase/baseline.sql",
+      "stages": [
+        "da9ea1f7db81535be242851a27b164d059a5ac2a",
+        "0aa495369e051dda6244957fe1e8fcad19252beb",
+        "13be475e8547bdb6fa24e2d1c40b2fb34bd1c948"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "baseline_forward",
+      "reason": "Baseline oficial DeskcommCRM v1.181.0 (varredura anon removida da posição original) + forwards ELUS 9900–9906 imutáveis + VARREDURA anon única no final; zero create function/grant a anon depois da varredura.",
+      "result_blob": "0a4b17ba7e019dcd2d84b27d91e75d0b20cf9a33",
+      "migrations": [
+        [
+          "supabase/migrations/20261028235959_9900_elus_ai_autonomy_guarded.sql",
+          "b4fd132fdd482c017a823f2baf013b20b2850c2d"
+        ],
+        [
+          "supabase/migrations/20261106140000_9901_elus_ai_agent_create_fields.sql",
+          "b91a939129f637db5f8bbc74019ac9694d335a93"
+        ],
+        [
+          "supabase/migrations/20261106160000_9902_elus_molde_chutes_pt409.sql",
+          "f718675d50b4ae1dc81373b15139acda4767ec13"
+        ],
+        [
+          "supabase/migrations/20261106170000_9903_elus_agent_version_columns.sql",
+          "7d6af15a5306912fe3b1fe595ff277a56a7afbb6"
+        ],
+        [
+          "supabase/migrations/20261219060000_9904_elus_guarded_transcription_languages.sql",
+          "95d392c6fa8e4e03459fd3ad95321c5bab364df1"
+        ],
+        [
+          "supabase/migrations/20261220010000_9905_elus_molde_sem_chutes.sql",
+          "707333c9557bcb2f5e6cf2cf8f82fdb8e1233f45"
+        ],
+        [
+          "supabase/migrations/20261223150000_9906_elus_guard_reserva_de_modelo.sql",
+          "44332330608f04798392a9782744cfb39a761eb9"
+        ]
+      ]
+    }
+  ],
+  "delta_migrations": [
+    {
+      "path": "supabase/migrations/20261228160000_9825_instalar_modulo_nao_trava_o_nucleo.sql",
+      "number": 9825,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "aditiva/restritiva idempotente: create or replace fn_aplicar_travas_de_suporte refaz policies support_write_* só onde faltam/diferem, sem DDL destrutiva de tabela/dado"
+    },
+    {
+      "path": "supabase/migrations/20261228220000_9828_nao_juntar_grupo_com_pessoa.sql",
+      "number": 9828,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "restritiva idempotente: create or replace fn_mesclar_contatos com recusa grupo_com_pessoa (22023) antes de gravar; sem DDL destrutiva de tabela/dado"
+    },
+    {
+      "path": "supabase/migrations/20261229140002_9834_leitura_de_campanha_e_do_registro_de_envio.sql",
+      "number": 9834,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "restritiva idempotente: RLS de campaign_recipients só manager+ e before_send_traces seguindo visibilidade da conversa; grants por coluna; sem DDL destrutiva"
+    },
+    {
+      "path": "supabase/migrations/20261229183344_9844_recusa_da_ia_presa_ao_titular.sql",
+      "number": 9844,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "restritiva/aditiva idempotente: funções e gatilhos prendem recusa de IA ao titular (número/lid/extras), índices if not exists e backfill de metadados declined_* em consent jsonb; sem drop de tabela/coluna nem remoção de dados"
+    },
+    {
+      "path": "supabase/migrations/20261230093924_9845_agenda_dos_colegas_todos_os_setores.sql",
+      "number": 9845,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "aditiva corretiva idempotente: create or replace fn_regra_dos_colegas_na_agenda e fn_colegas_podem_mexer_na_agenda julgam por todos os setores; sem DDL de tabela"
+    },
+    {
+      "path": "supabase/migrations/20261230121702_9846_efeito_da_agenda_com_recibo.sql",
+      "number": 9846,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "aditiva idempotente: create or replace fn_agenda_grava_recibo e fn_agenda_com_recibo gravam compromisso e recibo da Idempotency-Key na mesma transação; sem DDL de tabela/coluna"
+    }
+  ]
+}

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "release": "v1.180.0",
-  "expected_sha": "e5fb75b75ab8d631247004283ebec937d288ff67",
+  "release": "v1.181.0",
+  "expected_sha": "34d6f1cccf72d3880973f851693519aed6810487",
   "base_head": "c72eaf438211cc34d6d80ddd56785583c82511b4",
   "expected_merge_base": "ab4aff3a664b3d8928eb23b1b881858927aec52f",
-  "resolution_manifest": "config/elus360-v11800-resolutions.json"
+  "resolution_manifest": "config/elus360-v11810-resolutions.json"
 }
