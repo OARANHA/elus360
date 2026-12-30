@@ -120,7 +120,7 @@ describe("o modelo que o plano não paga", () => {
   });
 
   it("⭐ a tarefa que já usava o modelo pode ser regravada (ligar e desligar)", async () => {
-    h.atual = { id: "b1", organization_id: ORG_ID, purpose: "followup_turn", provider: "anthropic", model_id: "claude-sonnet-5-5", credential_id: null, base_url: null, languages: null, is_enabled: true };
+    h.atual = { id: "66666666-6666-4666-8666-666666666666", organization_id: ORG_ID, purpose: "followup_turn", provider: "anthropic", model_id: "claude-sonnet-5-5", credential_id: null, base_url: null, languages: null, is_enabled: true };
     await trocarPonto(pedido({ ...PONTO, is_enabled: false }, "PUT"));
     expect(h.escritas).toEqual(["rpc:fn_elus_ai_purpose_binding_write_guarded"]);
   });
