@@ -196,7 +196,7 @@ def verify_materialized_target():
     custom = []
     for path, blob in pins:
         is_new = ((tag == 'v1.159.0' and path == new_forward) or (tag == 'v1.160.0' and path == post_target_forward)
-                  or (tag in ('v1.177.0', 'v1.180.0') and path == reserve_forward))
+                  or (tag == 'v1.177.0' and path == reserve_forward))
         if (path in expected or current_tree.get(path) != blob or
                 (path in base_tree if is_new else base_tree.get(path) != blob)):
             fail('ELUS migration not byte-exact to its pin: ' + path)
