@@ -6,6 +6,7 @@ import { listSelectableChannels } from "@/lib/channels/selectable";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { idsDosProvedoresOferecidos } from "@/lib/ai/pontos/provedores-oferecidos";
+import { agenteFicaSemOuvirAudio } from "@/lib/ai/pontos/transcricao-da-organizacao";
 import type { AgentRow } from "@/hooks/ai/useAgent";
 import type { AgentVersionRow } from "@/hooks/ai/useAgentVersions";
 import type { CredentialRow } from "@/hooks/ai/useCredentials";
@@ -23,6 +24,7 @@ import type { CoberturaPorFunil } from "./_components/FunisDoAgente";
 import { lerAmbiente } from "@/lib/instalacao/ambiente";
 import { moduloLigado } from "@/lib/instalacao/modulos";
 import { impressaoDaVersao } from "@/lib/ai/agents/impressao-da-versao";
+import { gatilhoDaCompaction } from "@/lib/ai/agents/gatilho-da-compaction";
 import { escolherVersoesDaTela } from "@/lib/ai/agents/versoes-da-tela";
 import { fusoUtilizavel } from "@/lib/tempo/fusos";
 import { materiaisParaATela, type LinhaDoAcervo } from "@/lib/ai/knowledge/leitura-sem-preparo";
@@ -269,6 +271,10 @@ export default async function AgentEditorPage({ params }: { params: Promise<{ id
         credentials={credentials}
         provedoresDaInstalacao={provedoresDaInstalacao()}
         provedoresOferecidos={await idsDosProvedoresOferecidos(createAdminClient())}
+        semOuvirAudio={await agenteFicaSemOuvirAudio(supabase, activeOrg.orgId, {
+          organizacao: orgRes,
+          credenciais: credentialsRes,
+        })}
         provedorPadrao={llmDaOrg?.provider}
         modeloPadrao={llmDaOrg?.default_model}
         channelSessions={channelSessions}
@@ -286,6 +292,7 @@ export default async function AgentEditorPage({ params }: { params: Promise<{ id
         readOnly={readOnly}
         organizationTimezone={fusoUtilizavel(activeOrg.timezone)}
         mcpPorAgente={await moduloLigado(createAdminClient(), "mcp_por_agente")}
+        gatilhoDaCompaction={gatilhoDaCompaction()}
       />
     </div>
   );

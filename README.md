@@ -68,7 +68,7 @@ Se faltar Docker, o instalador pergunta e instala sozinho.
 |---|---|
 | **VPS com Docker** | Qualquer VPS compatível com Docker; 4 GB de RAM recomendados |
 | **Domínio** | Um registro **A** apontando pro IP da VPS (ex.: `crm.suaempresa.com.br`) |
-| **Banco** | Conta grátis no [supabase.com](https://supabase.com) — 3 chaves + connection string do **Session pooler**. Se o projeto ficar fora do ar parado (`522` ou `PGRST002` por horas), o compute Nano do plano grátis pode não bastar: [veja o runbook](docs/runbooks/custo-e-cota-do-supabase.md#6-quando-o-compute-nano-do-plano-grátis-não-basta). Outro caminho é o [Supabase na mesma VPS](.agents/skills/elus360-instalar/references/supabase-local.md), com o `hostgator-setup-kit/install-single-server.sh`: 4 GB de RAM no mínimo, 8 recomendados e uns 40 GB de disco — só para instalação nova |
+| **Banco** | Conta grátis no [supabase.com](https://supabase.com) — 3 chaves + connection string do **Session pooler**. Se o projeto ficar fora do ar parado (`522` ou `PGRST002` por horas), o compute Nano do plano grátis pode não bastar: [veja o runbook](docs/runbooks/custo-e-cota-do-supabase.md#6-quando-o-compute-nano-do-plano-grátis-não-basta). Nesse caso, o *Restart project* no painel devolve o serviço; para estabilidade, o próximo passo a testar é um plano pago com compute **Micro (1 GB)** — o custo e as ressalvas estão na mesma seção. Não está medido que o Micro resolva sozinho. Outro caminho é o [Supabase na mesma VPS](.agents/skills/elus360-instalar/references/supabase-local.md), com o `hostgator-setup-kit/install-single-server.sh`: 4 GB de RAM no mínimo, 8 recomendados e uns 40 GB de disco — só para instalação nova |
 | **IA** | Uma chave de **OpenRouter**, **Anthropic** ou **OpenAI** — o instalador pergunta qual você quer |
 | **WhatsApp** | Seu número, conectado por QR code no onboarding (ou o canal oficial da Meta) |
 
@@ -521,7 +521,8 @@ Pra **vulnerabilidades de segurança**, **NÃO abra issue pública** — use o [
 - **Fundação & plataforma** — auth (MFA pra admin), multi-tenancy com RLS + teste de isolamento, RBAC 4 papéis, audit log append-only, onboarding de tenant.
 - **Atendimento WhatsApp** — inbox 3 painéis em tempo real, conexões multi-número por **QR (WAHA)** ou **canal oficial da Meta** (templates aprovados e sincronizados), mídia via Storage, anti-banimento (throttle + jitter + janela de horário), STOP detection.
 - **CRM & pedidos** — kanban com vocabulário configurável por nicho (fractional indexing), gestão de funis pela tela, customer 360, contatos, tags, integração Nuvemshop.
-- **IA nativa** — agentes com RAG por tenant (pgvector), **skills** que o agente executa sozinho, **memória da organização**, roteador de intenção por número, análise de sentimento, handoff IA→humano, teto de gasto por org, MCP server interno.
+- **IA nativa** — agentes com RAG por tenant (pgvector), **skills** que o agente executa sozinho, **memória da organização**, roteador de intenção por número, análise de sentimento, handoff IA→humano, teto de gasto por org.
+- **MCP server** — ligue ao CRM o assistente de IA que você já usa: Claude Code, Codex e Gemini CLI por token; ChatGPT e Claude por autorização (OAuth 2.1). Você escolhe o que ele pode ler e alterar, e desliga quando quiser. Passo a passo em [Conectar uma IA ao CRM](.agents/skills/deskcomm-operacao/references/conectar-uma-ia.md).
 - **Escolha de provedor de IA** — OpenRouter, Anthropic ou OpenAI, decidido na instalação e trocável por parte do sistema pela tela.
 - **Follow-up vivo** — retomada de conversa esfriada com tempo adaptativo, gatilhos por etapa do funil e por caso, fila com rodízio, e o Radar do que corre risco de morrer sem resposta.
 - **LGPD** — export e redact via workers, anonimização em cascata, consentimento auditado.
@@ -603,10 +604,8 @@ Este é um projeto **self-host**: cada pessoa roda o CRM na **própria infraestr
   **Configurações › Recados** (tudo, ou só um dos tipos). Com tudo desligado, o sistema não
   busca mais nada. Quem administra o servidor também pode desligar pelo `.env`
   (`RECADOS_GERAL=desligado`), e aí a tela não consegue religar.
-  **Nesta versão o canal vem sem chave, e por isso não busca nem mostra nada** — nem faixa,
-  nem ícone, nem a tela de Recados. Ele acorda numa versão futura que traga a chave. Para
-  conferir, a lista de chaves embutidas está vazia:
-  `grep -n "CHAVES_EMBUTIDAS:" lib/recados/chaves.ts`. Uma chave posta em
+  As chaves que conferem a assinatura vêm dentro do sistema:
+  `grep -n -A3 "CHAVES_EMBUTIDAS:" lib/recados/chaves.ts`. Uma chave posta em
   `RECADOS_CHAVE_PUBLICA` no `.env` substitui as embutidas (existe para teste e para um fork
   com canal próprio, junto de `RECADOS_ORIGEM`).
 
