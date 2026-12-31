@@ -8,6 +8,111 @@ Se você roda o DeskcommCRM numa VPS, **leia a seção da versão para a qual es
 
 ## [Não lançado]
 
+## [1.184.0] — 2026-12-31
+
+### Adicionado
+
+- **Uma opção do menu de atendimento pode entregar a conversa a um agente de IA** O menu de atendimento sem IA ganha a opção do tipo `agente`, com o `agent_id` de um agente. O cliente recebe a lista numerada sem gasto de IA e, ao escolher aquela opção, quem responde é o agente indicado, que continua com a conversa nas mensagens seguintes. Se o cliente voltou depois de um atendimento passado a uma pessoa e já fechado, a escolha libera a IA de novo; uma pausa feita por alguém da equipe continua valendo.
+
+  O agente precisa estar publicado e ser membro do roteador ativo do número, com a opção de manter o mesmo agente ligada. Quando ele não pode atender (pausado, sem publicação ou fora do roteador), o cliente segue para a fila de atendimento. A opção é escrita em `settings.menu_de_atendimento`, que ainda não tem tela de edição. Quem já usa o menu não percebe mudança.
+
+  Contribuição de @tdressano (#7509, a partir da #4594).
+
+### Corrigido
+
+- **Aviso de cobrança não criada pede para olhar a conversa antes de criar outra** Quando o meio de pagamento não respondia, o aviso à equipe mandava criar a cobrança de novo. Só que a IA podia já ter feito outra, e o cliente receberia duas. Agora o aviso pede para ver na conversa se já saiu outra antes de criar de novo.
+
+- **Rótulo da etapa associado ao seletor no novo negócio** Na janela Novo negócio, o rótulo “Etapa” agora permite acessar o seletor e identificá-lo pelo nome com tecnologias assistivas, inclusive sem uma etapa selecionada. A correção vale para o funil e o Inbox, sem alterar textos, aparência ou regras de seleção.
+
+  Contribuição de @rohecher (#7497).
+
+- **Cobrança da IA pela chave Pix não duplica nem dá aviso errado** Se a IA pedisse a mesma cobrança duas vezes seguidas enquanto o meio de pagamento estava instável, podiam sair duas cobranças para o cliente. Agora a segunda espera a primeira terminar. O aviso de que o meio de pagamento recusou a cobrança não aparece mais quando ele, na verdade, só não respondeu. E cancelar à noite, no último dia do prazo, uma cobrança feita pela chave Pix volta a contar para a trava que faz a IA parar de cobrar sozinha.
+
+- **A IA de voz para de falar quando a pessoa a interrompe** Na ligação, a IA continuava falando por vários segundos depois que a pessoa começava a falar por cima. Agora ela se cala na hora e responde ao que ouviu, sem achar que disse a frase inteira. Não é preciso fazer nada.
+
+  Contribuição de @seax-trophy (#7503).
+
+## [1.183.0] — 2026-12-30
+
+### Adicionado
+
+- **A IA também cobra pela chave Pix da empresa** O agente que tem permissão para cobrar agora usa a chave Pix cadastrada em Receber pagamentos quando a empresa não conectou uma conta, ou quando o meio de pagamento recusa a cobrança. O cliente recebe o código Pix já com o valor. O sistema não fica sabendo quando esse Pix cai: a equipe recebe um aviso, confere o extrato e marca a cobrança como paga, e a IA é orientada a não confirmar o pagamento ao cliente. Se o meio de pagamento não responder, a chave não é usada, para o cliente não ser cobrado duas vezes. Quem já cadastrou a chave e já permite que um agente cobre passa a ter isso sem mudar nada; para não usar, remova a chave ou tire a permissão do agente.
+
+  Quando o meio de pagamento recusa uma cobrança da IA, a equipe agora recebe um aviso com o motivo informado. E, depois que alguém resolve o problema, a IA consegue cobrar sem esperar outra mensagem do cliente.
+
+  A partir do pedido de @vinicasagranda na #4058.
+
+- **Integrações pelo conector MCP podem ver e mudar os motivos de perda de um funil** A lista de funis do conector passa a trazer os motivos de perda de cada um, e a
+  ferramenta nova `crm_update_pipeline_lost_reasons` acrescenta, remove ou troca a
+  categoria de um motivo. Antes a integração não tinha como saber quais motivos o
+  funil aceitava, e cadastrar um só era possível em Configurações › Funis.
+
+  Para mudar, o token precisa ser de administrador, como na tela. O agente de IA
+  que atende os clientes não alcança a ferramenta. Remover um motivo não altera os
+  negócios já perdidos com ele.
+
+  Contribuição de @thdokra (#7494).
+
+### Corrigido
+
+- **Follow-up bloqueado decide igual no cron e no worker** Antes, um envio de texto fixo barrado podia terminar em estados diferentes
+  conforme o caminho que pegava o job: com política `allow`, o worker cancelava a
+  inscrição enquanto o cron adiava; com política `pause` em opt-out de IA ou
+  contato interno, o worker adiava para sempre enquanto o cron encerrava. Agora
+  os dois caminhos usam a mesma decisão. Nada a fazer do seu lado.
+
+  Primeira contribuição de @lwy785050-blip (#7491, a partir da #7434). Boas-vindas!
+
+- **Duplicar uma campanha passa a confirmar a cópia com atalho para abri-la** Ao clicar em Duplicar na tela de detalhes da campanha, a interface agora exibe um aviso confirmando que a cópia foi criada, sem descartar alterações não salvas na campanha original, e com um botão Abrir cópia para ir direto ao rascunho recém-criado.
+
+  Contribuição de @fabiohsouza (#7480, a partir da #7272).
+
+- **A trava de atendimento humano da conversa segue sempre o contato** A trava de atendimento humano da conversa é sempre recalculada a partir do contato, e nenhuma edição a desliga por fora. Quem recusou o atendimento por IA ou pediu para sair continua na Fila humana, aguardando uma pessoa, até que a própria ficha do contato mude.
+
+## [1.182.0] — 2026-12-30
+
+### Adicionado
+
+- **O link de pagamento da assinatura pode ser enviado por e-mail à empresa** Em Admin › Cobrança e no painel da empresa, ao lado de **Copiar link de pagamento**, há o botão **Enviar link por e-mail**. Ele manda o link em aberto ao administrador da empresa, com a marca. O botão aparece quando a instalação tem envio de e-mail configurado, e cada empresa recebe no máximo cinco envios por hora.
+
+  Contribuição de @seax-trophy (#7436).
+
+- **Sistemas integrados sabem se o compromisso foi mesmo marcado** Quando um sistema integrado, como uma central de telefonia, marca um horário e a conexão cai antes da resposta, ele agora consegue perguntar ao CRM o que aconteceu. A resposta diz se foi marcado, se foi recusado ou se não dá para saber, em vez de deixar o outro lado supor que falhou e marcar de novo. Uma falha passageira do banco não conta como recusa: a repetição do mesmo pedido tenta de novo. A auditoria passa a mostrar qual sistema pediu, em qual atendimento e qual compromisso resultou.
+
+  Ao criar uma chave de API, há um papel novo, o de operador. Junto de AGIR no CRM, ele marca, remarca, confirma e cancela compromissos, agenda e cancela retornos, sem receber o poder de gerente. Com a caixa de comparecimento, também registra se o cliente compareceu, e a tela passa a oferecer o papel de operador para isso, não só o de gerente.
+
+  Quem voltar para a 1.180.0 ou a 1.179.0 não perde marcação nem marca em dobro: por 24 horas, a repetição de um pedido recusado é avaliada de novo naquela versão.
+
+  Para as integrações que já existem, muda uma coisa: na agenda, uma falha passageira do banco agora volta como erro interno (500), e não como pedido inválido (422); se for ao conferir uma consulta do Amigo, volta como agenda indisponível (503). Quem recebe esses erros pode tentar de novo com a mesma chave. Para quem desenvolve: `docs/integracao/protocolo-desklabs.md`.
+
+### Alterado
+
+- **A recusa do atendimento por IA continua valendo depois da anonimização** Quando o cliente recusa o atendimento por IA e depois pede a anonimização dos dados dele, a recusa deixa de se perder junto com a ficha. O sistema guarda só uma marca irreversível do número de telefone, sem o número, sem nome e sem ligação com o contato, e a ficha que nascer desse número volta já com a recusa, atendida pela equipe. A ficha anonimizada também fica sempre com a equipe e não volta a receber o número. Vale para quem volta pelo mesmo número de telefone; quem volta só por um identificador do WhatsApp, sem o número, ainda não é coberto. O relatório de acesso do titular passa a dizer se a ficha estava só com a equipe e se havia autorização para a IA, com a data e o motivo. A anonimização continua apagando tudo como antes, e a atualização não pede nenhuma configuração.
+
+### Corrigido
+
+- **Uma falha de conexão do hotel aparece no singular** Na Hotelaria, a lista de hotéis e o painel do dia diziam "Com falha há 1 tentativas" quando a conexão tinha falhado uma vez só. Agora, com uma falha, as duas telas dizem "Com falha há 1 tentativa", também em espanhol, inglês, francês e ucraniano; com duas ou mais, nada muda. E "Conexão universal" passou a aparecer traduzida no painel em inglês.
+
+  Primeira contribuição de @hdphuc201 (#7456, a partir da #7445). Boas-vindas!
+
+- **Mensagem sem confirmação do canal não é mais enviada em dobro** Quando o canal aceitava a mensagem e a resposta se perdia no caminho (demora, queda de conexão ou reinício do sistema), o CRM tratava o envio como falha e podia mandar a mesma mensagem outra vez.
+
+  Agora o CRM primeiro tenta confirmar com o canal se a mensagem saiu. Se não houver confirmação, ela aparece na conversa como "Sem confirmação" e não é reenviada sozinha: quem atende confere no aparelho e decide se envia de novo. No WhatsApp por QR code, quando a confirmação chega depois, textos e cartões de contato passam sozinhos para enviados. Se o WhatsApp devolver erro para a mensagem, ela aparece como falha, e não como enviada. Falha comprovada antes do envio, como canal fora do ar, continua sendo repetida como antes.
+
+  Propostas e cobranças também passam a avisar quando o envio ficou sem confirmação, em vez de dizer que falhou.
+
+  Para quem usa a API, o conector MCP ou os webhooks: se a sua integração lê o resultado de um envio, ela vai passar a ver também o campo `resultado_incerto: true` e os valores `envio_incerto` e `atendimento_mudou` em `error_code`. Se ela lê `status`, uma mensagem que ficava parada em `queued` sem motivo passa a `failed` depois de 10 minutos, com o evento `message.failed`. Outros valores podem aparecer no futuro. Repetir o pedido com a mesma chave de idempotência não gera um segundo envio.
+
+  Você não precisa fazer nada.
+
+- **No Inbox, filtrar por uma fila sem conversas não parece mais caixa vazia** Com uma fila escolhida nos filtros do Inbox e nenhuma conversa nela, a tela dizia «Sem conversas por aqui», como se não houvesse conversa nenhuma. Agora ela diz que nenhuma conversa combina com os filtros, mostra «Fila» entre os filtros ligados e oferece «Limpar filtros», como já fazia com os outros.
+
+  Contribuição de @tdressano (#7457).
+
+- **A lista de espera e a reserva pela conversa só oferecem atendimentos ativos** Em Agenda › Lista de espera, o campo Atendimento mostrava também os tipos desativados, e a inscrição com um deles era recusada. Em Reservar serviço, no menu da conversa, um serviço desativado também aparecia, e a consulta de horários falhava. Agora as duas telas mostram só o que está ativo. Se não houver nenhum, a lista de espera diz onde criar ou reativar.
+
+  Contribuição de @seax-trophy (#7487).
+
 ## [1.181.0] — 2026-12-30
 
 ### ⚠️ Requer atenção
@@ -27031,7 +27136,10 @@ Primeira versão marcada do DeskcommCRM. O projeto vinha sendo desenvolvido publ
 
 - **Node 22 é obrigatório para desenvolvimento.** A suíte de invariantes instancia o cliente do Supabase, que exige o `WebSocket` global — nativo apenas a partir do Node 22. Isso não afeta quem apenas hospeda: a VPS roda a imagem pronta.
 
-[Não lançado]: https://github.com/melgarafael/DeskcommCRM/compare/v1.181.0...HEAD
+[Não lançado]: https://github.com/melgarafael/DeskcommCRM/compare/v1.184.0...HEAD
+[1.184.0]: https://github.com/melgarafael/DeskcommCRM/compare/v1.183.0...v1.184.0
+[1.183.0]: https://github.com/melgarafael/DeskcommCRM/compare/v1.182.0...v1.183.0
+[1.182.0]: https://github.com/melgarafael/DeskcommCRM/compare/v1.181.0...v1.182.0
 [1.181.0]: https://github.com/melgarafael/DeskcommCRM/compare/v1.180.0...v1.181.0
 [1.180.0]: https://github.com/melgarafael/DeskcommCRM/compare/v1.179.0...v1.180.0
 [1.179.0]: https://github.com/melgarafael/DeskcommCRM/compare/v1.178.0...v1.179.0

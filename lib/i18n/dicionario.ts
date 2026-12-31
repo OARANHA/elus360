@@ -8866,6 +8866,16 @@ export const DICIONARIO: Traducoes = {
   "Pode ser que esta mensagem já tenha chegado. Confira no WhatsApp do cliente antes de enviar de novo.": {
     es: "Puede que este mensaje ya haya llegado. Verifica en el WhatsApp del cliente antes de enviarlo de nuevo.",
   },
+  "Sem confirmação": { es: "Sin confirmación" },
+  "Sem confirmação do canal: esta mensagem pode ter chegado ao cliente. Ela não será reenviada sozinha, para não chegar duas vezes. Confira a conversa no aparelho antes de enviar de novo.": {
+    es: "Sin confirmación del canal: este mensaje puede haber llegado al cliente. No se reenviará solo, para que no llegue dos veces. Revisa la conversación en el teléfono antes de enviarlo de nuevo.",
+  },
+  "Não enviada: o atendimento mudou antes de a mensagem sair.": {
+    es: "No enviado: la atención cambió antes de que saliera el mensaje.",
+  },
+  "o canal não confirmou o envio; confira na conversa se a mensagem chegou": {
+    es: "el canal no confirmó el envío; revisa en la conversación si el mensaje llegó",
+  },
   "O WhatsApp não confirmou o envio a tempo. Pode ser que a mensagem tenha chegado.": {
     es: "WhatsApp no confirmó el envío a tiempo. Puede que el mensaje haya llegado.",
   },
@@ -9806,8 +9816,11 @@ export const DICIONARIO: Traducoes = {
   "Agentes de IA podem AGIR no CRM (MCP)": {
     es: "Los agentes de IA pueden ACTUAR en el CRM (MCP)",
   },
-  "Marcar comparecimento na agenda (Realizado / Não compareceu) depois do horário, sem abrir a tela (exige também AGIR no CRM e tratar o token como gerente)": {
-    es: "Marcar asistencia en la agenda (Realizado / No vino) después del horario, sin abrir la pantalla (también exige ACTUAR en el CRM y tratar el token como gerente)",
+  "Marcar comparecimento na agenda (Realizado / Não compareceu) depois do horário, sem abrir a tela (exige também AGIR no CRM e tratar o token como operador ou gerente)": {
+    es: "Marcar asistencia en la agenda (Realizado / No vino) después del horario, sin abrir la pantalla (también exige ACTUAR en el CRM y tratar el token como operador o gerente)",
+  },
+  "Tratar o token como operador: junto de AGIR no CRM, marca, remarca, confirma e cancela compromissos na agenda, agenda e cancela retornos e põe o cliente num fluxo de retorno; com a caixa de comparecimento, registra também se o cliente compareceu (sem o poder de gerente)": {
+    es: "Tratar el token como operador: junto con ACTUAR en el CRM, agenda, reprograma, confirma y cancela citas en la agenda, programa y cancela seguimientos e inscribe al cliente en un flujo de seguimiento; con la casilla de asistencia, también registra si el cliente asistió (sin el poder de gerente)",
   },
   "Tratar o token como gerente (necessário p/ criar e atribuir)": {
     es: "Tratar el token como gerente (necesario para crear y asignar)",
@@ -21153,6 +21166,7 @@ export const DICIONARIO: Traducoes = {
   "Nome ou telefone": { es: "Nombre o teléfono" },
   "Escolha o contato": { es: "Elige el contacto" },
   "Escolha o atendimento": { es: "Elige la atención" },
+  "Nenhum atendimento ativo. Crie ou reative um em Configurações › Tipos de agendamento.": { es: "No hay ninguna atención activa. Crea o reactiva una en Configuración › Tipos de cita." },
   "A pessoa aceitou ser avisada quando abrir uma vaga": { es: "La persona aceptó recibir el aviso cuando se abra una plaza" },
   "Inscrever": { es: "Inscribir" },
   "Ninguém na fila.": { es: "Nadie en la fila." },
@@ -22457,6 +22471,17 @@ export const DICIONARIO: Traducoes = {
   "Última leitura": { es: "Última lectura" },
   "Em atraso desde": { es: "Atrasada desde" },
   "Copiar link de pagamento": { es: "Copiar enlace de pago" },
+  "Enviar link por e-mail": { es: "Enviar enlace por correo" },
+  "Link enviado para {email}.": { es: "Enlace enviado a {email}." },
+  "Seu link de pagamento": { es: "Tu enlace de pago" },
+  "O pagamento da assinatura da sua empresa está em aberto. Use o botão abaixo para pagar com segurança.": {
+    es: "El pago de la suscripción de tu empresa está pendiente. Usa el botón de abajo para pagar con seguridad.",
+  },
+  "Configure o envio de e-mail da instalação antes de mandar o link.": { es: "Configura el envío de correo de la instalación antes de enviar el enlace." },
+  "Não há link de pagamento em aberto. Gere o link no painel da empresa e tente de novo.": { es: "No hay ningún enlace de pago pendiente. Genera el enlace en el panel de la empresa e inténtalo de nuevo." },
+  "A empresa ainda não tem administrador com e-mail válido. Copie o link e mande por outro meio.": { es: "La empresa aún no tiene un administrador con correo electrónico válido. Copia el enlace y envíalo por otro medio." },
+  "Este link já foi enviado várias vezes na última hora. Aguarde para mandar de novo.": { es: "Este enlace ya se envió varias veces en la última hora. Espera para enviarlo de nuevo." },
+  "O serviço de e-mail recusou o envio. Confira a configuração de e-mail, ou copie o link.": { es: "El servicio de correo rechazó el envío. Revisa la configuración de correo o copia el enlace." },
   "Copiar link de cadastro": { es: "Copiar enlace de registro" },
   "Link de cadastro copiado.": { es: "Enlace de registro copiado." },
   "Link copiado. Mande para a empresa pelo WhatsApp.": { es: "Enlace copiado. Envíalo a la empresa por WhatsApp." },
@@ -24017,8 +24042,8 @@ export const DICIONARIO: Traducoes = {
   "O km informado no negócio vira a data prevista da próxima revisão, no campo de data que o funil escolheu.": { es: "El kilometraje informado en el negocio se convierte en la fecha prevista de la próxima revisión, en el campo de fecha que eligió el embudo." },
   // O módulo opcional do menu de atendimento sem IA (#4594, fatia 1) em /admin/sistema e em Recursos opcionais.
   "Menu de atendimento sem IA": { es: "Menú de atención sin IA" },
-  "A primeira mensagem recebe um menu com opções numeradas e o cliente escolhe por número — fila, pessoa ou arquivo — sem nenhuma resposta gerada por IA.": { es: "El primer mensaje recibe un menú con opciones numeradas y el cliente elige por número — cola, persona o archivo — sin ninguna respuesta generada por IA." },
-  "Ligado, a primeira mensagem de uma conversa sem dono recebe um menu com opções numeradas, escrito pela empresa, e o cliente escolhe por número: a conversa vai para a fila, para uma pessoa, ou recebe um arquivo que já existe. Enquanto o menu espera a escolha, nenhuma resposta é gerada por IA — não há token gasto. Desligado, a entrada continua sendo da IA ou de quem atende, como hoje. A empresa ainda precisa ligar o menu em settings.menu_de_atendimento.ativa.": { es: "Activado, el primer mensaje de una conversación sin dueño recibe un menú con opciones numeradas, escrito por la empresa, y el cliente elige por número: la conversación va a la cola, a una persona, o recibe un archivo que ya existe. Mientras el menú espera la elección, ninguna respuesta se genera por IA — no se gastan tokens. Desactivado, la entrada sigue siendo de la IA o de quien atiende, como hoy. La empresa todavía tiene que activar el menú en settings.menu_de_atendimento.ativa." },
+  "A primeira mensagem recebe um menu com opções numeradas e o cliente escolhe por número — fila, pessoa, agente de IA ou arquivo —, e nenhuma resposta é gerada por IA antes da escolha.": { es: "El primer mensaje recibe un menú con opciones numeradas y el cliente elige por número — cola, persona, agente de IA o archivo —, y ninguna respuesta se genera por IA antes de la elección." },
+  "Ligado, a primeira mensagem de uma conversa sem dono recebe um menu com opções numeradas, escrito pela empresa, e o cliente escolhe por número: a conversa vai para a fila, para uma pessoa ou para um agente de IA, ou recebe um arquivo que já existe. Enquanto o menu espera a escolha, nenhuma resposta é gerada por IA — não há token gasto. Desligado, a entrada continua sendo da IA ou de quem atende, como hoje. A empresa ainda precisa ligar o menu em settings.menu_de_atendimento.ativa.": { es: "Activado, el primer mensaje de una conversación sin dueño recibe un menú con opciones numeradas, escrito por la empresa, y el cliente elige por número: la conversación va a la cola, a una persona o a un agente de IA, o recibe un archivo que ya existe. Mientras el menú espera la elección, ninguna respuesta se genera por IA — no se gastan tokens. Desactivado, la entrada sigue siendo de la IA o de quien atiende, como hoy. La empresa todavía tiene que activar el menú en settings.menu_de_atendimento.ativa." },
   "Não cria porta no menu do CRM: o menu de atendimento é escrito em settings.menu_de_atendimento e ainda não tem tela de edição.": {
     es: "No crea entrada en el menú del CRM: el menú de atención se escribe en settings.menu_de_atendimento y todavía no tiene pantalla de edición.",
   },
@@ -26719,6 +26744,8 @@ export const DICIONARIO: Traducoes = {
   "Para mudar a data, use Pausar e depois Agendar (Retomar inicia o envio na hora).": { es: "Para cambiar la fecha, usa Pausar y luego Programar (Reanudar inicia el envío de inmediato)." },
   "Tipo de conversa": { es: "Tipo de conversación" },
   "Limpar estes filtros": { es: "Limpiar estos filtros" },
+  "Campanha duplicada.": { es: "Campaña duplicada." },
+  "Abrir cópia": { es: "Abrir copia" },
 };
 
 /**
