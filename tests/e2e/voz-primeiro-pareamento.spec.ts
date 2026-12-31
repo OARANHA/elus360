@@ -183,14 +183,23 @@ test("a primeira sessão mostra o QR depois de aceitar e ligar a voz", async ({
     expect(criadas).toBe(1);
     expect(recusadas).toBe(0);
     expect(ordem).toEqual(["eventos", "listar", "criar"]);
-    const canal = await db
-      .from("channel_sessions")
-      .select("organization_id, provider, wacalls_session_id")
-      .eq("organization_id", id)
-      .eq("provider", "wacalls")
-      .single();
-    expect(canal.error).toBeNull();
-    expect(canal.data?.wacalls_session_id).toBe(sessao);
+    // O QR chega por SSE no instante em que o WaCalls cria a sessão, antes de
+    // o POST /voice/sessions/pair responder e gravar channel_sessions. Espera a
+    // linha aparecer sem relaxar a verificação de vínculo da organização.
+    await expect
+      .poll(
+        async () => {
+          const canal = await db
+            .from("channel_sessions")
+            .select("organization_id, provider, wacalls_session_id")
+            .eq("organization_id", id)
+            .eq("provider", "wacalls")
+            .single();
+          return canal.error ? null : canal.data;
+        },
+        { timeout: 15_000 },
+      )
+      .toEqual({ organization_id: id, provider: "wacalls", wacalls_session_id: sessao });
     await page.screenshot({ path: testInfo.outputPath("primeiro-pareamento.png"), fullPage: true });
   } finally {
     for (const res of ouvintes) res.end();
