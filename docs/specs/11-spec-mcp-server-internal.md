@@ -11,7 +11,7 @@ owner: Rafael Melgaço
 
 # Spec 11 — Internal MCP Server (Tool Catalog)
 
-> Servidor MCP interno que expõe **as operações já existentes do CRM** como tools consumíveis por agentes (Spec 10) e, futuramente, por clientes externos MCP (Cursor, Claude Desktop). Este spec descreve **somente as tools que mapeiam endpoints já existentes em `app/api/v1/`** — não cria CRUD novo, apenas reembala.
+> Servidor MCP interno que expõe **as operações já existentes do CRM** como tools consumíveis por agentes (Spec 10) e por clientes externos MCP (guia: [`conectar-uma-ia.md`](../../.agents/skills/deskcomm-operacao/references/conectar-uma-ia.md)). Este spec descreve **somente as tools que mapeiam endpoints já existentes em `app/api/v1/`** — não cria CRUD novo, apenas reembala.
 
 ---
 
@@ -20,7 +20,7 @@ owner: Rafael Melgaço
 ### 1.1 Propósito
 
 - **Para agentes internos (Spec 10)**: ToolLoopAgent consome via `createMCPClient` HTTP/SSE, executa tools no loop conforme system prompt instrui.
-- **Para clientes externos (futuro)**: lojista pode plugar Cursor/Claude Desktop ao próprio CRM via API key. Out of MVP, mas o design não fecha porta.
+- **Para clientes externos**: a pessoa liga o próprio assistente de IA ao CRM com um token `dsk_` (tela API Tokens) ou por OAuth 2.1 (§2.2.1). Ficou fora do MVP original e foi entregue depois.
 
 ### 1.2 Stack
 
@@ -315,7 +315,7 @@ As etapas não vêm aqui: saem de `crm_list_stages`. A forma que vale é a do `m
 `crm_create_lead` chamados pelo agente de IA recusam, em `custom_fields`, a chave que o funil
 não declara (`lib/mcp/conferencia-de-campos.ts`).
 
-### 3.2 Write tools (mutations, role >= manager)
+### 3.2 Write tools (mutations, role >= agent)
 
 #### `crm_send_whatsapp_message`
 **Maps to**: `POST /api/v1/messages` (envio outbound) — handler já existente
@@ -453,6 +453,36 @@ inputSchema: z.object({
   custom_fields: z.record(z.unknown()).optional()
 })
 ```
+
+#### `crm_add_lead_note`
+**No REST mirror**: a anotação é gravada direto em `crm_lead_activities`, com `type='note'`.
+
+```ts
+inputSchema: z.object({
+  lead_id: z.string().uuid(),
+  note: z.string().trim().min(1).max(4000)
+})
+outputSchema: z.object({
+  note_id: z.string().uuid(),
+  lead_id: z.string().uuid()
+})
+```
+
+Acrescenta um texto livre à linha do tempo do negócio. Cada chamada cria uma anotação nova: não
+apaga as anteriores, não move a etapa, não sobrescreve a descrição e não envia mensagem. Ela conta
+como movimento do negócio: `last_activity_at` é atualizado (`fn_update_last_activity_at`).
+
+**Escopo e papel**: `write`, `requiresRole: "agent"`, `requiresScope: "mcp:write"`, os mesmos de
+`crm_update_lead`.
+
+**Recusas**: `not_found` (404) para negócio inexistente **ou de outra organização**, sem distinguir
+os dois casos. Negócio de contato pessoal não recebe anotação, pela mesma regra das demais escritas
+em negócio (`recusaSeLeadDePessoal`, `lib/mcp/tools/leads.ts`).
+
+**Auditoria**: `lead.note_added`, com o negócio e o tamanho do texto. O texto fica só na linha do
+tempo; em `mcp.tool_called` ele sai redigido (`redigirParaAuditoria`).
+
+**Pacote**: `reter`, `risco: atencao`.
 
 #### `crm_move_lead_stage`
 **Maps to**: `PATCH /api/v1/leads/:id` (atalho semanticamente claro)

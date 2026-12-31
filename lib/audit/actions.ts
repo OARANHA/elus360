@@ -858,6 +858,8 @@ export const AUDIT_ACTIONS = [
   // O passo de ver o funcionário responder antes de terminar o wizard.
   "onboarding.agente_testado",
   "onboarding.agente_teste_pulado",
+  // A faixa dos primeiros passos dispensada nesta empresa (a tela segue no menu).
+  "onboarding.guia_dispensada",
   "security.mfa_exigida",
   "security.mfa_dispensada",
   "security.mfa_desativada",
@@ -1472,6 +1474,8 @@ export const AUDIT_ACTIONS = [
   // A assinatura do emissor (#2066, PR #2079): quem ligou ou desligou o nome de
   // quem fala nas mensagens ao cliente, e com que nome a IA passou a assinar.
   "settings.message_signature_updated",
+  // O aviso ao cliente de quem vai atender (#7065): quem ligou, e com que texto.
+  "settings.attendant_notice_updated",
 
   // A identidade da Página/WABA que a Meta exige no Purchase de clique-para-WhatsApp
   // (#2098): gravada pela tela de Conversões, em `organizations.settings.conversions`.
@@ -1509,6 +1513,8 @@ export const AUDIT_ACTIONS = [
   "cobranca.org_reativada",
   "cobranca.rodada",
   "cobranca.regua_salva",
+  // Os modelos que rodam com a chave da instalação (lib/ai/modelos-do-plano/regra.ts).
+  "cobranca.modelos_salvos",
   // #2609, a conferência da releitura: o preço da assinatura NO PROVEDOR
   // divergiu do preço do PLANO gravado (metadata com os DOIS números, o plano e
   // a assinatura). Detecção, não correção — o preço de quem já assinou é
@@ -1632,6 +1638,10 @@ export const AUDIT_ACTIONS = [
   // que decide se a tela de limpeza de contatos mostra "Parecidos — confira" —
   // o ato administrativo que abriu (ou fechou) essa seção para a organização.
   "crm.duplicados_por_nome_alterado",
+  // O admin ligou/desligou "Atendente pode remover a pessoa que ficou sem
+  // contato" (doc 544, #6399): muda quem leva a pessoa junto ao excluir o último
+  // contato dela.
+  "crm.atendente_remove_pessoa_sem_contato_alterado",
   // O admin ligou/desligou o aviso das transferências para atendimento humano
   // (#3784) — o mesmo número e o mesmo teto diário do Aviso de caso.
   "crm.aviso_de_transferencia_alterado",
@@ -1725,6 +1735,9 @@ export const AUDIT_ACTIONS = [
   // papel — nunca o texto do papel, que é livre.
   "lead.participant_added",
   "lead.participant_removed",
+  // Texto livre na linha do tempo do negócio (`crm_add_lead_note`). O texto fica
+  // na atividade; aqui só quem anotou, em qual negócio e o tamanho.
+  "lead.note_added",
   // Anexos de negócios / leads (#2829): upload e remoção de arquivo em campo customizado
   "lead.attachment_uploaded",
   "lead.attachment_deleted",
@@ -1851,6 +1864,29 @@ export const AUDIT_ACTIONS = [
   // valor — nunca o link: a trilha é append-only e a cascata de LGPD não a alcança.
   "pagamento.link_registrado",
   "pagamento.confirmado",
+  // A conta de recebimento da empresa (ADR-0009): provedor, modo, quatro últimos e
+  // id da conta. Nunca a chave. Trocar de conta leva as duas.
+  "pagamento.conta_conectada",
+  "pagamento.conta_chave_trocada",
+  "pagamento.conta_trocada",
+  "pagamento.conta_desconectada",
+  // A cobrança criada pelo CRM na conta da empresa. Nunca link, código ou descrição.
+  "pagamento.cobranca_criada",
+  "pagamento.cobranca_cancelada",
+  // Passou do prazo combinado: encerrada no gateway pela conferência periódica.
+  "pagamento.cobranca_vencida",
+  // A equipe deu a cobrança como paga à mão; `metadata.baixa` diz por quê.
+  "pagamento.baixa_manual",
+  "pagamento.devolvido",
+  "pagamento.a_conferir",
+  "pagamento.rodada",
+  // Receber pagamentos: prazo, aviso ao cliente, e o agente freado que voltou a cobrar.
+  "pagamento.ajustes_alterados",
+  "pagamento.agente_religado",
+  // Para onde vai o Pix sem meio de pagamento: tipo e quatro últimos da chave.
+  "pagamento.chave_pix_alterada",
+  // Uma cobrança criada sem negócio ganhou um.
+  "pagamento.cobranca_ligada_ao_negocio",
   // Reação enviada pelo inbox (#4194). Sem o emoji no metadata: a trilha guarda
   // o evento, não o conteúdo — mesma regra de message.edited/revoked.
   "message.reaction_sent",
@@ -2000,6 +2036,18 @@ export const AUDIT_ACTIONS = [
   // organização que perdeu a loja, só com ids (`resource_id` é a integração;
   // metadata `store_id`). A trava do `store/redact` lê esta linha.
   "nuvemshop.store_released_to_other_org",
+  // #6464, saída 2 — o revendedor marcou a comissão de uma indicadora num mês
+  // e moeda como paga. Metadata: indicadora, competência (AAAA-MM), valor em
+  // centavos, moeda e dia do pagamento; o `resource_id` é o id da linha em
+  // `indicacao_repasses`. Só o caminho que CRIA a linha audita — repetir o
+  // mesmo mês devolve a existente sem duplicar.
+  "cobranca.indicacao_paga",
+  // #6464, saída 2 — o revendedor estornou um repasse lançado errado. A linha
+  // original NÃO é apagada: ganha `estornado_em`/`estornado_por`. Metadata: a
+  // indicadora, competência, valor, moeda e dia do pagamento originais; o
+  // `resource_id` é o id da linha estornada. Repetir o estorno não audita de
+  // novo.
+  "cobranca.indicacao_estornada",
   // Uma pessoa (admin) recusou um pedido LGPD que nada tinha executado (#6680).
   // `resource_id` é o pedido; metadata `refused_reason` (texto de quem recusou),
   // `request_type` e `status_anterior`.
@@ -2014,6 +2062,10 @@ export const AUDIT_ACTIONS = [
   // destino recebe o id do pedido de origem, nem a origem vê os ids dos
   // derivados.
   "lgpd.derived_requests_created",
+  // O admin da plataforma reenviou o convite do dono pela página da empresa em
+  // `/admin` (#7208). `metadata`: `invite_id`, `email`, `email_dispatched`,
+  // `email_changed` e `revoked_invites`. A emissão segue em `member.invited`.
+  "tenant.owner_invite_resent",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

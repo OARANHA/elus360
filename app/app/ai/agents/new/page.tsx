@@ -6,6 +6,7 @@ import { listSelectableChannels } from "@/lib/channels/selectable";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { idsDosProvedoresOferecidos } from "@/lib/ai/pontos/provedores-oferecidos";
+import { agenteFicaSemOuvirAudio } from "@/lib/ai/pontos/transcricao-da-organizacao";
 import type { CredentialRow } from "@/hooks/ai/useCredentials";
 
 import { lerAmbiente } from "@/lib/instalacao/ambiente";
@@ -13,6 +14,7 @@ import { fusoUtilizavel } from "@/lib/tempo/fusos";
 import { skillsDisponiveis } from "@/lib/ai/skills/skills-do-agente";
 import { lerAutonomiaIa, podeGerenciarIaDaPlataforma } from "@/lib/elus360/ai-managed/server";
 import { AUTONOMIA_IA_PADRAO } from "@/lib/elus360/ai-managed/policy";
+import { gatilhoDaCompaction } from "@/lib/ai/agents/gatilho-da-compaction";
 
 import { AgentForm } from "../[id]/_components/AgentForm";
 
@@ -74,12 +76,17 @@ export default async function NewAgentPage() {
         credentials={credentials}
         provedoresDaInstalacao={provedoresDaInstalacao()}
         provedoresOferecidos={await idsDosProvedoresOferecidos(createAdminClient())}
+        semOuvirAudio={await agenteFicaSemOuvirAudio(supabase, activeOrg.orgId, {
+          organizacao: orgRes,
+          credenciais: credentialsRes,
+        })}
         provedorPadrao={llmDaOrg?.provider}
         channelSessions={channelSessions}
         modeloPadrao={llmDaOrg?.default_model ?? undefined}
         credencialPadrao={llmDaOrg?.credential_id ?? null}
         skills={await skillsDisponiveis(createAdminClient(), activeOrg.orgId)}
         organizationTimezone={fusoUtilizavel(activeOrg.timezone)}
+        gatilhoDaCompaction={gatilhoDaCompaction()}
       />
     </div>
   );

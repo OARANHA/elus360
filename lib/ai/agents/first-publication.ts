@@ -67,6 +67,13 @@ function provedorDaInstalacao(settings: unknown): string {
   return typeof provider === "string" && provider.trim() !== "" ? provider : "anthropic";
 }
 
+/** O modelo padrão da empresa, com a mesma leitura defensiva. De outro provedor, não casa com o catálogo lido. */
+function modeloDaEmpresa(settings: unknown): string | null {
+  const llm = (settings as { llm?: unknown } | null)?.llm;
+  const modelo = (llm as { default_model?: unknown } | null | undefined)?.default_model;
+  return typeof modelo === "string" && modelo.trim() !== "" ? modelo : null;
+}
+
 function mensagemDoErro(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
@@ -221,6 +228,7 @@ export async function publishFirstVersion(
 
   const escolha = escolherModeloDoProvedor(
     (modelos ?? []) as Parameters<typeof escolherModeloDoProvedor>[0],
+    modeloDaEmpresa(org?.settings),
   );
   // IA incluída ELUS360: o modelo é configuração da instalação e não vive no
   // catálogo sincronizado. Só vale sem credencial da organização (BYOK segue

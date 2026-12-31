@@ -497,7 +497,8 @@ For **security vulnerabilities**, **do NOT open a public issue** — use [SECURI
 - **Foundation & platform** — auth (MFA for admins), multi-tenancy with RLS + isolation test, 4-role RBAC, append-only audit log, tenant onboarding.
 - **WhatsApp support** — real-time 3-pane inbox, multi-number connections via **QR (WAHA)** or **Meta's official channel** (approved templates kept in sync), media via Storage, anti-ban (throttle + jitter + time windows), STOP detection.
 - **CRM & orders** — kanban with per-niche configurable vocabulary (fractional indexing), pipeline management from the screen, customer 360, contacts, tags, Nuvemshop integration.
-- **Native AI** — agents with per-tenant RAG (pgvector), **skills** the agent runs by itself, **organization memory**, per-number intent router, sentiment analysis, AI→human handoff, per-org spending caps, internal MCP server.
+- **Native AI** — agents with per-tenant RAG (pgvector), **skills** the agent runs by itself, **organization memory**, per-number intent router, sentiment analysis, AI→human handoff, per-org spending caps.
+- **MCP server** — connect the AI assistant you already use to the CRM: Claude Code, Codex and Gemini CLI with a token; ChatGPT and Claude by authorization (OAuth 2.1). You choose what it can read and change, and can disconnect it at any time. Step by step in [Connecting an AI to the CRM](.agents/skills/deskcomm-operacao/references/conectar-uma-ia.md) (page in Portuguese).
 - **AI provider choice** — OpenRouter, Anthropic or OpenAI, decided at install time and switchable per part of the system from the screen.
 - **Living follow-up** — reviving cold conversations with adaptive timing, per-stage and per-case triggers, round-robin queue, and the Radar of what risks dying unanswered.
 - **Privacy (LGPD)** — export and redact via workers, cascading anonymization, audited consent.
@@ -569,10 +570,8 @@ This is a **self-hosted** project: each person runs the CRM on their **own infra
   **Settings › Notices** (everything, or just one of the two kinds). With
   everything off, the system fetches nothing. The server administrator can
   also turn it off in `.env` (`RECADOS_GERAL=desligado`), and then the screen
-  cannot turn it back on. **In this version the channel ships without a key,
-  so it fetches and shows nothing**: no banner, no icon, no Notices screen. It
-  wakes up in a future version that brings the key. To check, the list of
-  built-in keys is empty: `grep -n "CHAVES_EMBUTIDAS:" lib/recados/chaves.ts`.
+  cannot turn it back on. The keys that check the signature ship inside the
+  system: `grep -n -A3 "CHAVES_EMBUTIDAS:" lib/recados/chaves.ts`.
   A key set in `RECADOS_CHAVE_PUBLICA` in `.env` replaces the built-in ones
   (it exists for testing and for a fork with its own channel, together with
   `RECADOS_ORIGEM`).
