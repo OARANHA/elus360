@@ -121,8 +121,12 @@ elus360_release_tag_comprovada "$TARGET_TAG" \
 # (consulta de manifestos), sem pull, build, up ou alteração de pins.
 if ! build_local_pedido; then
   ELUS_VEREDITO_IMAGENS="$(veredito_das_imagens_da_release "$TARGET_TAG")"
-  [ "$ELUS_VEREDITO_IMAGENS" = "prontas" ] \
-    || refuse "ELUS_DISTRIBUTION_NO_GO: imagens ELUS360 não verificáveis (veredito: $ELUS_VEREDITO_IMAGENS)."
+  if [ "$ELUS_VEREDITO_IMAGENS" != "prontas" ]; then
+    if [ "$ELUS_VEREDITO_IMAGENS" = "indisponivel" ]; then
+      refuse "ELUS_DISTRIBUTION_NO_GO: imagens ELUS360 não verificáveis (veredito: indisponivel) — o registro de imagens não respondeu para a versão ${TARGET_TAG#v} (DNS/rede, ou a tag ainda sem nenhuma imagem publicada — de fora os dois se parecem, e o kit não adivinha pelo texto do erro). Tente novamente em alguns minutos."
+    fi
+    refuse "ELUS_DISTRIBUTION_NO_GO: imagens ELUS360 não verificáveis (veredito: $ELUS_VEREDITO_IMAGENS)."
+  fi
 fi
 
 
