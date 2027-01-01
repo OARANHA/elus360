@@ -1069,7 +1069,8 @@ jobs:
   # mais nova que o CRM que a chama.
   stable-dos-trabalhadores:
     needs: [publicar-trabalhadores, promover-stable]
-    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    # ELUS360: o workflow herdado nunca escreve no GHCR do fork.
+    if: github.repository == 'melgarafael/DeskcommCRM' && github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
     runs-on: ubuntu-latest
     permissions:
       packages: write

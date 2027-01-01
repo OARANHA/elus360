@@ -162,14 +162,14 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
       "`imagens-ok` cobra o resultado; fora dele, sem isto a imagem não é publicada.",
   },
   "publish-image.yml::publicar-trabalhadores": {
-    condicao: "github.event_name != 'pull_request'",
+    condicao: "github.repository == 'melgarafael/DeskcommCRM' && github.event_name != 'pull_request'",
     efeito:
       "Este job publica a imagem opcional. Desligá-lo faz `trabalhadores.sh ligar` não achar o que " +
       "baixar; o resto do CRM não muda.",
   },
   "publish-image.yml::stable-dos-trabalhadores": {
     condicao:
-      "github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')",
+      "github.repository == 'melgarafael/DeskcommCRM' && github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')",
     efeito:
       "Mesmas três condições do `promover-stable`, pelos mesmos motivos. Sem ele, quem usa o default " +
       "do compose fica na imagem opcional da versão anterior.",
@@ -549,7 +549,8 @@ describe("nenhum job pode ser desligado por uma condição — `skipped` conta c
     for (const chave of [
       "release.yml::abrir-pr-de-release", "release.yml::cortar-tag",
       "publish-image.yml::build-and-push", "publish-image.yml::juntar-manifestos",
-      "publish-image.yml::promover-stable", "relogio.yml::tick", "vigia-de-colisao.yml::vigia",
+      "publish-image.yml::promover-stable", "publish-image.yml::publicar-trabalhadores",
+      "publish-image.yml::stable-dos-trabalhadores", "relogio.yml::tick", "vigia-de-colisao.yml::vigia",
     ]) {
       const job = jobs.find((j) => chave === `${j.arquivo}::${j.nome}`);
       expect(job?.condicao, chave).toContain("github.repository == 'melgarafael/DeskcommCRM'");

@@ -105,7 +105,7 @@
     {
       "path": ".github/workflows/publish-image.yml",
       "strategy": "materialized_upstream_merge",
-      "reason": "Mantém guardas ELUS do workflow herdado; adota jobs opcionais dos trabalhadores com namespace ELUS360 e guarda de repositório no job de publicação para o fork nunca publicar."
+      "reason": "Mantém guardas ELUS do workflow herdado; adota jobs opcionais dos trabalhadores com namespace ELUS360 e guarda de repositório nos jobs de publicação/promoção para o fork nunca publicar."
     },
     {
       "path": "tests/unit/compose-dos-trabalhadores.test.ts",
