@@ -41,5 +41,13 @@ export default defineConfig({
         "test-service-role-key-not-a-placeholder-1234567890-1234567890",
     },
   },
-  resolve: { alias: { "@": path.resolve(__dirname, ".") } },
+  resolve: {
+    alias: {
+      "@": path.resolve(__dirname, "."),
+      // `server-only` não é dependência do projeto: o Next o resolve para o próprio
+      // módulo vazio quando o código roda no servidor. Mesmo alias do vitest.config.ts,
+      // necessário aos invariantes que importam o editor de agentes da camada ELUS.
+      "server-only": path.resolve(__dirname, "node_modules/next/dist/compiled/server-only/empty.js"),
+    },
+  },
 });

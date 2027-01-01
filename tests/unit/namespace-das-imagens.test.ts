@@ -315,10 +315,11 @@ describe("o kit aponta para o que o CI realmente publica", () => {
  *
  * Sem ela, o literal volta a se espalhar — e uma âncora que convive com 30
  * cópias não é âncora, é a primeira de 31 afirmações que podem divergir.
- * A allowlist tem quatro entradas e só encolhe:
+ * A allowlist só encolhe, salvo por compose novo, que não tem de onde derivar:
  *
  *   _common.sh               a FONTE: o literal nasce aqui
  *   docker-compose.prod.yml  YAML não deriva de shell; conferido acima
+ *   docker-compose.trabalhadores.yml  idem; conferido em compose-dos-trabalhadores.test.ts
  *   .env.hostgator.example   template que o operador copia; conferido acima
  *   este arquivo             a âncora, que precisa do literal para ancorar
  */
@@ -327,6 +328,7 @@ describe("catraca: ninguém mais repete o namespace", () => {
     "scripts/elus360-distribution-guard.py", // verificação offline de procedência ELUS
     "hostgator-setup-kit/_common.sh",
     "docker-compose.prod.yml",
+    "docker-compose.trabalhadores.yml",
     ".env.hostgator.example",
     // FIXTURE de comentário REAL de PR, capturada para os instrumentos de triagem.
     // O literal aparece dentro do texto que um humano escreveu num PR
