@@ -97,7 +97,7 @@
     {
       "path": "hostgator-setup-kit/_common.sh",
       "strategy": "materialized",
-      "reason": "Preserva namespace/identidade ELUS360, origem confiável, proibição de build implícito e --no-build; adota funções upstream dos trabalhadores de IA (desligadas por padrão), IMG_TRABALHADORES=ghcr.io/oaranha/elus360-trabalhadores, TRABALHADORES_IMAGE e devolver_trabalhadores; aponta orientação de erro para OARANHA/elus360.",
+      "reason": "Preserva namespace/identidade ELUS360, origem confiável, proibição de build implícito e --no-build; adota funções upstream dos trabalhadores de IA (desligadas por padrão), IMG_TRABALHADORES derivado de IMG_NS (elus360-trabalhadores), TRABALHADORES_IMAGE e devolver_trabalhadores; aponta orientação de erro para OARANHA/elus360.",
       "stages": [
         "2662bdbce1b47792c4b3cc93332cdaefd31c026e",
         "3c47d3406c46cb692beb172aa2bf560722b25476",
@@ -190,7 +190,7 @@
     {
       "path": "docker-compose.trabalhadores.yml",
       "strategy": "materialized_upstream_new_file",
-      "reason": "Novo overlay opcional upstream absorvido com namespace ELUS360 (ghcr.io/oaranha/elus360-trabalhadores) e blocos build removidos para impedir compilação implícita na VPS; perfis desligados por padrão."
+      "reason": "Novo overlay opcional upstream absorvido com namespace ELUS360 (elus360-trabalhadores, derivado de IMG_NS) e blocos build removidos para impedir compilação implícita na VPS; perfis desligados por padrão."
     },
     {
       "path": "docker-compose.contribuidor.yml",
@@ -216,6 +216,11 @@
       "path": "tests/shell/contribuidor-kit.sh",
       "strategy": "materialized",
       "reason": "Porta o teste shell novo do upstream para o contrato ELUS360 (namespace elus360-trabalhadores, origem OARANHA/elus360, fixtures de release/OCI e mensagem de issue do fork), sem enfraquecer asserções."
+    },
+    {
+      "path": "vitest.db.config.ts",
+      "strategy": "materialized_overlay_alignment",
+      "reason": "Adiciona alias server-only (mesmo vazio do vitest.config.ts) para os novos invariantes de Trabalhadores que importam o editor de agentes; a camada ELUS de autorização importa server-only e sem o alias 8 arquivos de invariantes falhavam com ERR_MODULE_NOT_FOUND. Nenhum teste ou asserção foi removido."
     }
   ]
 }
