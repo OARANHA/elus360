@@ -167,12 +167,22 @@ jobs:
                   mode, blob, stage = meta.split()
                   conflicts.setdefault(path, {})[int(stage)] = (mode, blob)
           entries = data["resolutions"]
-          assert len(entries) == len(conflicts) and set(conflicts) == {x["path"] for x in entries}
+          conflict_entries = [e for e in entries if e["path"] in conflicts]
+          extra_entries = [e for e in entries if e["path"] not in conflicts]
+          assert len(conflict_entries) == len(conflicts) and set(conflicts) == {x["path"] for x in conflict_entries}
+          # O baseline.sql pode auto-mesclar textualmente, mas a política exige recomposição
+          # (baseline_forward): valida os stages pinados e reproduz o resultado revisado.
+          for entry in extra_entries:
+              assert entry["path"] == "supabase/baseline.sql" and entry.get("strategy") == "baseline_forward"
+              refs = (data["merge_base"], data["base_head"], data["target_sha"])
+              pinned = [git("rev-parse", ref + ":" + entry["path"], cwd=workspace).decode().strip() for ref in refs]
+              assert pinned == entry["stages"]
           for entry in entries:
               path = entry["path"]
-              stages = conflicts[path]
-              assert [stages[i][0] for i in (1,2,3)] == entry["modes"]
-              assert [stages[i][1] for i in (1,2,3)] == entry["stages"]
+              if path in conflicts:
+                  stages = conflicts[path]
+                  assert [stages[i][0] for i in (1,2,3)] == entry["modes"]
+                  assert [stages[i][1] for i in (1,2,3)] == entry["stages"]
               result = git("rev-parse", "HEAD:" + path, cwd=workspace).decode().strip()
               assert result == entry["result_blob"]
               row = git("ls-tree", "HEAD", "--", path, cwd=workspace).decode().strip()
