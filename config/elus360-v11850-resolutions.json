@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "base_head": "ffdfd16ce167f088ffedb7cd0b8e16bee239fb6a",
+  "target_sha": "ca0de36df1d7701c9e1adb54b26dee0e4ecb9a1c",
+  "merge_base": "58affcdb5f77ba8008e8b02ffc7d496d818094e8",
+  "requires_attention": [
+    {
+      "release": "v1.185.0",
+      "item": "Módulo opcional Trabalhadores 2.0 (migration 9853 e superfície app/api/v1/trabalhadores, app/app/trabalhadores, docker-compose.trabalhadores.yml e imagem opcional)",
+      "tratamento": "Código upstream absorvido sem instalar nem ativar o módulo. 9853 só cria tabelas quando modulos_instalados já contém 'trabalhadores' (função fn_trabalhadores_provisionar); a migration em si apenas redefine funções. Se instalado, 9853 amplia de 9 para 29 tabelas do módulo e executa 'drop column if exists papel' em trabalhadores_equipe (DDL destrutiva condicional, só no módulo). Nenhuma tabela do núcleo é criada/alterada. A imagem opcional fica fora do release ELUS360 (4 imagens, ADR-0007) e publish-image.yml herdado foi guardado para não publicar no fork. Requer decisão do Aranha antes de instalar/ativar o módulo ou publicar a imagem opcional."
+    },
+    {
+      "release": "v1.185.0",
+      "item": "Guia 'Modelos de IA nos planos' e selo 'Pede chave própria' (docs/saas/cobranca.md, components/admin/cobranca/ModelosDeIa.tsx, ModelPicker)",
+      "tratamento": "Documentação e UI upstream absorvidas. Nenhum provedor/modelo da IA incluída é exposto: o guia fala em 'chave de IA da sua instalação' e 'modelos de IA incluídos nos planos' sem nomear provedor; a governança ELUS de IA incluída oculta e RPC guardada como única escrita de IA permanece intacta (lib/ai/agents/edicao.ts e rotas de proposta sem alteração de guarda). Conflito potencial com o modelo comercial ELUS360 (IA incluída) registrado para decisão do Aranha antes de expor o guia/marca aos clientes; nada foi enfraquecido nem publicado."
+    }
+  ],
+  "resolutions": [
+    {
+      "path": "supabase/baseline.sql",
+      "stages": [
+        "aa87f096298092bf2e6dfdc9a91000f265d1e5f7",
+        "67ec479efc2ba53b28c2b075a77f3b9a69ddc7fb",
+        "f3a6952c179e5fe358cff9586605063b087942f1"
+      ],
+      "modes": [
+        "100644",
+        "100644",
+        "100644"
+      ],
+      "strategy": "baseline_forward",
+      "reason": "Baseline oficial DeskcommCRM v1.185.0 (varredura anon removida da posição original) + forwards ELUS 9900–9906 imutáveis + VARREDURA anon única no final; zero create function/grant a anon depois da varredura.",
+      "result_blob": "6b77969dc01da67fecd6a4be17f923a49ec8efa5",
+      "migrations": [
+        [
+          "supabase/migrations/20261028235959_9900_elus_ai_autonomy_guarded.sql",
+          "b4fd132fdd482c017a823f2baf013b20b2850c2d"
+        ],
+        [
+          "supabase/migrations/20261106140000_9901_elus_ai_agent_create_fields.sql",
+          "b91a939129f637db5f8bbc74019ac9694d335a93"
+        ],
+        [
+          "supabase/migrations/20261106160000_9902_elus_molde_chutes_pt409.sql",
+          "f718675d50b4ae1dc81373b15139acda4767ec13"
+        ],
+        [
+          "supabase/migrations/20261106170000_9903_elus_agent_version_columns.sql",
+          "7d6af15a5306912fe3b1fe595ff277a56a7afbb6"
+        ],
+        [
+          "supabase/migrations/20261219060000_9904_elus_guarded_transcription_languages.sql",
+          "95d392c6fa8e4e03459fd3ad95321c5bab364df1"
+        ],
+        [
+          "supabase/migrations/20261220010000_9905_elus_molde_sem_chutes.sql",
+          "707333c9557bcb2f5e6cf2cf8f82fdb8e1233f45"
+        ],
+        [
+          "supabase/migrations/20261223150000_9906_elus_guard_reserva_de_modelo.sql",
+          "44332330608f04798392a9782744cfb39a761eb9"
+        ]
+      ]
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "strategy": "materialized",
+      "reason": "Preserva o gate documental ELUS (elus-doc-scope), runner público ubuntu-24.04 e testes operacionais ELUS; adota upstream v1.185.0 que move as cercas para a parte 13. Testes operacionais ELUS movidos para a parte 13, junto das cercas."
+    },
+    {
+      "path": ".github/workflows/perf.yml",
+      "strategy": "materialized",
+      "reason": "Mantém elus-doc-scope e if de docs; adota a guarda upstream de tracing do Turbopack no build."
+    },
+    {
+      "path": "hostgator-setup-kit/_common.sh",
+      "strategy": "materialized",
+      "reason": "Preserva namespace/identidade ELUS360, origem confiável, proibição de build implícito e --no-build; adota funções upstream dos trabalhadores de IA (desligadas por padrão), IMG_TRABALHADORES=ghcr.io/oaranha/elus360-trabalhadores, TRABALHADORES_IMAGE e devolver_trabalhadores; aponta orientação de erro para OARANHA/elus360."
+    },
+    {
+      "path": "hostgator-setup-kit/update.sh",
+      "strategy": "materialized",
+      "reason": "Mantém bloqueios ELUS de proveniência/release/OCI, pull antes da parada sem fallback de build e rollback de código; adota blocos upstream dos trabalhadores (remoção/subida/atualização) sem reintroduzir o passo 3.5 com build local."
+    },
+    {
+      "path": "tests/unit/concorrencia-so-nos-jobs-pesados.test.ts",
+      "strategy": "materialized",
+      "reason": "Combina os jobs elus-doc-scope do fork com os novos jobs opcionais dos trabalhadores upstream em SEM_GRUPO e PESADOS."
+    },
+    {
+      "path": "tests/unit/imagens-ok-so-aceita-pulo-declarado.test.ts",
+      "strategy": "materialized",
+      "reason": "Combina a matriz upstream de 16384 desfechos (inclui TRABALHADORES opcional) com o contrato do fork OARANHA/elus360; imagem opcional não bloqueia push, mas PR que a quebra reprova."
+    },
+    {
+      "path": "docker-compose.trabalhadores.yml",
+      "strategy": "materialized_upstream_new_file",
+      "reason": "Novo overlay opcional upstream absorvido com namespace ELUS360 (ghcr.io/oaranha/elus360-trabalhadores) e blocos build removidos para impedir compilação implícita na VPS; perfis desligados por padrão."
+    },
+    {
+      "path": "docker-compose.contribuidor.yml",
+      "strategy": "materialized_upstream_new_file",
+      "reason": "Novo overlay opcional upstream absorvido sem blocos build (imagem prebuildada/explícita via CONTRIBUIDOR_IMAGE); não faz parte da stack do CRM."
+    },
+    {
+      "path": ".github/workflows/publish-image.yml",
+      "strategy": "materialized_upstream_merge",
+      "reason": "Mantém guardas ELUS do workflow herdado; adota jobs opcionais dos trabalhadores com namespace ELUS360 e guarda de repositório no job de publicação para o fork nunca publicar."
+    },
+    {
+      "path": "tests/unit/compose-dos-trabalhadores.test.ts",
+      "strategy": "materialized",
+      "reason": "Ajusta literais do pacote opcional para elus360-trabalhadores, mantendo todas as asserções de isolamento e da imagem opcional."
+    },
+    {
+      "path": "tests/shell/trabalhadores-kit.test.sh",
+      "strategy": "materialized",
+      "reason": "Porta o teste shell novo do upstream para o contrato ELUS360 (namespace elus360-trabalhadores, origem OARANHA/elus360, imagens elus360-* e fixtures de release/OCI do kit ELUS), sem enfraquecer asserções."
+    },
+    {
+      "path": "tests/shell/contribuidor-kit.sh",
+      "strategy": "materialized",
+      "reason": "Porta o teste shell novo do upstream para o contrato ELUS360 (namespace elus360-trabalhadores, origem OARANHA/elus360, fixtures de release/OCI e mensagem de issue do fork), sem enfraquecer asserções."
+    }
+  ],
+  "delta_migrations": [
+    {
+      "path": "supabase/migrations/20261230214417_9849_empresa_ucraniana.sql",
+      "number": 9849,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "restritiva/aditiva idempotente: drop/add do CHECK companies_normalized_cnpj_digits para também aceitar 8 (ЄДРПОУ) e 10 (РНОКПП) dígitos; só alarga a validação, sem remover linhas, colunas ou tabelas"
+    },
+    {
+      "path": "supabase/migrations/20261231123000_9853_trabalhadores_v2.sql",
+      "number": 9853,
+      "idempotente": true,
+      "destrutiva": true,
+      "destrutiva_condicional": true,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "aditiva/restritiva idempotente do módulo opcional Trabalhadores com DDL destrutiva condicional: redefine fn_trabalhadores_provisionar (9→29 tabelas do módulo, só criadas se modulos_instalados já tiver 'trabalhadores'), substitui funções de fila/rotina/proposta/avaliação e, se o módulo estiver instalado, executa drop column if exists papel em trabalhadores_equipe e reaplica limpeza das tabelas do módulo; não toca tabelas do núcleo e não cria tabela alguma quando o módulo não está instalado"
+    },
+    {
+      "path": "supabase/migrations/20261231170000_9857_conferencia_do_relatorio_uma_vez.sql",
+      "number": 9857,
+      "idempotente": true,
+      "destrutiva": false,
+      "fora_do_delta_autorizado": false,
+      "classificacao": "aditiva/restritiva idempotente: create or replace de fn_trabalhadores_texto_redigido para calcular as árvores uma única vez antes da gravação; mantém exatamente as mesmas recusas, sem DDL destrutiva"
+    }
+  ]
+}

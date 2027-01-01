@@ -316,6 +316,11 @@ if grep -q 'ELUS_DISTRIBUTION_NO_GO.*imagens' "$OUT1"; then
 else
   nao "motivo da recusa" "ELUS_DISTRIBUTION_NO_GO em imagens" "$(tail -3 "$OUT1" | tr '\n' ' ')"
 fi
+if grep -qi 'tag ainda sem nenhuma imagem publicada' "$OUT1" && grep -qi 'alguns minutos' "$OUT1"; then
+  ok "e nomeia também tag sem imagens publicadas, orientando tentar de novo em alguns minutos (#7493)"
+else
+  nao "motivo ambíguo (#7493)" "citar tag sem imagens publicadas e tentar em alguns minutos" "$(tail -3 "$OUT1" | tr '\n' ' ')"
+fi
 if [ ! -f "$R1/marca-backup" ]; then
   ok "o backup NUNCA rodou (a recusa veio antes dele)"
 else
