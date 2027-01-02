@@ -22,6 +22,9 @@ const PERMITIDOS = [
   "lib/api/auth-dual.ts",
   "app/api/mcp/route.ts",
   "app/api/v1/contacts/route.ts",
+  // Integração de máquina do onboarding Wandora: aceita SÓ `actor.type === "api_token"`
+  // com escopo `integration:wandora`; o ator de módulo é recusado abaixo.
+  "lib/elus360/wandora-whatsapp/contrato.ts",
 ];
 
 const PASTAS_IGNORADAS = new Set([
@@ -85,7 +88,11 @@ describe("token de módulo só entra pelo portão", () => {
     expect(area).toBeLessThan(escopo);
   });
 
-  it.each(["app/api/mcp/route.ts", "app/api/v1/contacts/route.ts"])(
+  it.each([
+    "app/api/mcp/route.ts",
+    "app/api/v1/contacts/route.ts",
+    "lib/elus360/wandora-whatsapp/contrato.ts",
+  ])(
     "%s recusa o ator `module` logo depois de validar o token",
     (rel) => {
       const texto = readFileSync(join(RAIZ, rel), "utf8");
