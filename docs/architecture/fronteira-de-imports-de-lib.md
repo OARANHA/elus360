@@ -78,6 +78,7 @@ O núcleo conhece o contrato/porta do módulo para chamá-lo quando o módulo es
 | `lib/channels/connect-waha.ts` | `cobranca` | a conexão de canal confere o limite de canais do plano (`cobranca/limites`) |
 | `lib/channels/meta/gravar-canal-oficial.ts` | `cobranca` | a gravação do canal oficial confere o limite de canais do plano (`cobranca/limites`) |
 | `lib/channels/social/store.ts` | `cobranca` | o canal social confere o limite de canais do plano (`cobranca/limites`) |
+| `lib/channels/wandora-whatsapp/sessao.ts` | `cobranca` | a sessão de onboarding do WhatsApp confere o limite de canais do plano (`cobranca/limites`) ao criar a linha, como as demais conexões de canal |
 | `lib/conversas/exporta-pdf.ts` | `propostas` | o PDF de conversa usa a marca da organização para PDF (`propostas/marca-da-organizacao-para-pdf`) |
 | `lib/conversoes/leitura-da-atribuicao.ts` | `cadencias` | a leitura respeita a guarda de contato restringido (`cadencias/guarda-do-contato`) |
 | `lib/conversoes/valor-da-conversa.ts` | `propostas` | monta a transcrição com o mesmo helper do módulo (`propostas/preencher-com-conversa`) |

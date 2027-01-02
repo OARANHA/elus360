@@ -68,6 +68,10 @@ it("todo handler mutante do app declara guarda de suporte ou é infraestrutura i
   // O executor dos Trabalhadores (módulo opcional): quem chama é o contêiner, com o segredo próprio dele
   // conferido em tempo constante por `abrirPortaDoExecutor`, sem cookie nem ator.
   if(/^app\/api\/v1\/trabalhadores\/executor\//.test(path))continue;
+  // Integração de máquina do onboarding Wandora (escopo `integration:wandora`): quem chama é o
+  // servidor da Wandora com Bearer `dsk_…`, sem cookie nem ator — a guarda de acompanhamento não
+  // teria sessão para ler. A autorização é exclusiva de `autenticarTokenWandora` (token + escopo).
+  if(/^app\/api\/v1\/integrations\/wandora\/whatsapp\/qr\/(session|disconnect)\/route\.ts$/.test(path))continue;
   if(path.includes("/impersonate"))continue; // início/fim autenticam a posse e têm contrato próprio
   const source=ts.createSourceFile(path,readFileSync(path,"utf8"),ts.ScriptTarget.Latest,true);
   // DUAS FORMAS de exportar um handler, e o gate precisa das duas. A varredura

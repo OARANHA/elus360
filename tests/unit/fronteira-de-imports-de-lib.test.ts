@@ -101,6 +101,7 @@ const EXCECOES: readonly Excecao[] = [
   "lib/channels/connect-waha.ts -> cobranca",
   "lib/channels/meta/gravar-canal-oficial.ts -> cobranca",
   "lib/channels/social/store.ts -> cobranca",
+  "lib/channels/wandora-whatsapp/sessao.ts -> cobranca",
   "lib/contacts/diagnostico-do-contato.ts -> crm-b2b",
   "lib/conversas/exporta-pdf.ts -> propostas",
   "lib/conversoes/historico.ts -> propostas",
