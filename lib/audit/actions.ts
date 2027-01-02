@@ -2096,6 +2096,11 @@ export const AUDIT_ACTIONS = [
   // `/admin` (#7208). `metadata`: `invite_id`, `email`, `email_dispatched`,
   // `email_changed` e `revoked_invites`. A emissão segue em `member.invited`.
   "tenant.owner_invite_resent",
+  // A integração de máquina do onboarding Wandora desconectou a sessão de QR
+  // da organização. Ator é o token de serviço em `actor_api_token_id`;
+  // `resource_id` é a sessão de canal e a metadata registra a origem e a
+  // confirmação do provedor. O aceite do risco segue em `channel.qr_risk_accepted`.
+  "channel.wandora_qr_disconnected",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

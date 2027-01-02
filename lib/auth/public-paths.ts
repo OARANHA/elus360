@@ -100,6 +100,12 @@ export const PUBLIC_PATHS: RegExp[] = [
   // volta do Google não tem, e não pode ter, o cookie.
   /^\/api\/v1\/plataformas-de-anuncio\/google\/callback$/,
   /^\/api\/v1\/integrations\/nuvemshop\/callback$/,
+  // INTEGRAÇÃO DE MÁQUINA DO ONBOARDING WANDORA (passo 3 — WhatsApp por QR).
+  // Token de serviço `dsk_…` com escopo `integration:wandora`, validado DENTRO
+  // das rotas (`lib/elus360/wandora-whatsapp/contrato.ts`), com a organização
+  // saindo da linha do token. Sem cookie de sessão; âncora nos dois lados para
+  // os três caminhos exatos, sem carona para sub-paths futuros.
+  /^\/api\/v1\/integrations\/wandora\/whatsapp\/qr\/(session|image|disconnect)$/,
   /^\/api\/internal\//,
   // `/api/mcp` e o OAuth dele (`/api/mcp/oauth/{register,authorize,token,revoke}`,
   // migration 9390): bearer ou nenhuma sessão por natureza. A autoridade mora
